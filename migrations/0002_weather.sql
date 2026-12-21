@@ -523,3 +523,14 @@ CREATE TABLE published_events (
 ) STRICT;
 CREATE INDEX published_events_created ON published_events (created_at);
 CREATE INDEX published_events_location ON published_events (location_id, created_at);
+
+-- What was last published about a location's weather, so significant
+-- changes are published once (and not again after a restart).
+CREATE TABLE location_event_state (
+    location_id       TEXT PRIMARY KEY,
+    condition         TEXT NOT NULL DEFAULT '',
+    precipitating     INTEGER NOT NULL DEFAULT 0 CHECK (precipitating IN (0, 1)),
+    condition_at      INTEGER NOT NULL DEFAULT 0,
+    precipitation_at  INTEGER NOT NULL DEFAULT 0,
+    updated_at        INTEGER NOT NULL
+) STRICT;

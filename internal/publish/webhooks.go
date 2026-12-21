@@ -40,9 +40,8 @@ type Webhook struct {
 	Name        string    `json:"name"`
 	URL         string    `json:"url"`
 	Enabled     bool      `json:"enabled"`
-	Calendars   []string  `json:"calendars" doc:"Calendar IDs; empty: every calendar that publishes"`
-	EventTypes  []string  `json:"event_types" doc:"Event names or patterns such as event.* or proposal.applied; empty: all"`
-	Privacy     string    `json:"privacy" enum:"busy,basic,full" doc:"Most a delivery reveals; the calendar's own level still applies"`
+	Locations   []string  `json:"locations" doc:"Location slugs; empty: every location"`
+	EventTypes  []string  `json:"event_types" doc:"Event names or patterns such as alert.* or rule.triggered; empty: all"`
 	SecretHint  string    `json:"secret_hint"`
 	TimeoutS    int       `json:"timeout_s"`
 	MaxAttempts int       `json:"max_attempts"`
@@ -64,9 +63,8 @@ type WebhookInput struct {
 	Slug        string   `json:"slug,omitempty" maxLength:"63" doc:"Default: from the name"`
 	URL         string   `json:"url" maxLength:"2000"`
 	Enabled     bool     `json:"enabled"`
-	Calendars   []string `json:"calendars"`
-	EventTypes  []string `json:"event_types"`
-	Privacy     string   `json:"privacy" enum:"busy,basic,full"`
+	Locations   []string `json:"locations,omitempty" doc:"Location slugs; empty: every location"`
+	EventTypes  []string `json:"event_types,omitempty" doc:"Event names or patterns such as alert.*; empty: all"`
 	TimeoutS    int      `json:"timeout_s,omitempty" minimum:"1" maximum:"60" doc:"Default 10"`
 	MaxAttempts int      `json:"max_attempts,omitempty" minimum:"1" maximum:"20" doc:"Default 8"`
 }
@@ -111,22 +109,22 @@ func (w *Webhooks) Wake() {
 	}
 }
 
-const webhookCols = `id, slug, name, url, enabled, calendars, event_types, privacy, secret_hint, timeout_s, max_attempts, last_status,
+const webhookCols = `id, slug, name, url, enabled, locations, event_types, secret_hint, timeout_s, max_attempts, last_status,
 	last_delivery_at, created_at, updated_at, version`
 
 func scanWebhook(r interface{ Scan(...any) error }) (Webhook, error) {
 	var h Webhook
 	var cals, types string
 	var last, created, updated int64
-	err := r.Scan(&h.ID, &h.Slug, &h.Name, &h.URL, &h.Enabled, &cals, &types, &h.Privacy, &h.SecretHint, &h.TimeoutS, &h.MaxAttempts, &h.LastStatus,
+	err := r.Scan(&h.ID, &h.Slug, &h.Name, &h.URL, &h.Enabled, &cals, &types, &h.SecretHint, &h.TimeoutS, &h.MaxAttempts, &h.LastStatus,
 		&last, &created, &updated, &h.Version)
 	if err != nil {
 		return h, err
 	}
-	_ = json.Unmarshal([]byte(cals), &h.Calendars)
+	_ = json.Unmarshal([]byte(cals), &h.Locations)
 	_ = json.Unmarshal([]byte(types), &h.EventTypes)
-	if h.Calendars == nil {
-		h.Calendars = []string{}
+	if h.Locations == nil {
+		h.Locations = []string{}
 	}
 	if h.EventTypes == nil {
 		h.EventTypes = []string{}
@@ -184,13 +182,9 @@ func (w *Webhooks) validate(ctx context.Context, in *WebhookInput) error {
 		v.Check(false, "url", "must be an http(s) URL without credentials")
 	} else if pol, err := w.policy(ctx); err == nil {
 		if err := pol.CheckURL(u); err != nil {
-			v.Check(false, "url", "is not allowed: %v (private networks must be listed in Settings → Webhooks)", err)
+			v.Check(false, "url", "is not allowed: %v (private networks must be listed in Settings → Network)", err)
 		}
 	}
-	if in.Privacy == "" {
-		in.Privacy = catalog.PrivacyBasic
-	}
-	v.Check(catalog.PrivacyRank(in.Privacy) >= 0, "privacy", "must be busy, basic or full")
 	for _, t := range in.EventTypes {
 		known := false
 		for _, ti := range Types {
@@ -206,8 +200,12 @@ func (w *Webhooks) validate(ctx context.Context, in *WebhookInput) error {
 	if in.MaxAttempts == 0 {
 		in.MaxAttempts = 8
 	}
-	if in.Calendars == nil {
-		in.Calendars = []string{}
+	if in.Locations == nil {
+		in.Locations = []string{}
+	}
+	for i, l := range in.Locations {
+		in.Locations[i] = strings.TrimSpace(l)
+		v.Check(catalog.ValidSlug(in.Locations[i]), "locations", "%q is not a location slug", l)
 	}
 	if in.EventTypes == nil {
 		in.EventTypes = []string{}
@@ -244,12 +242,12 @@ func (w *Webhooks) Create(ctx context.Context, in WebhookInput) (Webhook, string
 	if err != nil {
 		return Webhook{}, "", err
 	}
-	cals, _ := json.Marshal(in.Calendars)
+	cals, _ := json.Marshal(in.Locations)
 	types, _ := json.Marshal(in.EventTypes)
 	err = w.st.Tx(ctx, "webhook.create", func(tx *sqlitedb.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO webhooks (id, slug, name, url, enabled, calendars, event_types, privacy, secret, secret_hint, timeout_s,
-			max_attempts, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, in.Slug, in.Name, in.URL, in.Enabled, string(cals), string(types), in.Privacy, sealed, secret[len(secret)-4:], in.TimeoutS, in.MaxAttempts,
+		_, err := tx.ExecContext(ctx, `INSERT INTO webhooks (id, slug, name, url, enabled, locations, event_types, secret, secret_hint, timeout_s,
+			max_attempts, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, in.Slug, in.Name, in.URL, in.Enabled, string(cals), string(types), sealed, secret[len(secret)-4:], in.TimeoutS, in.MaxAttempts,
 			tx.NowMillis(), tx.NowMillis())
 		if err != nil {
 			if strings.Contains(err.Error(), "UNIQUE") {
@@ -258,7 +256,7 @@ func (w *Webhooks) Create(ctx context.Context, in WebhookInput) (Webhook, string
 			return err
 		}
 		return w.st.Record(ctx, tx, store.Change{Kind: "webhook", Action: "create", ID: id, Name: in.Name, Version: 1,
-			Details: map[string]any{"url": redactURL(in.URL), "event_types": in.EventTypes, "privacy": in.Privacy}})
+			Details: map[string]any{"url": redactURL(in.URL), "event_types": in.EventTypes}})
 	})
 	if err != nil {
 		return Webhook{}, "", err
@@ -292,12 +290,12 @@ func (w *Webhooks) Update(ctx context.Context, ref string, in WebhookInput, chec
 	if err := w.validate(ctx, &in); err != nil {
 		return cur, err
 	}
-	cals, _ := json.Marshal(in.Calendars)
+	cals, _ := json.Marshal(in.Locations)
 	types, _ := json.Marshal(in.EventTypes)
 	err = w.st.Tx(ctx, "webhook.update", func(tx *sqlitedb.Tx) error {
-		ok, err := store.Changed(ctx, tx, `UPDATE webhooks SET slug = ?, name = ?, url = ?, enabled = ?, calendars = ?, event_types = ?, privacy = ?,
+		ok, err := store.Changed(ctx, tx, `UPDATE webhooks SET slug = ?, name = ?, url = ?, enabled = ?, locations = ?, event_types = ?,
 			timeout_s = ?, max_attempts = ?, updated_at = ?, version = version + 1 WHERE id = ? AND version = ?`,
-			in.Slug, in.Name, in.URL, in.Enabled, string(cals), string(types), in.Privacy, in.TimeoutS, in.MaxAttempts, tx.NowMillis(), cur.ID, cur.Version)
+			in.Slug, in.Name, in.URL, in.Enabled, string(cals), string(types), in.TimeoutS, in.MaxAttempts, tx.NowMillis(), cur.ID, cur.Version)
 		if err != nil {
 			if strings.Contains(err.Error(), "UNIQUE") {
 				return apperr.New(apperr.CodeConflict, "the slug %q is taken", in.Slug)
@@ -308,7 +306,7 @@ func (w *Webhooks) Update(ctx context.Context, ref string, in WebhookInput, chec
 			return apperr.New(apperr.CodeConflict, "the webhook changed meanwhile; reload and try again")
 		}
 		return w.st.Record(ctx, tx, store.Change{Kind: "webhook", Action: "update", ID: cur.ID, Name: in.Name, Version: cur.Version + 1,
-			Details: map[string]any{"url": redactURL(in.URL), "enabled": in.Enabled, "event_types": in.EventTypes, "privacy": in.Privacy}})
+			Details: map[string]any{"url": redactURL(in.URL), "enabled": in.Enabled, "event_types": in.EventTypes}})
 	})
 	if err != nil {
 		return cur, err

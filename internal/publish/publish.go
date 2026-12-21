@@ -1,19 +1,19 @@
-// Package publish turns what happens in Cirrus into events: calendar
-// event changes, upcoming-event notifications, proposal decisions and
-// calendar health. Each event is written in the transaction of the change
-// that caused it, to the outbox (relayed to Pulse) and to the delivery queue
-// of matching webhooks, so none is lost and none is sent for a change that
-// rolled back.
+// Package publish turns what happens in Cirrus into events: significant
+// weather changes, official warnings, rule triggers and provider health.
+// Each event is written in the transaction of the change that caused it,
+// to the outbox (relayed to Pulse) and to the delivery queue of matching
+// webhooks, so none is lost and none is sent for a change that rolled back.
 //
-// What an event reveals follows the calendar's privacy level (busy, basic,
-// full) and, for webhooks, the lower of that and the webhook's.
+// Subjects follow Pulse's grammar: <prefix>.<domain>.<action>.<key>, such
+// as evt.cirrus.rule.triggered.home, where the key is the location slug
+// (or the provider slug for provider events). Coordinates in payloads
+// follow the location's privacy setting.
 package publish
 
 import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"log/slog"
 	"path"
 	"slices"
@@ -24,25 +24,24 @@ import (
 	"github.com/aurimasniekis/go-x/sqlitedb"
 	"github.com/aurimasniekis/go-x/ulid"
 
-	"github.com/aurimasniekis/go-cirrus/internal/calendar"
 	"github.com/aurimasniekis/go-cirrus/internal/catalog"
-	"github.com/aurimasniekis/go-cirrus/internal/eventstore"
 	"github.com/aurimasniekis/go-cirrus/internal/settings"
 	"github.com/aurimasniekis/go-cirrus/internal/store"
 )
 
 // Domains of events.
 const (
-	DomainEvent    = "event"
-	DomainProposal = "proposal"
-	DomainCalendar = "calendar"
+	DomainWeather  = "weather"
+	DomainAlert    = "alert"
+	DomainRule     = "rule"
+	DomainProvider = "provider"
 )
 
 // TypeInfo documents one event type.
 type TypeInfo struct {
-	Type        string `json:"type" doc:"CloudEvents type, such as cirrus.event.created.v1"`
-	Name        string `json:"name" doc:"Short name used in webhook filters, such as event.created"`
-	Subject     string `json:"subject" doc:"Subject pattern; <prefix> is the configured prefix, <calendar> the calendar alias"`
+	Type        string `json:"type" doc:"CloudEvents type, such as cirrus.rule.triggered.v1"`
+	Name        string `json:"name" doc:"Short name used in webhook filters, such as rule.triggered"`
+	Subject     string `json:"subject" doc:"Subject pattern; <prefix> is the configured prefix"`
 	Description string `json:"description"`
 }
 
@@ -50,43 +49,39 @@ type TypeInfo struct {
 //
 //nolint:gochecknoglobals // read-only catalog
 var Types = []TypeInfo{
-	{"cirrus.event.created.v1", "event.created", "<prefix>.event.created.<calendar>", "An event appeared in a calendar (synchronized or created through Cirrus)."},
-	{"cirrus.event.updated.v1", "event.updated", "<prefix>.event.updated.<calendar>", "An event changed other than its time or status."},
-	{"cirrus.event.rescheduled.v1", "event.rescheduled", "<prefix>.event.rescheduled.<calendar>", "An event's start or end changed."},
-	{"cirrus.event.cancelled.v1", "event.cancelled", "<prefix>.event.cancelled.<calendar>", "An event or one occurrence was cancelled."},
-	{"cirrus.event.deleted.v1", "event.deleted", "<prefix>.event.deleted.<calendar>", "An event was removed from a calendar."},
-	{"cirrus.event.upcoming.v1", "event.upcoming", "<prefix>.event.upcoming.<calendar>", "An occurrence starts in the configured number of minutes."},
-	{"cirrus.event.started.v1", "event.started", "<prefix>.event.started.<calendar>", "An occurrence started."},
-	{"cirrus.event.ended.v1", "event.ended", "<prefix>.event.ended.<calendar>", "An occurrence ended."},
-	{"cirrus.proposal.created.v1", "proposal.created", "<prefix>.proposal.created.<calendar>", "A client proposed a change that waits for approval."},
-	{"cirrus.proposal.approved.v1", "proposal.approved", "<prefix>.proposal.approved.<calendar>", "A person (or an auto-approve policy) approved a proposal."},
-	{"cirrus.proposal.rejected.v1", "proposal.rejected", "<prefix>.proposal.rejected.<calendar>", "A person rejected a proposal."},
-	{"cirrus.proposal.applied.v1", "proposal.applied", "<prefix>.proposal.applied.<calendar>", "An approved change reached the provider."},
-	{"cirrus.proposal.failed.v1", "proposal.failed", "<prefix>.proposal.failed.<calendar>", "Applying an approved change failed."},
-	{"cirrus.proposal.stale.v1", "proposal.stale", "<prefix>.proposal.stale.<calendar>", "The event changed after the proposal was made; it can no longer be applied."},
-	{"cirrus.proposal.expired.v1", "proposal.expired", "<prefix>.proposal.expired.<calendar>", "A proposal was not decided in time."},
-	{"cirrus.proposal.withdrawn.v1", "proposal.withdrawn", "<prefix>.proposal.withdrawn.<calendar>", "The client withdrew its proposal."},
-	{"cirrus.calendar.sync_failed.v1", "calendar.sync_failed", "<prefix>.calendar.sync_failed.<calendar>", "Synchronizing a calendar started failing."},
-	{"cirrus.calendar.sync_recovered.v1", "calendar.sync_recovered", "<prefix>.calendar.sync_recovered.<calendar>", "A failing calendar synchronized again."},
-	{"cirrus.calendar.policy_changed.v1", "calendar.policy_changed", "<prefix>.calendar.policy_changed.<calendar>", "A calendar's MCP policy changed."},
+	{"cirrus.weather.conditions_changed.v1", "weather.conditions_changed", "<prefix>.weather.conditions_changed.<location>",
+		"The current weather condition of a location changed (such as cloudy to snow)."},
+	{"cirrus.weather.precipitation_started.v1", "weather.precipitation_started", "<prefix>.weather.precipitation_started.<location>",
+		"Precipitation began at a location, by measurement or modeled current conditions."},
+	{"cirrus.weather.precipitation_stopped.v1", "weather.precipitation_stopped", "<prefix>.weather.precipitation_stopped.<location>",
+		"Precipitation ended at a location."},
+	{"cirrus.weather.forecast_updated.v1", "weather.forecast_updated", "<prefix>.weather.forecast_updated.<location>",
+		"A provider issued a new forecast for a location (identical re-fetches publish nothing)."},
+	{"cirrus.alert.issued.v1", "alert.issued", "<prefix>.alert.issued.<location>", "An official warning covering the location was issued."},
+	{"cirrus.alert.updated.v1", "alert.updated", "<prefix>.alert.updated.<location>", "A warning changed status (upcoming to active, or superseded by an update)."},
+	{"cirrus.alert.ended.v1", "alert.ended", "<prefix>.alert.ended.<location>",
+		"A warning expired, was ended by an all-clear, was cancelled by its issuer, or was withdrawn from the feed (status says which)."},
+	{"cirrus.rule.triggered.v1", "rule.triggered", "<prefix>.rule.triggered.<location>", "A rule's conditions started holding at a location."},
+	{"cirrus.rule.resolved.v1", "rule.resolved", "<prefix>.rule.resolved.<location>", "A rule's conditions stopped holding at a location."},
+	{"cirrus.provider.failing.v1", "provider.failing", "<prefix>.provider.failing.<provider>", "Requests to a provider started failing repeatedly."},
+	{"cirrus.provider.recovered.v1", "provider.recovered", "<prefix>.provider.recovered.<provider>", "A failing provider answered again."},
 	{"cirrus.webhook.test.v1", "webhook.test", "", "Sent by the Test button of a webhook; never to Pulse."},
 }
 
 // Event is one event to publish.
 type Event struct {
-	// Domain and Action make the name (event.created).
+	// Domain and Action make the name (rule.triggered).
 	Domain, Action string
-	Calendar       *catalog.Calendar
-	EventID        string
-	// Summary is a short line for the publishing screen, without content
-	// above busy privacy.
+	// Location is the location it concerns, if any; Key replaces the
+	// location slug in the subject otherwise (a provider slug).
+	Location *catalog.Location
+	Key      string
+	// RefID is the ID of the rule, warning or provider concerned.
+	RefID string
+	// Summary is a short line for the events screen.
 	Summary string
-	// Data returns the payload at a privacy level.
-	Data func(privacy string) any
-	// Privacy caps what the event reveals (calendar health is always full).
-	Privacy string
-	// Time is when it happened (default: now).
-	Time time.Time
+	Data    any
+	Time    time.Time
 }
 
 // Name is domain.action.
@@ -107,7 +102,7 @@ type Envelope struct {
 	Data        any       `json:"data"`
 }
 
-// Publisher writes events. It implements eventstore.Emitter.
+// Publisher writes events.
 type Publisher struct {
 	st    *store.Store
 	log   *slog.Logger
@@ -126,7 +121,8 @@ func NewPublisher(st *store.Store, log *slog.Logger) *Publisher {
 // SetRelay makes enqueued messages publish without waiting for a timer.
 func (p *Publisher) SetRelay(r *outbox.Relay) { p.relay = r }
 
-func subjectToken(s string) string {
+// SubjectToken makes a string safe as one subject token.
+func SubjectToken(s string) string {
 	s = strings.ToLower(s)
 	var b strings.Builder
 	for _, r := range s {
@@ -142,6 +138,15 @@ func subjectToken(s string) string {
 	return b.String()
 }
 
+// Subject returns an event's subject under a prefix.
+func Subject(prefix string, e Event) string {
+	key := e.Key
+	if e.Location != nil {
+		key = e.Location.Slug
+	}
+	return prefix + "." + e.Domain + "." + SubjectToken(e.Action) + "." + SubjectToken(key)
+}
+
 // Emit writes an event to Pulse's outbox and to matching webhooks.
 func (p *Publisher) Emit(ctx context.Context, tx *sqlitedb.Tx, e Event) error {
 	ps, err := settings.Get[settings.Pulse](ctx, tx)
@@ -155,21 +160,13 @@ func (p *Publisher) Emit(ctx context.Context, tx *sqlitedb.Tx, e Event) error {
 	if err != nil {
 		return err
 	}
-	calRef, calID := "_", ""
-	if e.Calendar != nil {
-		calRef, calID = subjectToken(e.Calendar.Ref()), e.Calendar.ID
-	}
-	subject := ps.Prefix + "." + e.Domain + "." + subjectToken(e.Action) + "." + calRef
-	privacy := e.Privacy
-	if privacy == "" {
-		privacy = catalog.PrivacyFull
+	subject := Subject(ps.Prefix, e)
+	data, err := json.Marshal(e.Data)
+	if err != nil {
+		return err
 	}
 	pulseState := "skipped"
-	if ps.Enabled && p.pulseWants(ps, e) {
-		data, err := json.Marshal(e.Data(privacy))
-		if err != nil {
-			return err
-		}
+	if ps.Enabled && pulseWants(ps, e) {
 		if _, err := outbox.Enqueue(ctx, tx, outbox.Message{ID: id, Subject: subject, Type: e.Type(), Payload: data,
 			Headers: map[string]string{"time": e.Time.UTC().Format(time.RFC3339Nano)}}, outbox.WithRelay(p.relay)); err != nil {
 			return err
@@ -180,93 +177,100 @@ func (p *Publisher) Emit(ctx context.Context, tx *sqlitedb.Tx, e Event) error {
 	if err != nil {
 		return err
 	}
-	for _, h := range hooks {
-		level := privacy
-		if catalog.PrivacyRank(h.Privacy) < catalog.PrivacyRank(level) {
-			level = h.Privacy
-		}
-		body, err := json.Marshal(Envelope{ID: id, Source: "cirrus", Type: e.Type(), Subject: subject, Time: e.Time.UTC(), SpecVersion: "1.0", Data: e.Data(level)})
+	if len(hooks) > 0 {
+		body, err := json.Marshal(Envelope{ID: id, Source: "cirrus", Type: e.Type(), Subject: subject, Time: e.Time.UTC(), SpecVersion: "1.0",
+			Data: json.RawMessage(data)})
 		if err != nil {
 			return err
 		}
-		did, err := ulid.NewPrefixed("whd")
-		if err != nil {
-			return err
+		for _, h := range hooks {
+			did, err := ulid.NewPrefixed("whd")
+			if err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, `INSERT INTO webhook_deliveries (id, webhook_id, event_id, event_type, payload, status, next_attempt_at, created_at)
+				VALUES (?, ?, ?, ?, ?, 'pending', ?, ?) ON CONFLICT (webhook_id, event_id) DO NOTHING`,
+				did, h, id, e.Name(), body, tx.NowMillis(), tx.NowMillis()); err != nil {
+				return err
+			}
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO webhook_deliveries (id, webhook_id, event_id, event_type, payload, status, next_attempt_at, created_at)
-			VALUES (?, ?, ?, ?, ?, 'pending', ?, ?) ON CONFLICT (webhook_id, event_id) DO NOTHING`,
-			did, h.ID, id, e.Name(), body, tx.NowMillis(), tx.NowMillis()); err != nil {
-			return err
+		if p.wakeWebhooks != nil {
+			tx.AfterCommit(p.wakeWebhooks)
 		}
 	}
-	if len(hooks) > 0 && p.wakeWebhooks != nil {
-		tx.AfterCommit(p.wakeWebhooks)
+	locID := ""
+	if e.Location != nil {
+		locID = e.Location.ID
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO published_events (id, type, subject, calendar_id, event_id, summary, pulse, webhooks, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, e.Type(), subject, calID, e.EventID, e.Summary, pulseState, len(hooks), tx.NowMillis())
+	_, err = tx.ExecContext(ctx, `INSERT INTO published_events (id, type, subject, location_id, ref_id, summary, pulse, webhooks, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, e.Type(), subject, locID, e.RefID, truncate(e.Summary, 300), pulseState, len(hooks), tx.NowMillis())
 	if err != nil {
 		return err
 	}
 	return p.st.Notify(ctx, tx, store.Change{Kind: "published_event", Action: "create", ID: id})
 }
 
-func (p *Publisher) pulseWants(ps settings.Pulse, e Event) bool {
+func truncate(s string, n int) string {
+	if len(s) > n {
+		return s[:n]
+	}
+	return s
+}
+
+func pulseWants(ps settings.Pulse, e Event) bool {
 	switch e.Domain {
-	case DomainEvent:
-		return e.Calendar != nil && e.Calendar.Publishing.Publishes(e.Action)
-	case DomainProposal:
-		return ps.ProposalEvents
-	case DomainCalendar:
+	case DomainWeather:
+		return ps.WeatherEvents
+	case DomainAlert:
+		return ps.AlertEvents
+	case DomainRule:
+		return ps.RuleEvents
+	case DomainProvider:
 		return ps.SystemEvents
 	}
 	return false
 }
 
-type hookTarget struct {
-	ID, Privacy string
-}
-
-func (p *Publisher) matchingWebhooks(ctx context.Context, tx *sqlitedb.Tx, e Event) ([]hookTarget, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id, calendars, event_types, privacy FROM webhooks WHERE enabled = 1`)
+func (p *Publisher) matchingWebhooks(ctx context.Context, tx *sqlitedb.Tx, e Event) ([]string, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT id, locations, event_types FROM webhooks WHERE enabled = 1`)
 	type hook struct {
-		id, privacy        string
-		calendars, filters []string
+		id               string
+		locations, types []string
 	}
 	list, err := store.Collect(rows, err, func(r *sql.Rows) (hook, error) {
 		var h hook
-		var cals, types string
-		if err := r.Scan(&h.id, &cals, &types, &h.privacy); err != nil {
+		var locs, types string
+		if err := r.Scan(&h.id, &locs, &types); err != nil {
 			return h, err
 		}
-		_ = json.Unmarshal([]byte(cals), &h.calendars)
-		_ = json.Unmarshal([]byte(types), &h.filters)
+		_ = json.Unmarshal([]byte(locs), &h.locations)
+		_ = json.Unmarshal([]byte(types), &h.types)
 		return h, nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	var out []hookTarget
+	var out []string
 	for _, h := range list {
-		if !MatchesType(h.filters, e.Name()) {
+		if !MatchesType(h.types, e.Name()) {
 			continue
 		}
-		if e.Calendar != nil {
-			if len(h.calendars) > 0 && !slices.Contains(h.calendars, e.Calendar.ID) {
+		if len(h.locations) > 0 {
+			if e.Location == nil {
 				continue
 			}
-			// Without an explicit list, a webhook gets the events of
-			// calendars that publish.
-			if len(h.calendars) == 0 && e.Domain == DomainEvent && !e.Calendar.Publishing.Publishes(e.Action) {
+			names := append([]string{e.Location.Slug}, e.Location.Aliases...)
+			if !slices.ContainsFunc(names, func(n string) bool { return slices.Contains(h.locations, n) }) {
 				continue
 			}
 		}
-		out = append(out, hookTarget{ID: h.id, Privacy: h.privacy})
+		out = append(out, h.id)
 	}
 	return out, nil
 }
 
-// MatchesType reports whether a name such as event.created matches filters
-// such as event.* (empty: everything but webhook.test).
+// MatchesType reports whether a name such as alert.issued matches filters
+// such as alert.* (empty: everything but webhook.test).
 func MatchesType(filters []string, name string) bool {
 	if len(filters) == 0 {
 		return name != "webhook.test"
@@ -279,188 +283,37 @@ func MatchesType(filters []string, name string) bool {
 	return false
 }
 
-// CalendarRef is a calendar as events show it.
-type CalendarRef struct {
-	ID    string `json:"id"`
-	Alias string `json:"alias"`
-	Name  string `json:"name"`
+// Published is an event in the log of published events.
+type Published struct {
+	ID        string    `json:"id"`
+	Type      string    `json:"type"`
+	Subject   string    `json:"subject"`
+	Location  string    `json:"location,omitempty" doc:"Location slug"`
+	RefID     string    `json:"ref_id,omitempty"`
+	Summary   string    `json:"summary"`
+	Pulse     string    `json:"pulse" enum:"queued,skipped"`
+	Webhooks  int       `json:"webhooks" doc:"Deliveries queued"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
-func calRef(c *catalog.Calendar) *CalendarRef {
-	if c == nil {
-		return nil
+// List returns published events, newest first.
+func (p *Publisher) List(ctx context.Context, locationID string, limit int) ([]Published, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 100
 	}
-	return &CalendarRef{ID: c.ID, Alias: c.Alias, Name: c.Name}
-}
-
-// EventData is an event as published.
-type EventData struct {
-	ID           string               `json:"id"`
-	UID          string               `json:"uid,omitempty"`
-	RecurrenceID string               `json:"recurrence_id,omitempty"`
-	Status       string               `json:"status"`
-	Start        calendar.EventTime   `json:"start"`
-	End          calendar.EventTime   `json:"end"`
-	AllDay       bool                 `json:"all_day"`
-	Recurring    bool                 `json:"recurring,omitempty"`
-	Busy         bool                 `json:"busy"`
-	Title        string               `json:"title,omitempty"`
-	Location     string               `json:"location,omitempty"`
-	Description  string               `json:"description,omitempty"`
-	Organizer    *calendar.Person     `json:"organizer,omitempty"`
-	Attendees    []calendar.Attendee  `json:"attendees,omitempty"`
-	Conference   *calendar.Conference `json:"conference,omitempty"`
-	Visibility   string               `json:"visibility,omitempty"`
-}
-
-// Shape returns what an event reveals at a privacy level. Events the
-// provider marks private never show more than busy.
-func Shape(id string, ev *calendar.Event, privacy string) *EventData {
-	if ev == nil {
-		return nil
+	q := `SELECT e.id, e.type, e.subject, COALESCE(l.slug, ''), e.ref_id, e.summary, e.pulse, e.webhooks, e.created_at FROM published_events e
+		LEFT JOIN locations l ON l.id = e.location_id`
+	var args []any
+	if locationID != "" {
+		q += ` WHERE e.location_id = ?`
+		args = append(args, locationID)
 	}
-	d := &EventData{ID: id, Status: ev.Status, Start: ev.Start, End: ev.End, AllDay: ev.AllDay(), Recurring: ev.IsRecurring(), Busy: ev.Busy()}
-	private := ev.Private()
-	if privacy == catalog.PrivacyBusy || private {
-		return d
-	}
-	d.UID, d.RecurrenceID, d.Title, d.Location = ev.UID, ev.RecurrenceID, ev.Title, ev.Location
-	if privacy == catalog.PrivacyFull {
-		d.Description, d.Organizer, d.Attendees, d.Conference, d.Visibility = ev.Description, ev.Organizer, ev.Attendees, ev.Conference, ev.Visibility
-	}
-	return d
-}
-
-// EventChangeData is the payload of event.created and the like.
-type EventChangeData struct {
-	Calendar *CalendarRef           `json:"calendar"`
-	Event    *EventData             `json:"event"`
-	Previous *EventData             `json:"previous,omitempty"`
-	Changed  []string               `json:"changed,omitempty"`
-	Origin   *eventstore.Origin     `json:"origin,omitempty"`
-	Changes  []calendar.FieldChange `json:"changes,omitempty"`
-}
-
-// EventChanged publishes a change of an event (eventstore.Emitter).
-func (p *Publisher) EventChanged(ctx context.Context, tx *sqlitedb.Tx, ch eventstore.Change) error {
-	cal := ch.Calendar
-	ev := ch.After
-	if ev == nil {
-		ev = ch.Before
-	}
-	summary := fmt.Sprintf("%s %s", ch.Kind, ev.Start.String())
-	if cal.Publishing.Privacy != catalog.PrivacyBusy && !ev.Private() {
-		summary = fmt.Sprintf("%s: %s (%s)", ch.Kind, ev.Title, ev.Start.String())
-	}
-	var origin *eventstore.Origin
-	if ch.Origin != (eventstore.Origin{}) {
-		o := ch.Origin
-		origin = &o
-	}
-	return p.Emit(ctx, tx, Event{
-		Domain: DomainEvent, Action: ch.Kind, Calendar: &cal, EventID: ch.EventID, Summary: summary, Privacy: cal.Publishing.Privacy,
-		Data: func(level string) any {
-			d := EventChangeData{Calendar: calRef(&cal), Event: Shape(ch.EventID, ev, level), Origin: origin}
-			if ch.After != nil && ch.Before != nil {
-				d.Changed = calendar.FieldNames(ch.Fields)
-				if level == catalog.PrivacyFull && !ev.Private() {
-					d.Changes = ch.Fields
-				} else {
-					d.Previous = Shape(ch.EventID, ch.Before, catalog.PrivacyBusy)
-				}
-			}
-			return d
-		},
-	})
-}
-
-// OccurrenceData is the payload of event.upcoming, started and ended.
-type OccurrenceData struct {
-	Calendar      *CalendarRef `json:"calendar"`
-	Event         *EventData   `json:"event"`
-	OffsetMinutes int          `json:"offset_minutes,omitempty"`
-	StartsAt      time.Time    `json:"starts_at"`
-	EndsAt        time.Time    `json:"ends_at"`
-}
-
-// Occurrence publishes an upcoming, started or ended occurrence.
-func (p *Publisher) Occurrence(ctx context.Context, tx *sqlitedb.Tx, action string, cal catalog.Calendar, eventID string, ev *calendar.Event,
-	start, end time.Time, offset int) error {
-	summary := action + " " + start.UTC().Format(time.RFC3339)
-	if cal.Publishing.Privacy != catalog.PrivacyBusy && !ev.Private() {
-		summary = action + ": " + ev.Title
-	}
-	return p.Emit(ctx, tx, Event{
-		Domain: DomainEvent, Action: action, Calendar: &cal, EventID: eventID, Summary: summary, Privacy: cal.Publishing.Privacy,
-		Data: func(level string) any {
-			return OccurrenceData{Calendar: calRef(&cal), Event: Shape(eventID, ev, level), OffsetMinutes: offset, StartsAt: start.UTC(), EndsAt: end.UTC()}
-		},
-	})
-}
-
-// ProposalData is the payload of proposal events.
-type ProposalData struct {
-	Calendar  *CalendarRef `json:"calendar"`
-	Proposal  ProposalRef  `json:"proposal"`
-	Proposed  *EventData   `json:"proposed,omitempty"`
-	Original  *EventData   `json:"original,omitempty"`
-	Reason    string       `json:"reason,omitempty"`
-	Error     string       `json:"error,omitempty"`
-	DecidedBy string       `json:"decided_by,omitempty"`
-}
-
-// ProposalRef identifies a proposal.
-type ProposalRef struct {
-	ID        string   `json:"id"`
-	Number    int64    `json:"number"`
-	Operation string   `json:"operation"`
-	Scope     string   `json:"scope,omitempty"`
-	Status    string   `json:"status"`
-	ClientID  string   `json:"client_id,omitempty"`
-	Client    string   `json:"client,omitempty"`
-	Changed   []string `json:"changed,omitempty"`
-	URL       string   `json:"url,omitempty"`
-}
-
-// Proposal publishes a proposal event.
-func (p *Publisher) Proposal(ctx context.Context, tx *sqlitedb.Tx, action string, cal catalog.Calendar, ref ProposalRef,
-	original, proposed *calendar.Event, reason, errMsg, decidedBy string) error {
-	privacy := cal.Publishing.Privacy
-	if !cal.Publishing.Enabled {
-		privacy = catalog.PrivacyBusy
-	}
-	title := ""
-	if proposed != nil {
-		title = proposed.Title
-	} else if original != nil {
-		title = original.Title
-	}
-	summary := fmt.Sprintf("#%d %s %s", ref.Number, ref.Operation, action)
-	if privacy != catalog.PrivacyBusy && title != "" {
-		summary += ": " + title
-	}
-	return p.Emit(ctx, tx, Event{
-		Domain: DomainProposal, Action: action, Calendar: &cal, Summary: summary, Privacy: privacy,
-		Data: func(level string) any {
-			return ProposalData{Calendar: calRef(&cal), Proposal: ref, Proposed: Shape("", proposed, level), Original: Shape("", original, level),
-				Reason: reason, Error: errMsg, DecidedBy: decidedBy}
-		},
-	})
-}
-
-// CalendarHealthData is the payload of calendar events.
-type CalendarHealthData struct {
-	Calendar *CalendarRef   `json:"calendar"`
-	Account  string         `json:"account"`
-	Details  map[string]any `json:"details,omitempty"`
-}
-
-// CalendarEvent publishes a calendar health or configuration event.
-func (p *Publisher) CalendarEvent(ctx context.Context, tx *sqlitedb.Tx, action string, cal catalog.Calendar, summary string, details map[string]any) error {
-	return p.Emit(ctx, tx, Event{
-		Domain: DomainCalendar, Action: action, Calendar: &cal, Summary: summary, Privacy: catalog.PrivacyFull,
-		Data: func(string) any {
-			return CalendarHealthData{Calendar: calRef(&cal), Account: cal.AccountName, Details: details}
-		},
+	rows, err := p.st.Read().QueryContext(ctx, q+` ORDER BY e.created_at DESC, e.rowid DESC LIMIT ?`, append(args, limit)...)
+	return store.Collect(rows, err, func(r *sql.Rows) (Published, error) {
+		var x Published
+		var at int64
+		err := r.Scan(&x.ID, &x.Type, &x.Subject, &x.Location, &x.RefID, &x.Summary, &x.Pulse, &x.Webhooks, &at)
+		x.CreatedAt = time.UnixMilli(at).UTC()
+		return x, err
 	})
 }
