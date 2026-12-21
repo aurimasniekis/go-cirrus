@@ -4,7 +4,7 @@ LDFLAGS := -s -w -X main.version=$(VERSION)
 GO ?= go
 GOLANGCI := $(GO) run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 
-.PHONY: all build test race live lint gen check image
+.PHONY: all build test race live lint gen check image site site-dev
 
 all: check build
 
@@ -70,3 +70,13 @@ dev: web/node_modules
 	@trap 'kill 0' EXIT; \
 	DEV_PUBLIC=http://$(DEV_HOST):$(DEV_PORT) ./scripts/dev-backend.sh & \
 	cd web && CIRRUS_API=http://127.0.0.1:8097 pnpm exec vite --host $(DEV_HOST) --port $(DEV_PORT) --strictPort
+
+# ---- Documentation website (site/, VitePress; needs Node and pnpm) ----
+# Built from docs/, CONTRIBUTING.md, SECURITY.md and api/openapi.yaml; the build fails on a dead link.
+# Output: site/.vitepress/dist.
+
+site:
+	cd site && pnpm install --frozen-lockfile && pnpm run build
+
+site-dev:
+	cd site && pnpm install --frozen-lockfile && pnpm run dev
