@@ -31,8 +31,9 @@ type Store struct {
 func NewStore(db *store.Store) *Store { return &Store{db: db, JITRole: RoleViewer} }
 
 var (
-	_ webapi.UserStore = (*Store)(nil)
-	_ rbac.GrantLoader = (*Store)(nil)
+	_ webapi.UserStore      = (*Store)(nil)
+	_ webapi.IdentityLinker = (*Store)(nil)
+	_ rbac.GrantLoader      = (*Store)(nil)
 )
 
 const signInColumns = `id, username, display_name, password_hash, totp_secret, totp_enabled, totp_last_step`
@@ -92,6 +93,75 @@ func (st *Store) CreateFederated(ctx context.Context, c oidc.Claims) (webapi.Use
 		return webapi.User{}, err
 	}
 	return st.UserByID(ctx, id)
+}
+
+// LinkIdentity implements webapi.IdentityLinker. The table's primary key makes
+// the link of one identity to two users a race that exactly one wins.
+func (st *Store) LinkIdentity(ctx context.Context, userID, issuer, subject string) error {
+	return st.db.Tx(ctx, "user.link_identity", func(tx *sqlitedb.Tx) error {
+		var one int
+		if err := tx.QueryRowContext(ctx, `SELECT 1 FROM users WHERE id = ? AND disabled = 0`, userID).Scan(&one); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return fmt.Errorf("%w: user", webapi.ErrNotFound)
+			}
+			return err
+		}
+		var owner string
+		err := tx.QueryRowContext(ctx, `SELECT user_id FROM user_identities WHERE issuer = ? AND subject = ?`, issuer, subject).Scan(&owner)
+		switch {
+		case err == nil && owner == userID:
+			return nil
+		case err == nil:
+			return webapi.ErrIdentityLinked
+		case !errors.Is(err, sql.ErrNoRows):
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO user_identities (issuer, subject, user_id, created_at) VALUES (?, ?, ?, ?)`,
+			issuer, subject, userID, tx.NowMillis())
+		return err
+	})
+}
+
+// UnlinkIdentity implements webapi.IdentityLinker. The check and the removal
+// share one write transaction, which SQLite runs one at a time.
+func (st *Store) UnlinkIdentity(ctx context.Context, userID, issuer, subject string) error {
+	return st.db.Tx(ctx, "user.unlink_identity", func(tx *sqlitedb.Tx) error {
+		var held, hash int
+		err := tx.QueryRowContext(ctx, `SELECT count(*), (SELECT password_hash <> '' FROM users WHERE id = ?)
+			FROM user_identities WHERE user_id = ?`, userID, userID).Scan(&held, &hash)
+		if err != nil {
+			return err
+		}
+		var one int
+		err = tx.QueryRowContext(ctx, `SELECT 1 FROM user_identities WHERE user_id = ? AND issuer = ? AND subject = ?`, userID, issuer, subject).Scan(&one)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil // not held: nothing to remove
+		}
+		if err != nil {
+			return err
+		}
+		if hash == 0 && held < 2 {
+			return webapi.ErrLastSignInMethod
+		}
+		_, err = tx.ExecContext(ctx, `DELETE FROM user_identities WHERE user_id = ? AND issuer = ? AND subject = ?`, userID, issuer, subject)
+		return err
+	})
+}
+
+// Identities implements webapi.IdentityLinker, oldest link first.
+func (st *Store) Identities(ctx context.Context, userID string) ([]webapi.Identity, error) {
+	rows, err := st.db.Read().QueryContext(ctx, `SELECT issuer, subject, created_at FROM user_identities WHERE user_id = ? ORDER BY created_at, rowid`, userID)
+	list, err := store.Collect(rows, err, func(r *sql.Rows) (i webapi.Identity, err error) {
+		var at int64
+		if err = r.Scan(&i.Issuer, &i.Subject, &at); err == nil {
+			i.LinkedAt = time.UnixMilli(at).UTC()
+		}
+		return i, err
+	})
+	if list == nil && err == nil {
+		list = []webapi.Identity{}
+	}
+	return list, err
 }
 
 func (st *Store) swap(ctx context.Context, name, query string, args ...any) (bool, error) {

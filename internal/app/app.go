@@ -33,6 +33,7 @@ import (
 	"github.com/aurimasniekis/go-x/jobs"
 	"github.com/aurimasniekis/go-x/keyring"
 	"github.com/aurimasniekis/go-x/metrics"
+	"github.com/aurimasniekis/go-x/netpolicy"
 	"github.com/aurimasniekis/go-x/outbox"
 	"github.com/aurimasniekis/go-x/ratelimit"
 	"github.com/aurimasniekis/go-x/sqlitedb"
@@ -113,6 +114,9 @@ type Options struct {
 	Transport http.RoundTripper
 	// NoSeed leaves a new installation without providers (tests).
 	NoSeed bool
+	// OIDCNetPolicy replaces the network policy of single sign-on discovery
+	// (tests, which run the identity provider on a loopback address).
+	OIDCNetPolicy *netpolicy.Policy
 }
 
 // New opens the database and wires every service. Close releases it.
@@ -306,16 +310,23 @@ func (a *App) wire(ctx context.Context, o Options) error {
 		webapi.WithRecorder(a.Store.Audit), webapi.WithSealer(a.Store.Keys.Sealer(store.KeyTOTP)),
 		webapi.WithThrottle(ratelimit.NewBackoff(sqlstore.Backoff(a.Store.DB))),
 		webapi.WithCookie(session.Cookie{Name: "cirrus_session", Secure: strings.HasPrefix(a.cfg.PublicURL(), "https://"), MaxAge: sessionLifetime}),
+		// A failed flow lands on the sign-in page, which hands a signed-in
+		// user on to Settings with the error.
+		webapi.WithSSOPaths("/", "/sign-in"),
 		webapi.WithClientIP(func(r *http.Request) netip.Addr { return httpmw.ClientIPFrom(r.Context()) }),
 		// localhost and 127.0.0.1 stand for each other only on a development
 		// machine, whose public URL is a loopback one.
 		webapi.WithLoopbackAlias(loopbackURL(a.cfg.PublicURL())),
 	}
 	if oc := a.cfg.OIDC; oc.Issuer != "" {
-		client := oidc.NewClient(sqlstore.OIDCStates(a.Store.DB), oidc.WithLogger(a.log), oidc.WithNamespace("cirrus"),
-			oidc.WithSealer(a.Store.Keys.Sealer(store.KeyTOTP)))
+		oidcOpts := []oidc.Option{oidc.WithLogger(a.log), oidc.WithNamespace("cirrus"), oidc.WithSealer(a.Store.Keys.Sealer(store.KeyTOTP))}
+		if o.OIDCNetPolicy != nil {
+			oidcOpts = append(oidcOpts, oidc.WithNetPolicy(*o.OIDCNetPolicy))
+		}
+		client := oidc.NewClient(sqlstore.OIDCStates(a.Store.DB), oidcOpts...)
 		opts = append(opts, webapi.WithOIDC(client, webapi.SSOProvider{Label: oc.Label, Provider: oidc.Provider{
 			ID: "sso", Issuer: oc.Issuer, ClientID: oc.ClientID, ClientSecret: oc.ClientSecret.Value(), Scopes: oc.Scopes,
+			AllowPrivateNetwork: o.OIDCNetPolicy != nil,
 		}}))
 		if oc.CreateUsers {
 			opts = append(opts, webapi.WithJIT(oidc.JITRules{EmailDomains: oc.EmailDomains, Groups: oc.Groups}))

@@ -77,7 +77,7 @@ cirrus config -env   # the environment variables as a table
 | `oidc.client_secret` | `CIRRUS_OIDC_CLIENT_SECRET`, `CIRRUS_OIDC_CLIENT_SECRET_FILE` | none | Client secret. Empty for a public client. |
 | `oidc.label` | `CIRRUS_OIDC_LABEL` | `Single sign-on` | Text of the sign-in button. |
 | `oidc.scopes` | `CIRRUS_OIDC_SCOPES` | `email` and `profile` | Scopes to request besides `openid`. |
-| `oidc.create_users` | `CIRRUS_OIDC_CREATE_USERS` | `false` | Create a viewer account at a first sign-in. Off: an administrator links identities to existing users. |
+| `oidc.create_users` | `CIRRUS_OIDC_CREATE_USERS` | `false` | Create a viewer account at a first sign-in. Off: only identities already linked to a user can sign in; see [Single sign-on](#single-sign-on). |
 | `oidc.email_domains` | `CIRRUS_OIDC_EMAIL_DOMAINS` | none | With `create_users`: only verified addresses in these domains get an account. |
 | `oidc.groups` | `CIRRUS_OIDC_GROUPS` | none | With `create_users`: only members of one of these groups get an account. |
 
@@ -102,6 +102,32 @@ The server refuses to start when:
 - The single sign-on callback is
   `<external_url>/api/v1/auth/sso/sso/callback`. Register it at the
   identity provider.
+
+### Single sign-on
+
+An identity is the pair of issuer and subject. Cirrus never matches an
+account by e-mail address.
+
+- **Linking an existing user.** The user signs in with a password, opens
+  Settings → Authentication → Single sign-on and chooses
+  **Link <label>** (the label is `oidc.label`). The identity provider asks
+  them to sign in again, and Cirrus links that identity to the account they
+  are signed in as. After that, the sign-in page's single sign-on button
+  opens the same account. **Unlink** in the same place removes the link, and
+  the sessions that signed in through it end.
+- **Only the user can link.** The flow needs the user's own fresh sign-in at
+  the identity provider, so an administrator cannot link an identity to
+  someone else's account. An account without a password and without a linked
+  identity has no way in: an administrator sets a password for it first
+  (Settings → Users).
+- **`oidc.create_users: false` (the default).** Only identities that are
+  already linked can sign in. A person with an account at the identity
+  provider but no linked Cirrus user is refused ("This account has no access
+  to Cirrus").
+- **`oidc.create_users: true`.** A first sign-in with an unlinked identity
+  creates a new viewer account, never a link to an existing one.
+- **The last way to sign in stays.** An account without a password cannot
+  unlink its only identity; set a password or link another identity first.
 
 ### Data directory
 

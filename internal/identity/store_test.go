@@ -49,6 +49,14 @@ func TestUserStoreContract(t *testing.T) {
 	})
 }
 
+// The store must keep every promise of go-x's identity linking API.
+func TestIdentityLinkerContract(t *testing.T) {
+	webapitest.RunIdentities(t, func(t *testing.T) webapitest.IdentitySeeder {
+		db := storetest.Open(t)
+		return seeder{identity.NewStore(db), db, t}
+	})
+}
+
 type fixture struct {
 	users  *identity.Users
 	store  *identity.Store
