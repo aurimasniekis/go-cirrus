@@ -22,6 +22,9 @@ export function isExpandedByDefault(a: Pick<Alert, 'severity'>): boolean {
 
 const chipTone = (s: AlertSeverity) => (severityTone(s) === 'danger' ? 'danger' : severityTone(s) === 'warning' ? 'warning' : 'neutral')
 
+/** MeteoAlarm's colours: moderate is orange, minor is yellow (the warning tone). */
+const chipClass = (s: AlertSeverity) => (s === 'moderate' ? 'border-ember/30 bg-ember-soft text-ember-fg' : undefined)
+
 /** severityCounts counts warnings per severity, most serious first. */
 export function severityCounts(list: readonly Alert[]): { severity: AlertSeverity; count: number }[] {
   const counts = new Map<AlertSeverity, number>()
@@ -45,16 +48,16 @@ export function WarningsSummary({ alerts, locationNames, prefs, showLocations }:
         Warnings in force
       </h2>
       {loud.map((a) => (
-        <AlertCard key={a.id} alert={a} locationNames={locationNames} />
+        <AlertCard key={a.id} alert={a} locationNames={locationNames} compact />
       ))}
       {quiet.length > 0 ? (
-        <SummaryBox alerts={quiet} locationNames={locationNames} prefs={prefs} showLocations={showLocations} />
+        <SummaryBox more={loud.length > 0} alerts={quiet} locationNames={locationNames} prefs={prefs} showLocations={showLocations} />
       ) : null}
     </section>
   )
 }
 
-function SummaryBox({ alerts, locationNames, prefs, showLocations }: { alerts: readonly Alert[]; locationNames?: Record<string, string>; prefs?: Preferences; showLocations?: boolean }) {
+function SummaryBox({ alerts, more, locationNames, prefs, showLocations }: { more?: boolean; alerts: readonly Alert[]; locationNames?: Record<string, string>; prefs?: Preferences; showLocations?: boolean }) {
   const [open, setOpen] = React.useState(false)
   const id = React.useId()
   const counts = severityCounts(alerts)
@@ -70,11 +73,11 @@ function SummaryBox({ alerts, locationNames, prefs, showLocations }: { alerts: r
       >
         <TriangleAlert className="size-4 shrink-0 text-warning-fg" aria-hidden="true" />
         <span className="text-item text-primary">
-          {alerts.length} {alerts.length === 1 ? 'warning' : 'warnings'}
+          {alerts.length} {more ? 'more ' : ''}{alerts.length === 1 ? 'warning' : 'warnings'}
         </span>
         <span className="flex flex-wrap items-center gap-1">
           {counts.map((c) => (
-            <Chip key={c.severity} tone={chipTone(c.severity)}>
+            <Chip key={c.severity} tone={chipTone(c.severity)} className={chipClass(c.severity)}>
               {c.count} {severityLabel(c.severity).toLowerCase()}
             </Chip>
           ))}

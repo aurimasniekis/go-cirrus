@@ -45,6 +45,9 @@
   --accent-warning: #F59E0B;
   --accent-warning-fg: #FBBF24;
   --accent-warning-bg: rgba(245, 158, 11, 0.12);
+  --accent-ember: #F97316;
+  --accent-ember-fg: #FB923C;
+  --accent-ember-bg: rgba(249, 115, 22, 0.14);
   --accent-success: #10B981;
   --accent-success-fg: #34D399;
   --accent-success-bg: rgba(16, 185, 129, 0.12);
@@ -151,6 +154,9 @@
   --accent-warning: #D97706;
   --accent-warning-fg: #8A4B05;
   --accent-warning-bg: rgba(217, 119, 6, 0.12);
+  --accent-ember: #EA580C;
+  --accent-ember-fg: #9A3412;
+  --accent-ember-bg: rgba(234, 88, 12, 0.1);
   --accent-success: #059669;
   --accent-success-fg: #046247;
   --accent-success-bg: rgba(5, 150, 105, 0.11);
