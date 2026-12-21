@@ -28,6 +28,10 @@ func recorded(t *testing.T) provider.Client {
 		case strings.HasSuffix(r.URL.Path, "/observations/2016-12-02"):
 			f := providertest.Fixture(t, "observations-latest-vilniaus-ams.json")
 			return 200, strings.NewReplacer("2026-12-20 ", "2016-12-02 ", "2026-12-21 ", "2016-12-02 ").Replace(f)
+		case strings.HasSuffix(r.URL.Path, "/hydro-stations/nemajunu-vms/observations/measured/latest"):
+			return 200, providertest.Fixture(t, "hydro-latest-nemajunu-vms.json")
+		case strings.HasSuffix(r.URL.Path, "/hydro-stations"):
+			return 200, providertest.Fixture(t, "hydro-stations.json")
 		case strings.HasSuffix(r.URL.Path, "/stations"):
 			return 200, providertest.Fixture(t, "stations.json")
 		case strings.HasSuffix(r.URL.Path, "/places"):
@@ -153,5 +157,56 @@ func TestLive(t *testing.T) {
 	}
 	if _, err := c.(provider.CurrentReader).Current(ctx, target); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestHydroSensors(t *testing.T) {
+	c := recorded(t)
+	list, err := c.(provider.SensorLister).Sensors(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 3 {
+		t.Fatalf("%d sensors", len(list))
+	}
+	var nemajunai weather.Sensor
+	for _, s := range list {
+		if s.Kind != weather.RiverSensor {
+			t.Errorf("%s: kind %s", s.Code, s.Kind)
+		}
+		if s.Code == "nemajunu-vms" {
+			nemajunai = s
+		}
+	}
+	if nemajunai.Detail != "Nemunas" || nemajunai.Name != "Nemajūnų VMS" {
+		t.Fatalf("got %+v", nemajunai)
+	}
+
+	// A station without data (404) is left out; the others are read.
+	readings, err := c.(provider.ReadingReader).Readings(context.Background(), list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(readings) != 24 {
+		t.Fatalf("%d readings", len(readings))
+	}
+	first := readings[0]
+	if first.Sensor != "nemajunu-vms" || !first.Time.Equal(time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)) ||
+		first.Values[weather.WaterLevel] != 40.3 || first.Values[weather.WaterTemperature] != 2.2 {
+		t.Errorf("first %+v", first)
+	}
+	if _, ok := readings[5].Values[weather.WaterTemperature]; ok {
+		t.Error("a water temperature not measured (under ice) must stay unknown")
+	}
+	if _, ok := readings[5].Values[weather.WaterLevel]; !ok {
+		t.Error("the water level of that hour was measured")
+	}
+}
+
+func TestHydroReadingsFailOnlyWhenEveryStationDoes(t *testing.T) {
+	c := providertest.Open(t, Adapter{}, provider.Config{}, "", func(*http.Request) (int, string) { return 503, "down" })
+	_, err := c.(provider.ReadingReader).Readings(context.Background(), []weather.Sensor{{Code: "a", Kind: weather.RiverSensor}})
+	if err == nil {
+		t.Fatal("want the provider's failure")
 	}
 }

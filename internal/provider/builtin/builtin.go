@@ -14,6 +14,7 @@ import (
 	"github.com/aurimasniekis/go-cirrus/internal/provider/meteolt"
 	"github.com/aurimasniekis/go-cirrus/internal/provider/metno"
 	"github.com/aurimasniekis/go-cirrus/internal/provider/openmeteo"
+	"github.com/aurimasniekis/go-cirrus/internal/provider/vialietuva"
 )
 
 // Adapters are the compiled-in adapters.
@@ -23,6 +24,7 @@ func Adapters() []provider.Adapter {
 		meteolt.Adapter{},
 		metno.Adapter{},
 		meteoalarm.Adapter{},
+		vialietuva.Adapter{},
 	}
 }
 
@@ -32,4 +34,6 @@ func Registry() *provider.Registry { return provider.NewRegistry(Adapters()...) 
 // Seeded are the adapter types a new installation gets an instance of: they
 // need no key and no acceptance of terms by a person. MET Norway is left
 // out because its terms must be accepted by the operator first.
-func Seeded() []string { return []string{openmeteo.Type, meteolt.Type, meteoalarm.Type} }
+func Seeded() []string {
+	return []string{openmeteo.Type, meteolt.Type, meteoalarm.Type, vialietuva.Type}
+}

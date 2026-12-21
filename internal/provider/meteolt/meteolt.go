@@ -42,7 +42,8 @@ func (Adapter) Info() provider.Info {
 	return provider.Info{
 		Type: Type, Name: "Meteo.lt (LHMT)",
 		Description: "The Lithuanian Hydrometeorological Service: measurements from 52 automatic stations (hourly, ten years back, " +
-			"snow depth included) and forecasts for 2,400 places in Lithuania.",
+			"snow depth included), forecasts for 2,400 places in Lithuania, and the water level and temperature of about 95 river " +
+			"and lake gauges.",
 		Website: "https://www.meteo.lt", DocsURL: "https://api.meteo.lt/", TermsURL: "https://api.meteo.lt/",
 		Attribution: "Data source: Lithuanian Hydrometeorological Service under the Ministry of Environment (LHMT), meteo.lt, CC BY-SA 4.0",
 		License:     "CC BY-SA 4.0", LicenseURL: "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -64,6 +65,9 @@ func (Adapter) Info() provider.Info {
 			{Capability: provider.HistoricalObservations, Mode: provider.Native, Classification: weather.Observed,
 				Notes: "Hourly measurements for the last ten years"},
 			{Capability: provider.WeatherStations, Mode: provider.Native},
+			{Capability: provider.NearbyReadings, Mode: provider.Native, Classification: weather.Observed,
+				Notes:    "River and lake gauges within the radius of a location: hourly water level and temperature, the last 24 hours each time",
+				Interval: h, FreshFor: 3 * h, StaleFor: 12 * h},
 		},
 		Rank: map[provider.Capability]int{provider.CurrentObservation: 100, provider.HourlyForecast: 80, provider.DailyForecast: 40,
 			provider.HistoricalObservations: 100},

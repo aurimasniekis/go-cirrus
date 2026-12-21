@@ -35,6 +35,8 @@ const (
 	QDuration      Quantity = "duration"      // seconds
 	QIrradiance    Quantity = "irradiance"    // W/m²
 	QBoolean       Quantity = "boolean"       // 0 or 1
+	QLevel         Quantity = "level"         // cm (a water level against its gauge's zero)
+	QRatio         Quantity = "ratio"         // dimensionless 0 to 1 (road friction)
 )
 
 // Kind says how values of a metric combine over time.
@@ -65,6 +67,10 @@ const (
 	ScopePoint Scope = "point" // observations and hourly forecasts
 	ScopeDaily Scope = "daily" // daily forecasts and summaries
 	ScopeAir   Scope = "air"   // air quality and pollen
+	// ScopeSensor metrics are readings of sensors near a location (a road
+	// weather station, a river gauge): extra local numbers, never a
+	// location's own conditions. Sensors also report point metrics.
+	ScopeSensor Scope = "sensor"
 )
 
 // MetricInfo describes a metric.
@@ -144,6 +150,15 @@ const (
 	RagweedPollen   Metric = "ragweed_pollen"
 )
 
+// Sensor metrics: readings of road weather stations and river gauges.
+const (
+	RoadSurfaceTemperature Metric = "road_surface_temperature"
+	RoadFreezingPoint      Metric = "road_freezing_point"
+	RoadFriction           Metric = "road_friction"
+	WaterLevel             Metric = "water_level"
+	WaterTemperature       Metric = "water_temperature"
+)
+
 //nolint:gochecknoglobals // read-only registry
 var registry = []MetricInfo{
 	{Temperature, "Temperature", QTemperature, Instant, ScopePoint, false},
@@ -201,6 +216,12 @@ var registry = []MetricInfo{
 	{MugwortPollen, "Mugwort pollen", QPollen, Instant, ScopeAir, false},
 	{OlivePollen, "Olive pollen", QPollen, Instant, ScopeAir, false},
 	{RagweedPollen, "Ragweed pollen", QPollen, Instant, ScopeAir, false},
+
+	{RoadSurfaceTemperature, "Road surface temperature", QTemperature, Instant, ScopeSensor, false},
+	{RoadFreezingPoint, "Road freezing point", QTemperature, Instant, ScopeSensor, false},
+	{RoadFriction, "Road friction", QRatio, Instant, ScopeSensor, false},
+	{WaterLevel, "Water level", QLevel, Instant, ScopeSensor, false},
+	{WaterTemperature, "Water temperature", QTemperature, Instant, ScopeSensor, false},
 }
 
 //nolint:gochecknoglobals // built once from registry

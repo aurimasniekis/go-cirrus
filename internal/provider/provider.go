@@ -38,6 +38,10 @@ const (
 	WeatherStations        Capability = "weather_stations"
 	LocationSearch         Capability = "location_search"
 	ReverseGeocoding       Capability = "reverse_geocoding"
+	// NearbyReadings are the latest readings of a provider's sensors near
+	// locations (road weather stations, river gauges): extra local
+	// numbers, never a location's own conditions.
+	NearbyReadings Capability = "nearby_readings"
 )
 
 // Collected are the capabilities Cirrus collects on a schedule, in the order
@@ -285,6 +289,19 @@ type RegionLocator interface {
 	Locate(lat, lon float64) []Region
 }
 
+// SensorLister lists the sensors whose readings Cirrus shows near
+// locations.
+type SensorLister interface {
+	Sensors(ctx context.Context) ([]weather.Sensor, error)
+}
+
+// ReadingReader reports the latest readings of sensors: those of the list,
+// which are near some location. A provider whose one request answers for
+// every sensor may return them all; Cirrus keeps those it knows.
+type ReadingReader interface {
+	Readings(ctx context.Context, sensors []weather.Sensor) ([]weather.Reading, error)
+}
+
 // Region is a provider's warning area.
 type Region struct {
 	Code    string `json:"code"`
@@ -357,6 +374,10 @@ func Supports(c Client, cap Capability) bool {
 	case LocationSearch:
 		_, ok := c.(PlaceSearcher)
 		return ok
+	case NearbyReadings:
+		_, list := c.(SensorLister)
+		_, read := c.(ReadingReader)
+		return list && read
 	}
 	return false
 }

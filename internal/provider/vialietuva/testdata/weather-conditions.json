@@ -1,0 +1,134 @@
+[
+ {
+  "surinkimo_data_unix": "1797849648",
+  "surinkimo_data": "2026-12-21 12:40",
+  "id": "511",
+  "irenginys": "Galvė A19 2,78",
+  "numeris": "A19",
+  "pavadinimas": "Vilniaus pietinis aplinkkelis",
+  "kilometras": "2.78",
+  "oro_temperatura": "5.5",
+  "vejo_greitis_vidut": "2.8",
+  "krituliu_tipas": "Dulksna, silpna",
+  "krituliu_kiekis": "0.58",
+  "dangos_temperatura": "5.3",
+  "matomumas": "20000",
+  "rasos_taskas": "4.3",
+  "kelio_danga": "Šlapia",
+  "uzsalimo_taskas": null,
+  "vejo_greitis_maks": "6.8",
+  "vejo_kryptis": "Pietryčių",
+  "sukibimo_koeficientas": "0.81",
+  "ilguma": "574376",
+  "platuma": "6055749",
+  "lat": "54.632776",
+  "lng": "25.152007",
+  "konstrukcijos_temp_007": null,
+  "konstrukcijos_temp_020": null,
+  "konstrukcijos_temp_050": null,
+  "konstrukcijos_temp_080": null,
+  "konstrukcijos_temp_110": null,
+  "konstrukcijos_temp_130": null,
+  "konstrukcijos_temp_140": null,
+  "konstrukcijos_temp_170": null,
+  "konstrukcijos_temp_200": null,
+  "perspejimai": [
+   {
+    "pavadinimas": "Lietus - silpni krituliai",
+    "kodas": "KR001"
+   },
+   {
+    "pavadinimas": "Kelio dangos būklė: Šlapia",
+    "kodas": "KDB_003"
+   },
+   {
+    "pavadinimas": "Nesudėtingos meteorologinės sąlygos",
+    "kodas": "NMS"
+   }
+  ]
+ },
+ {
+  "surinkimo_data_unix": "1797850540",
+  "surinkimo_data": "2026-12-21 12:55",
+  "id": "168",
+  "irenginys": "Akmeniai",
+  "numeris": "122",
+  "pavadinimas": "Daugpilis*–Rokiškis–Panevėžys",
+  "kilometras": "83.5",
+  "oro_temperatura": "7.2",
+  "vejo_greitis_vidut": "2.1",
+  "krituliu_tipas": "Kritulių nėra",
+  "krituliu_kiekis": "0",
+  "dangos_temperatura": "5.7",
+  "matomumas": "20000",
+  "rasos_taskas": "4.3",
+  "kelio_danga": "Sausa",
+  "uzsalimo_taskas": null,
+  "vejo_greitis_maks": "6.3",
+  "vejo_kryptis": "Pietryčių",
+  "sukibimo_koeficientas": "0.82",
+  "ilguma": "544605",
+  "platuma": "6184159",
+  "lat": "55.789871",
+  "lng": "24.711214",
+  "konstrukcijos_temp_007": null,
+  "konstrukcijos_temp_020": null,
+  "konstrukcijos_temp_050": null,
+  "konstrukcijos_temp_080": null,
+  "konstrukcijos_temp_110": null,
+  "konstrukcijos_temp_130": null,
+  "konstrukcijos_temp_140": null,
+  "konstrukcijos_temp_170": null,
+  "konstrukcijos_temp_200": null,
+  "perspejimai": [
+   {
+    "pavadinimas": "Geros oro sąlygos",
+    "kodas": "GS"
+   }
+  ]
+ },
+ {
+  "surinkimo_data_unix": "1797850840",
+  "surinkimo_data": "2026-12-21 13:00",
+  "id": "572",
+  "irenginys": "Raudondvario pl. A5 3,92",
+  "numeris": "A5",
+  "pavadinimas": "Kaunas–Marijampolė–Suvalkai*",
+  "kilometras": "3.92",
+  "oro_temperatura": "8.4",
+  "vejo_greitis_vidut": null,
+  "krituliu_tipas": null,
+  "krituliu_kiekis": null,
+  "dangos_temperatura": "8",
+  "matomumas": null,
+  "rasos_taskas": null,
+  "kelio_danga": "Šlapia",
+  "uzsalimo_taskas": null,
+  "vejo_greitis_maks": null,
+  "vejo_kryptis": null,
+  "sukibimo_koeficientas": "0.81",
+  "ilguma": "489689",
+  "platuma": "6086735",
+  "lat": "54.916557",
+  "lng": "23.83919",
+  "konstrukcijos_temp_007": null,
+  "konstrukcijos_temp_020": null,
+  "konstrukcijos_temp_050": null,
+  "konstrukcijos_temp_080": null,
+  "konstrukcijos_temp_110": null,
+  "konstrukcijos_temp_130": null,
+  "konstrukcijos_temp_140": null,
+  "konstrukcijos_temp_170": null,
+  "konstrukcijos_temp_200": null,
+  "perspejimai": [
+   {
+    "pavadinimas": "Kelio dangos būklė: Šlapia",
+    "kodas": "KDB_003"
+   },
+   {
+    "pavadinimas": "Kelio dangos būklė: Drėgna",
+    "kodas": "KDB_002"
+   }
+  ]
+ }
+]

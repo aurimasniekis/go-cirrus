@@ -66,7 +66,7 @@ type Collection struct {
 
 // Retention says how long history is kept. 0 keeps forever.
 type Retention struct {
-	ObservationsDays int `json:"observations_days" minimum:"0" doc:"Observations and daily summaries; 0: forever"`
+	ObservationsDays int `json:"observations_days" minimum:"0" doc:"Observations, daily summaries and readings of nearby sensors; 0: forever"`
 	SnapshotsDays    int `json:"snapshots_days" minimum:"0" doc:"Forecast snapshots (forecast accuracy needs them); 0: forever"`
 	AirQualityDays   int `json:"air_quality_days" minimum:"0" doc:"Air quality and pollen; 0: forever"`
 	AlertsDays       int `json:"alerts_days" minimum:"0" doc:"Ended warnings; 0: forever"`

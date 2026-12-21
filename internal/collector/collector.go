@@ -175,6 +175,10 @@ func (c *Collector) Plan(ctx context.Context) error {
 		if stations || places {
 			want[key(p.ID, provider.WeatherStations, "provider")] = wanted{p.ID, provider.WeatherStations, "provider", "", sitesEvery}
 		}
+		if provider.Supports(cl, provider.NearbyReadings) && slices.ContainsFunc(locs, func(l catalog.Location) bool { return nearbyFor(l, p) }) {
+			want[key(p.ID, provider.NearbyReadings, "provider")] = wanted{p.ID, provider.NearbyReadings, "provider", "",
+				provider.Interval(p.Info, p.Config, provider.NearbyReadings)}
+		}
 		for _, cc := range p.Config.Countries {
 			if countries[p.ID] == nil {
 				countries[p.ID] = map[string]bool{}
@@ -568,6 +572,8 @@ func (c *Collector) execute(ctx context.Context, j Job, p catalog.Provider) (out
 		}
 		c.Wake()
 		return out, nil
+	case provider.NearbyReadings:
+		return c.nearby(ctx, cl, p, out, now)
 	case provider.WeatherAlerts:
 		cc := strings.TrimPrefix(j.Scope, "country:")
 		r, ok := cl.(provider.AlertReader)
@@ -685,6 +691,81 @@ func (c *Collector) execute(ctx context.Context, j Job, p catalog.Provider) (out
 		}
 	default:
 		return out, fmt.Errorf("no collection for %s", j.Capability)
+	}
+	return out, nil
+}
+
+// nearbyFor reports whether Cirrus collects a provider's sensor readings for
+// a location: a saved one (not an MCP client's temporary question) that
+// collects them from the provider.
+func nearbyFor(l catalog.Location, p catalog.Provider) bool {
+	return l.Kind != catalog.KindTemporary && l.Collects(p, provider.NearbyReadings)
+}
+
+// nearby collects the latest readings of a provider's sensors near the
+// locations: the sensor list once a day, then the readings of the sensors
+// within weather.NearbyRadius of some location.
+func (c *Collector) nearby(ctx context.Context, cl provider.Client, p catalog.Provider, out outcome, now time.Time) (outcome, error) {
+	sl, okList := cl.(provider.SensorLister)
+	rr, okRead := cl.(provider.ReadingReader)
+	if !okList || !okRead {
+		return out, fmt.Errorf("%s has no sensors", p.Slug)
+	}
+	known, err := c.wx.Sensors(ctx, p.ID)
+	if err != nil {
+		return out, err
+	}
+	if len(known) == 0 || now.Sub(known[0].UpdatedAt) > sitesEvery {
+		list, err := sl.Sensors(ctx)
+		if err != nil {
+			return out, err
+		}
+		if _, err := c.wx.PutSensors(ctx, p.ID, list, now); err != nil {
+			return out, err
+		}
+		if known, err = c.wx.Sensors(ctx, p.ID); err != nil {
+			return out, err
+		}
+	}
+	locs, err := c.cat.Locations(ctx, catalog.LocationFilter{})
+	if err != nil {
+		return out, err
+	}
+	var near []weather.Sensor
+	for _, s := range known {
+		if slices.ContainsFunc(locs, func(l catalog.Location) bool {
+			return nearbyFor(l, p) && weather.Distance(l.Latitude, l.Longitude, s.Latitude, s.Longitude) <= weather.NearbyRadius
+		}) {
+			near = append(near, s.Sensor)
+		}
+	}
+	if len(near) == 0 {
+		out.Outcome = "unchanged"
+		out.dataAt = now
+		return out, nil
+	}
+	all, err := rr.Readings(ctx, near)
+	if err != nil {
+		return out, err
+	}
+	// A feed of every sensor (road weather) is kept only near locations.
+	wanted := make(map[string]bool, len(near))
+	for _, s := range near {
+		wanted[s.Code] = true
+	}
+	readings := slices.DeleteFunc(all, func(r weather.Reading) bool { return !wanted[r.Sensor] })
+	n, err := c.wx.PutReadings(ctx, p.ID, readings, now)
+	if err != nil {
+		return out, err
+	}
+	out.Records = n
+	for _, r := range readings {
+		if r.Time.After(out.dataAt) && !r.Time.After(now.Add(time.Hour)) {
+			out.dataAt = r.Time
+		}
+	}
+	if out.dataAt.IsZero() {
+		out.dataAt = now
 	}
 	return out, nil
 }

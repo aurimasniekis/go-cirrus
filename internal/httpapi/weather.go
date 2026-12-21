@@ -470,6 +470,44 @@ func (w Weather) addReads(ops *Operations) {
 			ch, err := w.View.ForecastChanges(ctx, l, in.Provider, since, ms, in.Hours, in.units(ctx, w))
 			return &struct{ Body wxview.Changes }{ch}, err
 		})
+	Add(ops, huma.Operation{OperationID: "get-nearby", Method: http.MethodGet, Path: "/locations/{id}/nearby",
+		Summary: "What sensors near a location read", Description: "The latest readings of road weather stations and river gauges " +
+			"within a radius of the location, nearest first: extra local numbers (the road's surface, the river's level), not the " +
+			"location's own conditions.", Tags: tags}, read,
+		func(ctx context.Context, in *struct {
+			LocQuery
+			RadiusKm float64  `query:"radius_km" minimum:"0.5" maximum:"25" default:"10" doc:"How far from the location"`
+			Kinds    []string `query:"kinds" explode:"false" enum:"road,river" doc:"Kinds of sensor; default all"`
+			PerKind  int      `query:"per_kind" minimum:"0" maximum:"50" default:"5" doc:"At most this many of each kind, nearest first; 0: all"`
+		}) (*struct{ Body wxview.Nearby }, error) {
+			l, err := loc(ctx, in.ID)
+			if err != nil {
+				return nil, err
+			}
+			kinds := make([]weather.SensorKind, 0, len(in.Kinds))
+			for _, k := range in.Kinds {
+				kinds = append(kinds, weather.SensorKind(k))
+			}
+			n, err := w.View.Nearby(ctx, l, wxview.NearbyQuery{RadiusM: in.RadiusKm * 1000, Kinds: kinds, PerKind: in.PerKind}, in.units(ctx, w))
+			return &struct{ Body wxview.Nearby }{n}, err
+		})
+	Add(ops, huma.Operation{OperationID: "get-nearby-sensor", Method: http.MethodGet, Path: "/locations/{id}/nearby/{provider}/{code}",
+		Summary: "A nearby sensor's readings over time", Description: "The readings of one sensor near the location (within 25 km), " +
+			"oldest first: a river's level over the last days, a road's surface temperature overnight.", Tags: tags}, read,
+		func(ctx context.Context, in *struct {
+			LocQuery
+			Provider string `path:"provider" doc:"Provider slug"`
+			Code     string `path:"code" doc:"The sensor's code"`
+			Hours    int    `query:"hours" minimum:"1" maximum:"2160" default:"48" doc:"How far back"`
+		}) (*struct{ Body wxview.SensorHistory }, error) {
+			l, err := loc(ctx, in.ID)
+			if err != nil {
+				return nil, err
+			}
+			now := time.Now()
+			h, err := w.View.SensorHistory(ctx, l, in.Provider, in.Code, now.Add(-time.Duration(in.Hours)*time.Hour), now, in.units(ctx, w))
+			return &struct{ Body wxview.SensorHistory }{h}, err
+		})
 	Add(ops, huma.Operation{OperationID: "get-sun", Method: http.MethodGet, Path: "/locations/{id}/sun", Summary: "Sunrise and sunset", Tags: tags}, read,
 		func(ctx context.Context, in *struct {
 			ID   string `path:"id"`

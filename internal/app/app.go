@@ -603,6 +603,7 @@ func (a *App) Retain(ctx context.Context) error {
 	}
 	exec(keep.ObservationsDays > 0, `DELETE FROM observations WHERE observed_at < ?`, days(keep.ObservationsDays))
 	exec(keep.ObservationsDays > 0, `DELETE FROM daily_summaries WHERE date < ?`, date(keep.ObservationsDays))
+	exec(keep.ObservationsDays > 0, `DELETE FROM sensor_readings WHERE measured_at < ?`, days(keep.ObservationsDays))
 	exec(keep.SnapshotsDays > 0, `DELETE FROM forecast_snapshots WHERE retrieved_at < ?`, days(keep.SnapshotsDays))
 	exec(keep.AirQualityDays > 0, `DELETE FROM air_quality WHERE valid_at < ?`, days(keep.AirQualityDays))
 	exec(keep.AlertsDays > 0, `DELETE FROM weather_alerts WHERE status NOT IN ('upcoming', 'active') AND updated_at < ?`, days(keep.AlertsDays))

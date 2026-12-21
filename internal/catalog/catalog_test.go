@@ -38,7 +38,7 @@ func TestProvidersSealKeysAndGateTerms(t *testing.T) {
 		t.Fatal(err)
 	}
 	list, _ := c.Providers(ctx)
-	if len(list) != 3 {
+	if len(list) != 4 {
 		t.Fatalf("%d seeded", len(list))
 	}
 	// Seeding happens once: deleting does not bring providers back.

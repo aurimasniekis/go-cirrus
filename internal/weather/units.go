@@ -40,6 +40,7 @@ const (
 	Hours                   Unit = "h"
 	WattsPerSquareMeter     Unit = "wm2"
 	BooleanUnit             Unit = "boolean"
+	RatioUnit               Unit = "ratio"
 )
 
 // Canonical is the stored unit of each quantity.
@@ -49,6 +50,7 @@ var Canonical = map[Quantity]Unit{
 	QTemperature: Celsius, QSpeed: MetersPerSecond, QDirection: Degrees, QPrecipitation: Millimeters, QSnow: Centimeters,
 	QPressure: Hectopascal, QDistance: Meters, QPercent: Percent, QIndex: IndexUnit, QConcentration: MicrogramsPerCubicMeter,
 	QPollen: GrainsPerCubicMeter, QDuration: Seconds, QIrradiance: WattsPerSquareMeter, QBoolean: BooleanUnit,
+	QLevel: Centimeters, QRatio: RatioUnit,
 }
 
 // Allowed lists the presentation units of each quantity.
@@ -62,6 +64,7 @@ var Allowed = map[Quantity][]Unit{
 	QPressure:      {Hectopascal, InchesHg, MillimeterHg},
 	QDistance:      {Meters, Kilometers, Miles},
 	QDuration:      {Seconds, Hours},
+	QLevel:         {Centimeters, Inches},
 }
 
 // Symbol is a short label for a unit.
@@ -159,7 +162,7 @@ func (p UnitPrefs) For(q Quantity) Unit {
 		u = p.WindSpeed
 	case QPrecipitation:
 		u = p.Precipitation
-	case QSnow:
+	case QSnow, QLevel: // a water level is shown in the unit of snow depth: cm or inches
 		u = p.Snow
 	case QPressure:
 		u = p.Pressure
@@ -221,7 +224,7 @@ func FromCanonical(q Quantity, u Unit, v float64) float64 {
 		return v * 3600 / 1852
 	case u == Inches && q == QPrecipitation:
 		return v / 25.4
-	case u == Inches && q == QSnow:
+	case u == Inches && (q == QSnow || q == QLevel):
 		return v / 2.54
 	case u == InchesHg:
 		return v / 33.8639
@@ -252,7 +255,7 @@ func ToCanonical(q Quantity, u Unit, v float64) float64 {
 		return v * 1852 / 3600
 	case u == Inches && q == QPrecipitation:
 		return v * 25.4
-	case u == Inches && q == QSnow:
+	case u == Inches && (q == QSnow || q == QLevel):
 		return v * 2.54
 	case u == InchesHg:
 		return v * 33.8639
@@ -326,6 +329,8 @@ func Decimals(q Quantity, u Unit) int {
 		return 1
 	case QIndex:
 		return 1
+	case QRatio:
+		return 2
 	}
 	return 1
 }

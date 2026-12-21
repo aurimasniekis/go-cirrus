@@ -2602,7 +2602,7 @@ components:
           minimum: 0
           type: integer
         observations_days:
-          description: "Observations and daily summaries; 0: forever"
+          description: "Observations, daily summaries and readings of nearby sensors; 0: forever"
           format: int64
           minimum: 0
           type: integer
@@ -2797,6 +2797,30 @@ components:
         - quantity
         - kind
         - scope
+      type: object
+    WeatherNotice:
+      additionalProperties: false
+      properties:
+        code:
+          description: The provider's code
+          type: string
+        text:
+          description: English when Cirrus knows the code, else the provider's own text (untrusted)
+          type: string
+      required:
+        - text
+      type: object
+    WeatherState:
+      additionalProperties: false
+      properties:
+        code:
+          description: Cirrus's code; empty when the provider's text is not one Cirrus knows
+          type: string
+        text:
+          description: The provider's own text (untrusted; in the provider's language)
+          type: string
+      required:
+        - text
       type: object
     WeatherSunTimes:
       additionalProperties: false
@@ -3393,6 +3417,112 @@ components:
         - time
         - freshness
       type: object
+    WxviewNearby:
+      additionalProperties: false
+      properties:
+        location:
+          $ref: "#/components/schemas/WxviewLocationRef"
+        radius_m:
+          format: double
+          type: number
+        sensors:
+          items:
+            $ref: "#/components/schemas/WxviewNearbySensor"
+          type:
+            - array
+            - "null"
+        sources:
+          items:
+            $ref: "#/components/schemas/WxviewSource"
+          type:
+            - array
+            - "null"
+        units:
+          additionalProperties:
+            type: string
+          type: object
+      required:
+        - location
+        - radius_m
+        - units
+        - sensors
+        - sources
+      type: object
+    WxviewNearbySensor:
+      additionalProperties: false
+      properties:
+        change_24h:
+          additionalProperties:
+            format: double
+            type: number
+          type: object
+        code:
+          type: string
+        detail:
+          description: The road and kilometre, or the river or lake
+          type: string
+        direction:
+          description: "Compass direction from the location: N, NE, E, SE, S, SW, W or NW"
+          type: string
+        distance_m:
+          description: From the location
+          format: double
+          type: number
+        freshness:
+          enum:
+            - fresh
+            - stale
+            - expired
+            - unavailable
+          type: string
+        kind:
+          enum:
+            - road
+            - river
+          type: string
+        latitude:
+          format: double
+          type: number
+        longitude:
+          format: double
+          type: number
+        name:
+          type: string
+        notices:
+          items:
+            $ref: "#/components/schemas/WeatherNotice"
+          type:
+            - array
+            - "null"
+        provider:
+          description: Provider slug
+          type: string
+        provider_name:
+          type: string
+        states:
+          additionalProperties:
+            $ref: "#/components/schemas/WeatherState"
+          type: object
+        time:
+          format: date-time
+          type: string
+        values:
+          additionalProperties:
+            format: double
+            type: number
+          type: object
+      required:
+        - provider
+        - provider_name
+        - kind
+        - code
+        - name
+        - latitude
+        - longitude
+        - distance_m
+        - direction
+        - freshness
+      type: object
     WxviewPoint:
       additionalProperties: false
       properties:
@@ -3458,6 +3588,53 @@ components:
       required:
         - lead
         - "n"
+      type: object
+    WxviewSensorHistory:
+      additionalProperties: false
+      properties:
+        location:
+          $ref: "#/components/schemas/WxviewLocationRef"
+        readings:
+          description: Oldest first
+          items:
+            $ref: "#/components/schemas/WxviewSensorPoint"
+          type:
+            - array
+            - "null"
+        sensor:
+          $ref: "#/components/schemas/WxviewNearbySensor"
+          description: The sensor and its latest reading
+        source:
+          $ref: "#/components/schemas/WxviewSource"
+        units:
+          additionalProperties:
+            type: string
+          type: object
+      required:
+        - location
+        - sensor
+        - units
+        - readings
+        - source
+      type: object
+    WxviewSensorPoint:
+      additionalProperties: false
+      properties:
+        states:
+          additionalProperties:
+            $ref: "#/components/schemas/WeatherState"
+          type: object
+        time:
+          format: date-time
+          type: string
+        values:
+          additionalProperties:
+            format: double
+            type: number
+          type: object
+      required:
+        - time
+        - values
       type: object
     WxviewSeries:
       additionalProperties: false
@@ -4787,6 +4964,161 @@ paths:
         - session: []
         - token: []
       summary: "Past weather: hourly observations or daily summaries"
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /locations/{id}/nearby:
+    get:
+      description: |-
+        The latest readings of road weather stations and river gauges within a radius of the location, nearest first: extra local numbers (the road's surface, the river's level), not the location's own conditions.
+
+        Requires `weather:read`.
+      operationId: get-nearby
+      parameters:
+        - description: Location ID, slug or alias
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Location ID, slug or alias
+            type: string
+        - description: "Default: the configured units"
+          explode: false
+          in: query
+          name: units
+          schema:
+            description: "Default: the configured units"
+            enum:
+              - metric
+              - imperial
+              - canonical
+            type: string
+        - description: How far from the location
+          explode: false
+          in: query
+          name: radius_km
+          schema:
+            default: 10
+            description: How far from the location
+            format: double
+            maximum: 25
+            minimum: 0.5
+            type: number
+        - description: Kinds of sensor; default all
+          explode: false
+          in: query
+          name: kinds
+          schema:
+            description: Kinds of sensor; default all
+            items:
+              enum:
+                - road
+                - river
+              type: string
+            type:
+              - array
+              - "null"
+        - description: "At most this many of each kind, nearest first; 0: all"
+          explode: false
+          in: query
+          name: per_kind
+          schema:
+            default: 5
+            description: "At most this many of each kind, nearest first; 0: all"
+            format: int64
+            maximum: 50
+            minimum: 0
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WxviewNearby"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: What sensors near a location read
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /locations/{id}/nearby/{provider}/{code}:
+    get:
+      description: |-
+        The readings of one sensor near the location (within 25 km), oldest first: a river's level over the last days, a road's surface temperature overnight.
+
+        Requires `weather:read`.
+      operationId: get-nearby-sensor
+      parameters:
+        - description: Location ID, slug or alias
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Location ID, slug or alias
+            type: string
+        - description: "Default: the configured units"
+          explode: false
+          in: query
+          name: units
+          schema:
+            description: "Default: the configured units"
+            enum:
+              - metric
+              - imperial
+              - canonical
+            type: string
+        - description: Provider slug
+          in: path
+          name: provider
+          required: true
+          schema:
+            description: Provider slug
+            type: string
+        - description: The sensor's code
+          in: path
+          name: code
+          required: true
+          schema:
+            description: The sensor's code
+            type: string
+        - description: How far back
+          explode: false
+          in: query
+          name: hours
+          schema:
+            default: 48
+            description: How far back
+            format: int64
+            maximum: 2160
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WxviewSensorHistory"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: A nearby sensor's readings over time
       tags:
         - Weather
       x-mcp-class: read
