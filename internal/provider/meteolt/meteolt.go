@@ -42,7 +42,7 @@ func (Adapter) Info() provider.Info {
 	return provider.Info{
 		Type: Type, Name: "Meteo.lt (LHMT)",
 		Description: "The Lithuanian Hydrometeorological Service: measurements from 52 automatic stations (hourly, ten years back, " +
-			"snow depth included), forecasts for 2,400 places in Lithuania, and the water level and temperature of about 95 river " +
+			"snow depth included), forecasts for 2,400 places in Lithuania, and the water level and temperature of river " +
 			"and lake gauges.",
 		Website: "https://www.meteo.lt", DocsURL: "https://api.meteo.lt/", TermsURL: "https://api.meteo.lt/",
 		Attribution: "Data source: Lithuanian Hydrometeorological Service under the Ministry of Environment (LHMT), meteo.lt, CC BY-SA 4.0",
