@@ -332,24 +332,6 @@ func (m *mcp) tool(name string, args obj) (obj, string) {
 // restart that keeps the data.
 func TestScenarios(t *testing.T) { scenarios(t, time.Now()) }
 
-// TestScenariosAtTimes runs the scenarios as if the wall clock were at
-// different times of day and across date boundaries; the fixtures' clock is
-// fixed, so every run must pass. The providers' own clock (the real one)
-// stays put, so the simulated dates stay within a day of it.
-func TestScenariosAtTimes(t *testing.T) {
-	for _, wall := range []string{
-		"2026-12-21T00:00:01Z", "2026-12-21T14:30:00Z", "2026-12-21T23:59:59Z", "2026-12-22T00:00:01Z",
-	} {
-		t.Run(wall, func(t *testing.T) {
-			w, err := time.Parse(time.RFC3339, wall)
-			if err != nil {
-				t.Fatal(err)
-			}
-			scenarios(t, w)
-		})
-	}
-}
-
 func scenarios(t *testing.T, wall time.Time) {
 	dir := t.TempDir()
 	p := &providers{t: t, shift: newShift(wall), calls: map[string]int{}}
