@@ -943,7 +943,7 @@ func (c *Catalog) AutoBind(ctx context.Context, locationID string) error {
 		if rl, ok := cl.(provider.RegionLocator); ok && !manual[p.ID+"/region"] {
 			cleared = append(cleared, p.ID+"/region")
 			for _, r := range rl.Locate(l.Latitude, l.Longitude) {
-				rows = append(rows, row{providerID: p.ID, kind: "region", code: r.Key(), name: r.Name})
+				rows = append(rows, row{providerID: p.ID, kind: "region", code: r.Code, name: r.Name})
 			}
 		}
 	}
@@ -979,7 +979,7 @@ func (l Location) Target(providerID string) weather.Target {
 		case "place":
 			t.Place = b.Code
 		case "region":
-			if t.Region == "" && !strings.Contains(b.Code, ":") { // the primary code, not an alias
+			if t.Region == "" {
 				t.Region = b.Code
 			}
 		}
@@ -987,8 +987,8 @@ func (l Location) Target(providerID string) weather.Target {
 	return t
 }
 
-// Regions returns the warning areas a provider assigned a location, as
-// provider.RegionKey writes them.
+// Regions returns the warning areas a provider assigned a location (its
+// primary codes; see provider.RegionAliaser for the others).
 func (l Location) Regions(providerID string) []string {
 	var out []string
 	for _, b := range l.Bindings {

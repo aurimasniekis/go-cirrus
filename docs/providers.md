@@ -30,7 +30,7 @@ Everything in this table was checked against each provider's API on 2026-12-21. 
 | Air quality and pollen | **N** (pollen: Europe) | — | — | — | — |
 | UV index | **N** | — | **N** clear-sky, first 60 h | — | — |
 | Official warnings | — | — (use MeteoAlarm) | MetAlerts: Norway only, not implemented | **N** CAP, 38 countries | — |
-| Stations / forecast places | — | **N** 52 stations, 2,444 places | — | **N** warning areas (EMMA_ID) | — |
+| Stations / forecast places | — | **N** 52 stations, 2,444 places | — | **N** warning areas (EMMA_ID, with NUTS2, NUTS3 and FIPS aliases) | — |
 | Location search | **N** | — | — | — | — |
 | Nearby readings | — | **N** river and lake gauges: water level and temperature, hourly | — | — | **N** road weather stations: road surface, friction, visibility, every 10 min |
 | Credentials | none (free, non-commercial); optional key | none | none (terms must be accepted) | none | none |

@@ -326,6 +326,15 @@ func RegionKey(typ, code string) string {
 	return typ + ":" + code
 }
 
+// RegionAliaser is implemented by clients whose warning areas are also known
+// by codes of other types (NUTS2, NUTS3, FIPS). Bindings store only the
+// primary code; warnings are matched against it and its aliases.
+type RegionAliaser interface {
+	// RegionAliases returns the RegionKeys other than code itself by which
+	// the area with the primary code is known (none if it is unknown).
+	RegionAliases(code string) []string
+}
+
 // Key is the region's RegionKey.
 func (r Region) Key() string { return RegionKey(r.Type, r.Code) }
 

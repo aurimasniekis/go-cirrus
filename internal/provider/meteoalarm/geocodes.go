@@ -51,10 +51,10 @@ func GeocodesSource() string {
 	return s
 }
 
-// Locate returns the warning areas that contain a point, smallest last as
-// listed by MeteoAlarm (counties before municipalities). Each area comes as
-// its EMMA_ID and then once per NUTS2, NUTS3 or FIPS code it is also known
-// by, because warnings of many countries carry only those.
+// Locate returns the warning areas (EMMA_ID) that contain a point, smallest
+// last as listed by MeteoAlarm (counties before municipalities). Warnings of
+// many countries carry NUTS2, NUTS3 or FIPS codes instead; RegionAliases
+// finds those from an area's EMMA_ID.
 func Locate(lat, lon float64) []provider.Region {
 	list, _ := areas()
 	la, lo := int32(lat*1e4), int32(lon*1e4)
@@ -70,9 +70,6 @@ func Locate(lat, lon float64) []provider.Region {
 			}
 			if weather.InPolygon(lat, lon, ring) {
 				out = append(out, provider.Region{Type: provider.PrimaryRegionType, Code: a.Code, Name: a.Name, Country: a.Country})
-				for _, al := range a.Aliases {
-					out = append(out, provider.Region{Type: al[0], Code: al[1], Name: a.Name, Country: a.Country})
-				}
 				break
 			}
 		}
@@ -92,6 +89,24 @@ func (c *Client) Regions(_ context.Context, country string) ([]provider.Region, 
 	slices.SortFunc(out, func(a, b provider.Region) int { return strings.Compare(a.Code, b.Code) })
 	return out, nil
 }
+
+//nolint:gochecknoglobals // built once on first use
+var aliasIndex = sync.OnceValue(func() map[string][]string {
+	list, _ := areas()
+	m := make(map[string][]string, len(list))
+	for _, a := range list {
+		for _, al := range a.Aliases {
+			m[a.Code] = append(m[a.Code], provider.RegionKey(al[0], al[1]))
+		}
+	}
+	return m
+})
+
+// RegionAliases implements provider.RegionAliaser: the NUTS2, NUTS3 and FIPS
+// codes (as provider.RegionKey writes them) of the area with an EMMA_ID.
+// Some EMMA_IDs (BE004, DK008, GR002, NL019) cover several NUTS areas in
+// MeteoAlarm's own data, so a warning for one of them reaches the whole area.
+func (c *Client) RegionAliases(code string) []string { return aliasIndex()[code] }
 
 // Locate implements provider.RegionLocator.
 func (c *Client) Locate(lat, lon float64) []provider.Region { return Locate(lat, lon) }

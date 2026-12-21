@@ -149,7 +149,8 @@ not from when Cirrus last asked.
     warning region.
   - Bindings are chosen automatically: the nearest Meteo.lt station
     within the configured distance, the Meteo.lt forecast place, and the
-    MeteoAlarm region (EMMA_ID) from embedded geocodes.
+    MeteoAlarm region (EMMA_ID) from embedded geocodes. A binding stores
+    only the EMMA_ID.
   - You can pin a binding by hand. Automatic bindings follow providers
     added later.
 - **Sources.** For each capability (`current_observation`,
@@ -244,8 +245,13 @@ Stored data:
 ## Warnings
 
 - **Source.** Official warnings come from MeteoAlarm's CAP feeds, per
-  country. They are matched to locations by warning region (EMMA_ID) and,
-  where present, by polygon. The home page lists, for the chosen location,
+  country. They are matched to locations by warning region and, where
+  present, by polygon. A region matches by its EMMA_ID or by the NUTS2,
+  NUTS3 or FIPS codes of the same area (embedded with the geocodes), because
+  the feeds of some countries (BE, BG, FR, HU, IE) carry only those; the
+  codes are expanded when warnings are matched, so also for a region chosen
+  by hand. A warning can reach more than its own area where MeteoAlarm
+  maps one EMMA_ID to several NUTS areas (BE004, DK008, GR002, NL019). The home page lists, for the chosen location,
   only the warnings that cover it, never those of other locations.
 - **Lifecycle.** A warning is `upcoming` before its onset, `active` until
   it expires, then `expired`. An issuer's message can also make it
