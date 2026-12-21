@@ -390,6 +390,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/locations/{id}/forecast-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How a provider's forecast changed
+         * @description Compares the latest forecast with the one in force at since (default: the previous distinct forecast), hour by hour: the largest changes and the hours the forecast moved most.
+         *
+         *     Requires `weather:read`.
+         */
+        get: operations["get-forecast-changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/locations/{id}/history": {
         parameters: {
             query?: never;
@@ -2303,6 +2325,7 @@ export interface components {
         RulesHistoryEntry: {
             /** Format: date-time */
             at: string;
+            evaluation?: components["schemas"]["RulesEvaluation"];
             from: string;
             location: string;
             rule: string;
@@ -2668,6 +2691,24 @@ export interface components {
                 [key: string]: number;
             };
         };
+        WxviewChange: {
+            /** Format: double */
+            after: number;
+            /** Format: double */
+            before: number;
+            /** Format: double */
+            delta: number;
+            /** Format: date-time */
+            time: string;
+        };
+        WxviewChanges: {
+            after: components["schemas"]["WxstoreSnapshot"];
+            before: components["schemas"]["WxstoreSnapshot"];
+            location: components["schemas"]["WxviewLocationRef"];
+            metrics: components["schemas"]["WxviewMetricChanges"][] | null;
+            note?: string;
+            provider: string;
+        };
         WxviewComparison: {
             /** @description Per provider slug, per date */
             daily: {
@@ -2781,6 +2822,22 @@ export interface components {
             name: string;
             slug: string;
             timezone: string;
+        };
+        WxviewMetricChanges: {
+            /** @description Hours that changed by at least the threshold */
+            changes: components["schemas"]["WxviewChange"][] | null;
+            /**
+             * Format: double
+             * @description Largest change, absolute
+             */
+            max_abs_delta: number;
+            /**
+             * Format: double
+             * @description Average change: positive means the newer forecast is higher
+             */
+            mean_delta: number;
+            metric: string;
+            unit: string;
         };
         WxviewMetricValue: {
             classification: string;
@@ -3671,6 +3728,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WxviewForecast"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-forecast-changes": {
+        parameters: {
+            query?: {
+                /** @description Default: the configured units */
+                units?: "metric" | "imperial" | "canonical";
+                /** @description Provider slug; default the preferred forecast source */
+                provider?: string;
+                /** @description Default: the previous distinct forecast */
+                since?: string;
+                /** @description Point metrics; default temperature, precipitation, precipitation_probability, wind_speed */
+                metrics?: string[] | null;
+                hours?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Location ID, slug or alias */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WxviewChanges"];
                 };
             };
             /** @description Error */
