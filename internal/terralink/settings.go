@@ -79,7 +79,7 @@ func shown(v any) (any, bool) {
 
 //nolint:gochecknoglobals // read-only table
 var sections = map[string]section{
-	"general":    sectionOf[settings.General]("", nil),
+	"general":    sectionOf[settings.General]("", func(h Hooks) func() { return h.General }),
 	"units":      sectionOf[settings.Units]("", nil),
 	"collection": sectionOf[settings.Collection]("", func(h Hooks) func() { return h.Collection }),
 	"retention":  sectionOf[settings.Retention]("", nil),

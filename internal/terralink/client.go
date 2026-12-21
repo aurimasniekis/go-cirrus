@@ -39,7 +39,7 @@ func clientSchema() schema.Resource {
   coordinates     = "hidden"
   history_days    = 7
   rate_per_minute = 60
-  tools           = ["get_current", "get_forecast", "get_alerts"]
+  tools           = ["list_locations", "get_current_weather", "get_weather_forecast", "get_weather_alerts"]
 }
 
 output "assistant_token" {
@@ -57,7 +57,7 @@ output "assistant_token" {
 			"name":        {Type: schema.TypeString, Required: true, Validators: &schema.Validators{MinLength: ptr(int64(1)), MaxLength: ptr(int64(100))}, Description: "A name for people."},
 			"description": {Type: schema.TypeString, Optional: true, Validators: &schema.Validators{MaxLength: ptr(int64(1000))}, Description: "What the client is for."},
 			"enabled":     {Type: schema.TypeBool, Optional: true, Computed: true, Default: true, Description: "A disabled client's tokens are refused."},
-			"tools":       {Type: schema.TypeSet, Element: &schema.TypeSpec{Type: schema.TypeString}, Optional: true, Description: "The tools the client may call, such as get_forecast; unset: all."},
+			"tools":       {Type: schema.TypeSet, Element: &schema.TypeSpec{Type: schema.TypeString}, Optional: true, Description: "The tools the client may call, such as get_weather_forecast; include list_locations, which the others refer to. Unset: all."},
 			"all_locations": {Type: schema.TypeBool, Optional: true, Computed: true, Default: false,
 				Description: "The client sees every saved location, those added later included."},
 			"arbitrary_locations": {Type: schema.TypeBool, Optional: true, Computed: true, Default: false,

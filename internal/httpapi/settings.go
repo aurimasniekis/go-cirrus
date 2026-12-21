@@ -42,6 +42,9 @@ func addSection[T settings.Section](ops *Operations, st *store.Store, path, summ
 
 // SettingsHooks run after a section changes.
 type SettingsHooks struct {
+	// General runs after the general settings changed: the operator
+	// contact goes into the User-Agent sent to providers.
+	General    func()
 	Collection func()
 	Pulse      func()
 	Network    func()
@@ -49,7 +52,7 @@ type SettingsHooks struct {
 
 // AddSettings declares the settings sections and display preferences.
 func AddSettings(ops *Operations, st *store.Store, h SettingsHooks) {
-	addSection[settings.General](ops, st, "general", "general settings", nil)
+	addSection[settings.General](ops, st, "general", "general settings", h.General)
 	addSection[settings.Units](ops, st, "units", "display units", nil)
 	addSection[settings.Collection](ops, st, "collection", "collection settings", h.Collection)
 	addSection[settings.Retention](ops, st, "retention", "retention settings", nil)

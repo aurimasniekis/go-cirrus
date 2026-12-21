@@ -62,7 +62,7 @@ func setup(t *testing.T) *env {
 		ctx: store.WithActor(t.Context(), audit.Actor{Kind: audit.KindUser, ID: "u1", Name: "alice"}), hooks: map[string]int{}}
 	count := func(name string) func() { return func() { e.hooks[name]++ } }
 	e.svc = terralink.Services{Store: st, Catalog: cat, Rules: e.rules, Clients: cl, Webhooks: e.webhooks, Log: log,
-		Hooks: terralink.Hooks{Locations: count("locations"), Collection: count("collection"), Pulse: count("pulse"), Network: count("network")},
+		Hooks: terralink.Hooks{Locations: count("locations"), General: count("general"), Collection: count("collection"), Pulse: count("pulse"), Network: count("network")},
 		Allow: func(context.Context, rbac.Permission) error { return nil }}
 	frozen, err := terralink.New(e.svc)
 	if err != nil {
@@ -554,6 +554,10 @@ func TestSettings(t *testing.T) {
 	if _, err := h.TryUpdate("settings", st, map[string]any{"section": "general", "values": values, "secret_wo": "x", "secret_version": 1}); err == nil ||
 		!strings.Contains(err.Error(), "secret_wo") {
 		t.Fatalf("a secret for general: %v", err)
+	}
+	// The contact goes into the User-Agent: the collector is woken.
+	if e.hooks["general"] == 0 {
+		t.Fatal("changing the general settings ran no hook")
 	}
 	// Destroying leaves the section as it is.
 	h.Delete("settings", st)

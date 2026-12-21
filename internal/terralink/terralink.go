@@ -49,6 +49,9 @@ type Hooks struct {
 	// Locations runs after a location or provider changed (wakes the
 	// collector).
 	Locations func()
+	// General runs after the general settings changed (the operator
+	// contact is in the User-Agent sent to providers).
+	General func()
 	// Collection runs after the collection settings changed.
 	Collection func()
 	// Pulse runs after the Pulse settings changed.

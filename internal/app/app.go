@@ -389,7 +389,7 @@ func (a *App) routes(info buildinfo.Info) error {
 	}
 	ops := &httpapi.Operations{}
 	httpapi.AddUsers(ops, a.Users)
-	httpapi.AddSettings(ops, a.Store, httpapi.SettingsHooks{Collection: a.Collector.Wake, Pulse: a.Pulse.Reconfigured, Network: a.Collector.Wake})
+	httpapi.AddSettings(ops, a.Store, httpapi.SettingsHooks{General: a.Collector.Wake, Collection: a.Collector.Wake, Pulse: a.Pulse.Reconfigured, Network: a.Collector.Wake})
 	wx := httpapi.Weather{Store: a.Store, Catalog: a.Catalog, Collector: a.Collector, View: a.View, Wx: a.Wx, Alerts: a.Alerts, Rules: a.Rules}
 	httpapi.AddWeather(ops, wx)
 	httpapi.AddPublishing(ops, httpapi.Publishing{Store: a.Store, Catalog: a.Catalog, Pulse: a.Pulse, Webhooks: a.Webhooks, Publisher: a.Publisher})
@@ -407,7 +407,7 @@ func (a *App) routes(info buildinfo.Info) error {
 
 	link, err := terralink.New(terralink.Services{
 		Store: a.Store, Catalog: a.Catalog, Rules: a.Rules, Clients: a.Clients, Webhooks: a.Webhooks, Log: a.log,
-		Hooks: terralink.Hooks{Locations: a.Collector.Wake, Collection: a.Collector.Wake, Pulse: a.Pulse.Reconfigured, Network: a.Collector.Wake},
+		Hooks: terralink.Hooks{Locations: a.Collector.Wake, General: a.Collector.Wake, Collection: a.Collector.Wake, Pulse: a.Pulse.Reconfigured, Network: a.Collector.Wake},
 	})
 	if err != nil {
 		return err
