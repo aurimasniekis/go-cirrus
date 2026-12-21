@@ -33,9 +33,9 @@ What the image contains and sets:
 With a bind mount instead of a volume, give the directory to UID 65532
 first: `sudo chown 65532:65532 ./data`.
 
-Release tags (`v*`) build a multi-arch image and push it to
-`ghcr.io/aurimasniekis/cirrus` with version tags. Until a release exists,
-build the image yourself.
+Release tags (`v*`) build a multi-arch image and push it with version tags to
+`ghcr.io/aurimasniekis/cirrus` and `docker.io/aurimasniekis/cirrus`. Until a release
+exists, build the image yourself.
 
 ## Docker Compose
 

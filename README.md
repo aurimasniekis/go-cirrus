@@ -29,33 +29,24 @@ read it through MCP.
 
 ## Features
 
-- **Several providers, side by side.** Open-Meteo, Meteo.lt, MET Norway
-  and MeteoAlarm for weather, and Via Lietuva for roads. Every value records which provider supplied it, how it
-  was produced and when it was fetched. Forecasts from different providers
-  are compared, never averaged into one.
-- **Per-location source order.** Each location lists its providers in
-  order. Current conditions fall back metric by metric; a forecast comes
-  from the first provider that answers, and metrics it lacks are filled
-  from the next ones.
-- **History and accuracy.** Observations, daily summaries and every
-  forecast as it was made, with backfills and retention. Forecast accuracy
-  per provider and lead time, and forecast changes between runs.
+- **Several providers, side by side.** Open-Meteo, Meteo.lt, MET Norway and MeteoAlarm for warnings, and Via Lietuva for
+  roads. Every value records which provider supplied it, how it was produced and when it was fetched. Forecasts from
+  different providers are compared, never averaged into one.
+- **Per-location source order.** Each location lists its providers in order. Current conditions fall back metric by
+  metric; a forecast comes from the first provider that answers, and metrics it lacks are filled from the next ones.
+- **History and accuracy.** Observations, daily summaries and every forecast as it was made, with backfills and
+  retention. Forecast accuracy per provider and lead time, and forecast changes between runs.
 - **Nearby roads and rivers.** Readings of road weather stations and river gauges near a location (road surface,
   friction, visibility, water level), kept apart from the location's own weather.
-- **Official warnings.** MeteoAlarm warnings for 38 countries, matched to
-  locations and followed through their CAP lifecycle, with the text kept
-  as issued.
-- **Rules.** Conditions on current, forecast, daily and warning data, with
-  minimum duration, cooldown and hysteresis.
-- **Events.** Weather, warning, rule and provider events, published to
-  [Pulse](docs/pulse.md) and to signed webhooks from a transactional
-  outbox.
-- **MCP.** 20 read-only tools for AI agents. Each client has its own
-  token, location grants, coordinate precision, history limit and rate
-  limit.
-- **Operations.** Users with roles and optional OIDC single sign-on, scoped
-  API tokens, a tamper-evident audit log, Prometheus metrics, health
-  endpoints, a change feed and CSV and JSON export.
+- **Official warnings.** MeteoAlarm warnings for 38 countries, matched to locations and followed through their CAP
+  lifecycle, with the text kept as issued.
+- **Rules.** Conditions on current, forecast, daily and warning data, with minimum duration, cooldown and hysteresis.
+- **Events.** Weather, warning, rule and provider events, published to [Pulse](docs/pulse.md) and to signed webhooks
+  from a transactional outbox.
+- **MCP.** 20 read-only tools for AI agents. Each client has its own token, location grants, coordinate precision,
+  history limit and rate limit.
+- **Operations.** Users with roles and optional OIDC single sign-on, scoped API tokens, a tamper-evident audit log,
+  Prometheus metrics, health endpoints, a change feed and CSV and JSON export.
 
 ## Quick start
 
@@ -144,19 +135,18 @@ are in [`docs/`](docs/):
 The OpenAPI document is in [`api/openapi.yaml`](api/openapi.yaml) and is
 served by every instance at `/api/v1/openapi.json`.
 
-
 ## Data sources and attribution
 
 Cirrus uses the open data of these providers. Each keeps its own licence and terms, and Cirrus attaches the
 attribution to every answer, export and event that uses their data:
 
-| Provider | Supplies | Terms in short |
-|---|---|---|
-| [Open-Meteo](https://open-meteo.com/) | Forecasts, observations, air quality | Free API for non-commercial use; commercial use needs an API key or your own instance |
-| [Meteo.lt (LHMT)](https://api.meteo.lt/) | Lithuanian observations, forecasts, river gauges | CC BY-SA 4.0 |
-| [MET Norway](https://api.met.no/) | Forecasts | A person must accept its terms; requests carry a contact address you set |
-| [MeteoAlarm](https://meteoalarm.org/) | Official warnings, 38 countries | Show its notice with the warnings; do not alter their content |
-| [Via Lietuva](https://eismoinfo.lt/open-data) | Road weather stations | CC BY 4.0, credit "© AB Via Lietuva, eismoinfo.lt" |
+| Provider | Supplies | Licence | Terms in short |
+|---|---|---|---|
+| [Open-Meteo](https://open-meteo.com/) | Forecasts, observations, air quality | CC BY 4.0 | Free API for non-commercial use; commercial use needs an API key or your own instance |
+| [Meteo.lt (LHMT)](https://api.meteo.lt/) | Lithuanian observations, forecasts, river gauges | CC BY-SA 4.0 | Derived data you share stays under ShareAlike |
+| [MET Norway](https://api.met.no/) | Forecasts | NLOD 2.0 and CC BY 4.0 | A person must accept its terms; requests carry a contact address you set |
+| [MeteoAlarm](https://meteoalarm.org/) | Official warnings, 38 countries | Re-use permitted under MeteoAlarm's terms (CC BY 4.0-like, with redistribution conditions) | Show its notice with the warnings; do not alter their content |
+| [Via Lietuva](https://eismoinfo.lt/open-data) | Road weather stations | CC BY 4.0 | Credit "© AB Via Lietuva, eismoinfo.lt" |
 
 The Apache 2.0 licence covers Cirrus's code, not the weather data it collects. Running Cirrus makes you responsible
 for following the providers' terms. Read [Data licensing](docs/data-licensing.md) before you enable a provider or
