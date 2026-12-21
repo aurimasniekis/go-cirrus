@@ -43,6 +43,7 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/nats-io/jwt/v2 v2.9.1
 	github.com/nats-io/nats.go v1.55.0
+	github.com/nats-io/nkeys v0.5.1
 	github.com/prometheus/client_golang v1.25.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/text v0.45.0
@@ -65,7 +66,6 @@ require (
 	github.com/klauspost/compress v1.20.4 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/nats-io/nkeys v0.5.1 // indirect
 	github.com/nats-io/nuid v1.0.1 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
 	github.com/oklog/ulid/v2 v2.1.2 // indirect

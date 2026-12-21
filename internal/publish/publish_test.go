@@ -56,7 +56,7 @@ func setup(t *testing.T) *env {
 	e.pub.Now = func() time.Time { return e.now }
 	e.hooks = publish.NewWebhooks(st, e.pub)
 	ps := settings.Default[settings.Pulse]()
-	ps.Enabled = true
+	ps.Enabled, ps.Credentials = true, storetest.PulseCreds(t)
 	if _, err := settings.Put(e.ctx, st, ps, nil); err != nil {
 		t.Fatal(err)
 	}

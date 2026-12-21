@@ -32,6 +32,12 @@ only to its prefix, `evt.cirrus.>`, and needs no subscribe permission.
 Upload its `.creds` file in the settings page. If you change the prefix,
 change the publish permission to match.
 
+Credentials are required. Pulse accepts no connection without them, so
+Cirrus refuses to enable publishing until a `.creds` file is stored. It
+also refuses to remove the stored file while publishing stays enabled.
+The file must be one Pulse issued: its user JWT carries a
+`pulse-client:` tag.
+
 ### Streams
 
 The JetStream stream that stores events must capture `evt.cirrus.>`.

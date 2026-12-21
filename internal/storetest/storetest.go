@@ -9,6 +9,8 @@ import (
 	"github.com/aurimasniekis/go-x/keyring"
 	"github.com/aurimasniekis/go-x/sqlitedb"
 	"github.com/aurimasniekis/go-x/sqlitedb/sqlitetest"
+	"github.com/nats-io/jwt/v2"
+	"github.com/nats-io/nkeys"
 
 	"github.com/aurimasniekis/go-cirrus/internal/store"
 )
@@ -38,4 +40,33 @@ func Open(tb testing.TB) *store.Store {
 		tb.Fatal(err)
 	}
 	return s
+}
+
+// PulseCreds mints a NATS .creds file shaped like one Pulse issues (a user
+// JWT tagged with its client ID, signed by a throwaway account), for tests
+// that enable publishing. No server accepts it.
+func PulseCreds(tb testing.TB) string {
+	tb.Helper()
+	account, err := nkeys.CreateAccount()
+	if err != nil {
+		tb.Fatal(err)
+	}
+	user, err := nkeys.CreateUser()
+	if err != nil {
+		tb.Fatal(err)
+	}
+	pub, _ := user.PublicKey()
+	claims := jwt.NewUserClaims(pub)
+	claims.Name = "cirrus-test"
+	claims.Tags.Add("pulse-client:cli_test")
+	token, err := claims.Encode(account)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	seed, _ := user.Seed()
+	creds, err := jwt.FormatUserConfig(token, seed)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	return string(creds)
 }

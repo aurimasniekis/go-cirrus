@@ -246,6 +246,20 @@ func Put[T Section](ctx context.Context, st *store.Store, v T, check func(T) err
 				return err
 			}
 		}
+		// Pulse accepts no connection without credentials: enabling it
+		// needs a .creds file, stored or given now.
+		if p, ok := any(v).(Pulse); ok && p.Enabled && secret == nil {
+			var stored bool
+			if err := tx.QueryRowContext(ctx, `SELECT COALESCE(secret IS NOT NULL, 0) FROM settings WHERE section = ?`, Name[T]()).Scan(&stored); err != nil &&
+				!errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+			if !stored || clear {
+				var bad apperr.Validation
+				bad.Check(false, "credentials", "Pulse needs a NATS credentials file for Cirrus: give one to enable publishing")
+				return bad.Err()
+			}
+		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO settings (section, value, updated_at) VALUES (?, ?, ?)
 			ON CONFLICT (section) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, Name[T](), string(raw), tx.NowMillis()); err != nil {
 			return err
