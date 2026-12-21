@@ -41,7 +41,7 @@ type General struct {
 // Units are the units weather is shown in. Cirrus stores canonical units
 // (°C, m/s, mm, cm, hPa, m) and converts when it answers.
 type Units struct {
-	Preset string `json:"preset" enum:"metric,imperial,canonical,custom" doc:"metric: °C, km/h, mm; imperial: °F, mph, in; canonical: °C, m/s, mm; custom: the fields below"`
+	Preset string `json:"preset" enum:"metric,imperial,canonical,custom" doc:"metric: °C, m/s, mm, hPa, km; imperial: °F, mph, in; canonical: °C, m/s, mm; custom: the fields below"`
 	weather.UnitPrefs
 }
 
