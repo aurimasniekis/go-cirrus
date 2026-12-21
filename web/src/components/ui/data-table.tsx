@@ -80,7 +80,15 @@ export function DataTable<T extends RowData>({ label, columns, rows, rowId, onRo
   const cellClass = (c: Column<T>) => cn(c.align === 'right' && 'text-right', c.from && hidden[c.from], c.className)
 
   return (
-    <div ref={scroll} style={virtualHeight ? { height: virtualHeight } : undefined} className={cn('overflow-auto rounded-lg border border-subtle bg-surface', className)}>
+    <div
+      ref={scroll}
+      role="region"
+      aria-label={label}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region has to be reachable by keyboard
+      tabIndex={0}
+      style={virtualHeight ? { height: virtualHeight } : undefined}
+      className={cn('overflow-auto rounded-lg border border-subtle bg-surface outline-none focus-visible:ring-[3px] focus-visible:ring-accent/25', className)}
+    >
       <table aria-label={label} aria-busy={busy || !rows || undefined} aria-rowcount={virtualHeight ? all.length + 1 : undefined} className="w-full border-separate border-spacing-0 text-[13px]">
         <thead className="sticky top-0 z-10 bg-surface">
           <tr>

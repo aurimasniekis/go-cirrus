@@ -1,5 +1,5 @@
-// Draws public/favicon.svg and the PWA icons from the logo (the layered
-// calendar pages with clock hands of src/components/brand/Logo.tsx) in the colours of
+// Draws public/favicon.svg and the PWA icons from the logo (a cloud with
+// the wisps of cirrus below it, src/components/brand/Logo.tsx) in the colours of
 // src/styles/tokens.css. Run `pnpm run gen:icons`; the PNGs are committed.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -23,12 +23,10 @@ const bg = token('bg-sidebar')
 const MARK = { x: 3, y: 3, w: 26, h: 26 }
 const line = 'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"'
 const markBody = [
-  // The page behind: the calendars gathered into one.
-  `<path d="M10.5 7.5A3.5 3.5 0 0 1 14 4h10.5A3.5 3.5 0 0 1 28 7.5V18a3.5 3.5 0 0 1-3.5 3.5" stroke="${back}" ${line}/>`,
-  // The page in front, its header, and the hands of a clock.
-  `<rect x="4" y="10" width="18" height="18" rx="3.5" stroke="${front}" ${line}/>`,
-  `<path d="M4 15h18" stroke="${front}" ${line}/>`,
-  `<path d="M13 18.5v3.5h3" stroke="${front}" ${line}/>`,
+  // The wisps of cirrus, high and thin.
+  `<path d="M6 25h9M19 25h4.5" stroke="${back}" ${line}/>`,
+  // The cloud.
+  `<path d="M11 21h11a4.5 4.5 0 0 0 .6-8.96 6.5 6.5 0 0 0-12.33 1.86A3.6 3.6 0 0 0 11 21Z" stroke="${front}" ${line}/>`,
 ].join('')
 
 /** iconSvg centres the mark on a square of `size` px; scale is the share of the width it takes. */

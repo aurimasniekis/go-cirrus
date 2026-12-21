@@ -4,12 +4,11 @@ import { request, setCSRFToken } from './api/client'
 
 /** Every permission of the server (internal/identity/permissions.go), as object:action. */
 export const PERMISSIONS = {
-  'calendars:read': 'See calendars, accounts and events (private ones as busy)',
-  'events:private': 'See the details of private events',
-  'calendars:manage': 'Configure calendars: alias, policy, restrictions, publishing',
-  'accounts:manage': 'Connect and remove accounts',
-  'proposals:read': 'See proposals and their history',
-  'proposals:review': 'Approve, edit and reject proposals',
+  'weather:read': 'See locations, their weather, history, warnings and rule states',
+  'locations:manage': 'Add, change and remove locations, choose their sources, collect and backfill',
+  'providers:manage': 'Configure weather providers and their credentials',
+  'rules:read': 'See weather rules and their history',
+  'rules:manage': 'Create, change, test and remove weather rules',
   'clients:read': 'See MCP clients and their grants',
   'clients:manage': 'Manage MCP clients, grants and tokens',
   'publishing:read': 'See Pulse, webhooks and published events',

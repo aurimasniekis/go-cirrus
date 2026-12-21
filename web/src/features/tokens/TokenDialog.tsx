@@ -34,11 +34,7 @@ export function TokenDialog({ onClose }: { onClose: () => void }) {
           <div className="flex flex-col gap-4">
             <CodeBlock caption={issued.name} code={issued.token} copyLabel="Copy token" />
             <CodeBlock caption="Try it" code={`curl -H "Authorization: Bearer $CIRRUS_TOKEN" ${location.origin}${API_PREFIX}/version`} copyLabel="Copy command" />
-            <CodeBlock
-              caption="Use it from an MCP client, such as Claude Code"
-              code={`claude mcp add --transport http cirrus ${location.origin}/mcp --header "Authorization: Bearer $CIRRUS_TOKEN"`}
-              copyLabel="Copy command"
-            />
+            <p className="text-meta font-normal text-muted">Terraform (TerraLink) takes it as its bearer token. An API token does not open the MCP endpoint: MCP clients get their own tokens under MCP &amp; Events.</p>
           </div>
           <DialogFooter>
             <Button variant="primary" onClick={onClose}>

@@ -54,7 +54,9 @@ export async function signIn(page: Page, who: { username: string; password: stri
   await page.getByLabel('Username').fill(who.username)
   await page.getByLabel('Password').fill(who.password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Approvals' })).toBeVisible()
+  // Home is titled after the chosen location, or "Home" while there is none.
+  await expect(page).not.toHaveURL(/\/sign-in/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 }
 
 /** settled waits until nothing on the page is loading or moving. */

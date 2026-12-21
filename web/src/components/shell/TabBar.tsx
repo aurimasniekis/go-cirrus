@@ -17,7 +17,7 @@ export function TabBar() {
             >
               <span aria-hidden="true" className="absolute top-0 hidden h-0.5 w-7 rounded-b-full bg-accent group-data-[status=active]:block" />
               <n.icon className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-              {n.label}
+              {n.short ?? n.label}
             </Link>
           </li>
         ))}

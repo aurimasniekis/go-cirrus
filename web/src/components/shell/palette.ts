@@ -8,16 +8,16 @@ import type { LayoutMode } from '@/lib/platform'
 import { can, type Permission } from '@/lib/session'
 import { openShortcutsHelp } from '@/lib/shortcuts'
 import { setTheme, toggleSidebar } from '@/lib/ui-store'
-import { mainNav } from './nav'
+import { mainNav, visible } from './nav'
 
 /**
  * Command palette entries come from providers. The shell registers navigation,
  * settings pages and its own actions; features add theirs at module load or
  * from a component:
  *
- *   registerPaletteEntries('calendars', [
- *     { id: 'calendars.connect', group: 'Actions', label: 'Connect account', icon: Plus, perm: 'accounts:manage',
- *       perform: (ctx) => ctx.navigate('/calendars') },
+ *   registerPaletteEntries('locations', [
+ *     { id: 'locations.add', group: 'Actions', label: 'Add location', icon: Plus, perm: 'locations:manage',
+ *       perform: (ctx) => ctx.navigate('/locations?add=1') },
  *   ])
  *
  * Entries that depend on what is typed, such as events found by the server,
@@ -180,8 +180,8 @@ export const usePaletteOpen = () => useSelector(paletteStore, (s) => s.open)
 
 // ---- Built-in providers ------------------------------------------------------
 
-registerPaletteEntries('core.navigation', () => [
-  ...mainNav.map((n): PaletteEntry => ({ ...n, id: `nav.${n.id}`, group: 'Navigation', perform: (ctx) => ctx.navigate(n.to) })),
+registerPaletteEntries('core.navigation', ({ me }) => [
+  ...visible(mainNav, me).map((n): PaletteEntry => ({ ...n, id: `nav.${n.id}`, group: 'Navigation', perform: (ctx) => ctx.navigate(n.to) })),
   ...settingsPages.map((n): PaletteEntry => ({ ...n, id: `settings.${n.id}`, group: 'Settings', keywords: ['settings', ...(n.keywords ?? [])], perform: (ctx) => ctx.navigate(n.to) })),
 ])
 

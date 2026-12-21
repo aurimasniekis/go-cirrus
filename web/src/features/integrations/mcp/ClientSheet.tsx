@@ -1,33 +1,28 @@
 import * as React from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Pencil, RotateCcw, Trash2 } from 'lucide-react'
+import { KeyRound, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback'
 import { Field } from '@/components/ui/field'
 import { Input, NativeSelect } from '@/components/ui/input'
 import { KVList } from '@/components/ui/kv-list'
 import { Notice } from '@/components/ui/notice'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { RelativeTime } from '@/components/ui/time'
-import { CalendarDot } from '@/features/calendars/CalendarDot'
-import type { Policy } from '@/features/calendars/policy'
-import { PolicyBadge } from '@/features/calendars/status'
 import { api, errorMessage } from '@/lib/api/client'
-import { accountsQuery, calendarsQuery } from '@/lib/api/queries'
-import type { Calendar } from '@/lib/api/types'
-import { formatCount, formatDate, formatDateTime } from '@/lib/format'
+import type { McpClient, McpToken } from '@/lib/api/types'
+import { formatCount } from '@/lib/format'
 import { useAppMutation } from '@/lib/mutation'
 import { useCan } from '@/lib/session'
-import { ACCESS, ceilingOf, effectiveAccess, toolLabel, type GrantChoice } from './access'
-import { EffectiveBadge, RequestsTable } from './parts'
-import type { McpClient, McpToken } from './queries'
+import { useFreshToken } from '../fresh-token'
+import { coordinatesLabel, isSet } from '../helpers'
+import { EnabledBadge, Stamp, When } from '../parts'
+import { RequestsTable } from './RequestsTable'
 import { TokenDialog } from './TokenDialog'
 
-export type SheetTab = 'details' | 'grants' | 'tokens' | 'requests'
+export const SHEET_TABS = ['details', 'tokens', 'requests'] as const
+export type SheetTab = (typeof SHEET_TABS)[number]
 
 interface Props {
   client: McpClient
@@ -38,7 +33,7 @@ interface Props {
   onDelete: (c: McpClient) => void
 }
 
-/** ClientSheet shows one MCP client: what it is, the calendars it may use, its tokens and what it asked lately. */
+/** ClientSheet shows one MCP client: what it may ask, its tokens and what it asked lately. */
 export function ClientSheet({ client, tab, onTab, onClose, onEdit, onDelete }: Props) {
   const manage = useCan('clients:manage')
   return (
@@ -58,21 +53,19 @@ export function ClientSheet({ client, tab, onTab, onClose, onEdit, onDelete }: P
         <Tabs value={tab} onValueChange={(t) => onTab(t as SheetTab)}>
           <TabsList>
             <TabsTrigger value="details">Details</TabsTrigger>
-            <TabsTrigger value="grants">Calendars</TabsTrigger>
-            <TabsTrigger value="tokens">Tokens</TabsTrigger>
+            <TabsTrigger value="tokens">
+              Tokens <Badge shape="count">{(client.tokens ?? []).length}</Badge>
+            </TabsTrigger>
             <TabsTrigger value="requests">Requests</TabsTrigger>
           </TabsList>
-          <TabsContent value="details">
+          <TabsContent value="details" className="pt-4">
             <Details client={client} manage={manage} onDelete={() => onDelete(client)} />
           </TabsContent>
-          <TabsContent value="grants">
-            <Grants client={client} manage={manage} />
-          </TabsContent>
-          <TabsContent value="tokens">
+          <TabsContent value="tokens" className="pt-4">
             <Tokens client={client} manage={manage} />
           </TabsContent>
-          <TabsContent value="requests">
-            <RequestsTable client={client.id} />
+          <TabsContent value="requests" className="pt-4">
+            <RequestsTable client={client.id} compact />
           </TabsContent>
         </Tabs>
       </SheetContent>
@@ -80,23 +73,56 @@ export function ClientSheet({ client, tab, onTab, onClose, onEdit, onDelete }: P
   )
 }
 
-const set = (s?: string) => !!s && !s.startsWith('0001')
-
 function Details({ client: c, manage, onDelete }: { client: McpClient; manage: boolean; onDelete: () => void }) {
   const tools = c.tools ?? []
+  const locations = c.locations ?? []
+  const expired = isSet(c.expires_at) && Date.parse(c.expires_at) < Date.now()
   return (
     <div className="flex flex-col gap-6">
       {c.description && <p className="text-[13px] leading-5 whitespace-pre-wrap text-secondary">{c.description}</p>}
+      {expired && <Notice tone="warning">The client expired and is refused. Edit it to give it a later date.</Notice>}
       <KVList
-        labelWidth="8.5rem"
+        labelWidth="9rem"
         items={[
-          { label: 'State', value: c.enabled ? <Badge tone="success">Enabled</Badge> : <Badge>Disabled</Badge> },
-          { label: 'Tools', value: tools.length ? tools.map(toolLabel).join(', ') : 'All tools' },
+          { label: 'State', value: <EnabledBadge enabled={c.enabled} /> },
+          {
+            label: 'Locations',
+            value: c.all_locations ? (
+              'All saved locations, including later ones'
+            ) : locations.length === 0 ? (
+              <span className="text-muted">No saved locations</span>
+            ) : (
+              <span className="flex flex-wrap gap-1">
+                {locations.map((l) => (
+                  <Badge key={l.location_id} title={l.location}>
+                    {l.name}
+                  </Badge>
+                ))}
+              </span>
+            ),
+          },
+          { label: 'Any coordinates', value: c.arbitrary_locations ? 'Yes: temporary locations for the points it asks about' : 'No' },
+          { label: 'Coordinates', value: `${coordinatesLabel(c.coordinates)}, or coarser where a location says so` },
+          { label: 'History', value: c.history_days > 0 ? `${formatCount(c.history_days)} ${c.history_days === 1 ? 'day' : 'days'} back` : 'None' },
+          {
+            label: 'Tools',
+            value: tools.length ? (
+              <span className="flex flex-wrap gap-1">
+                {tools.map((t) => (
+                  <code key={t} className="rounded-xs bg-surface-hover px-1 font-mono text-micro text-secondary">
+                    {t}
+                  </code>
+                ))}
+              </span>
+            ) : (
+              'All tools'
+            ),
+          },
           { label: 'Rate limit', value: c.rate_per_minute > 0 ? `${formatCount(c.rate_per_minute)} requests a minute` : 'No limit' },
-          { label: 'Stops working', value: set(c.expires_at) ? formatDate(c.expires_at) : 'Never' },
-          { label: 'Last used', value: set(c.last_used_at) ? <RelativeTime value={c.last_used_at} /> : 'Never' },
+          { label: 'Stops working', value: <Stamp value={c.expires_at} empty="Never" /> },
+          { label: 'Last used', value: <When value={c.last_used_at} /> },
           { label: 'Requests', value: formatCount(c.request_count) },
-          { label: 'Added', value: formatDateTime(c.created_at) },
+          { label: 'Added', value: <Stamp value={c.created_at} /> },
           { label: 'ID', value: c.id, mono: true },
         ]}
       />
@@ -111,186 +137,6 @@ function Details({ client: c, manage, onDelete }: { client: McpClient; manage: b
   )
 }
 
-/** A calendar's choice: its own grant, or its account's (no grant of its own). */
-type CalendarChoice = GrantChoice | 'account'
-
-/**
- * Grants edits the most the client may do: per account, for all its
- * calendars, those found later included, and per calendar, overriding the
- * account. The calendar's policy can lower it.
- */
-function Grants({ client, manage }: { client: McpClient; manage: boolean }) {
-  const qc = useQueryClient()
-  const calendars = useQuery(calendarsQuery)
-  const accounts = useQuery(accountsQuery)
-  const savedCal = React.useMemo(() => new Map((client.grants ?? []).map((g) => [g.calendar_id, g])), [client.grants])
-  const savedAcc = React.useMemo(() => new Map((client.account_grants ?? []).map((g) => [g.account_id, g.access as GrantChoice])), [client.account_grants])
-  const fromServer = React.useCallback(
-    () => ({
-      cal: Object.fromEntries([...savedCal.values()].map((g) => [g.calendar_id, g.access as CalendarChoice])) as Record<string, CalendarChoice>,
-      acc: Object.fromEntries(savedAcc) as Record<string, GrantChoice>,
-    }),
-    [savedCal, savedAcc],
-  )
-  const [draft, setDraft] = React.useState(fromServer)
-  const calChoice = (id: string): CalendarChoice => draft.cal[id] ?? 'account'
-  const accChoice = (id: string): GrantChoice => draft.acc[id] ?? 'none'
-  const calDirty = (id: string) => calChoice(id) !== ((savedCal.get(id)?.access as CalendarChoice | undefined) ?? 'account')
-  const accDirty = (id: string) => accChoice(id) !== (savedAcc.get(id) ?? 'none')
-  const anyDirty = (calendars.data ?? []).some((c) => calDirty(c.id)) || (accounts.data ?? []).some((a) => accDirty(a.id))
-
-  // A change made elsewhere shows while nothing is changed here.
-  React.useEffect(() => {
-    if (!anyDirty) setDraft(fromServer())
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only new grants from the server matter
-  }, [fromServer])
-
-  const save = useAppMutation({
-    mutationFn: () =>
-      api.put('/mcp-clients/{id}/grants', {
-        path: { id: client.id },
-        ifMatch: client.etag,
-        body: {
-          // A calendar's none matters only where its account is granted.
-          grants: Object.entries(draft.cal).flatMap(([calendar, access]) => {
-            const cal = calendars.data?.find((c) => c.id === calendar)
-            if (access === 'account' || (access === 'none' && (!cal || accChoice(cal.account_id) === 'none'))) return []
-            return [{ calendar, access }]
-          }),
-          account_grants: Object.entries(draft.acc).flatMap(([account, access]) => (access === 'none' ? [] : [{ account, access }])),
-        },
-      }),
-    invalidate: [['mcp-clients']],
-    success: `The calendars of ${client.name} were saved.`,
-    onSuccess: (c) => {
-      qc.setQueryData<McpClient[]>(['mcp-clients', 'list'], (list) => list?.map((x) => (x.id === c.id ? c : x)))
-    },
-  })
-
-  if (calendars.isPending || accounts.isPending) return <Skeleton className="h-40" />
-  if (calendars.isError) return <ErrorState title="The calendars could not be loaded" error={calendars.error} onRetry={() => void calendars.refetch()} className="py-8" />
-  if (accounts.isError) return <ErrorState title="The accounts could not be loaded" error={accounts.error} onRetry={() => void accounts.refetch()} className="py-8" />
-  const list = (calendars.data ?? []).filter((c) => !c.removed || savedCal.has(c.id))
-  const groups = (accounts.data ?? []).map((a) => ({ account: a, calendars: list.filter((c) => c.account_id === a.id) }))
-  if (groups.length === 0) return <EmptyState icon={KeyRound} title="No calendars yet" description="Connect an account under Calendars first." className="py-10" />
-
-  return (
-    <div className="flex flex-col gap-4">
-      <p className="text-[13px] leading-5 text-muted">
-        What the client may do. An account&rsquo;s grant covers all its calendars, including those it gets later; a calendar&rsquo;s own choice wins over it. The client never gets more than the
-        calendar&rsquo;s policy allows, so the result is shown beside each choice.
-      </p>
-      {groups.map(({ account: a, calendars: cals }) => (
-        <section key={a.id} aria-label={`Grants for ${a.name}`} className="overflow-hidden rounded-lg border border-subtle">
-          <div className="flex flex-col gap-2 bg-subtle/40 px-3 py-2.5 sm:flex-row sm:items-center sm:gap-3">
-            <label htmlFor={`grant-acc-${a.id}`} className="min-w-0 flex-1 text-[13px] font-semibold text-primary">
-              <span className="truncate">{a.name}</span>
-              <span className="mt-0.5 block text-meta font-normal text-muted">All its calendars{cals.length ? '' : ' (none yet)'}</span>
-            </label>
-            <div className="flex items-center gap-2">
-              <NativeSelect
-                id={`grant-acc-${a.id}`}
-                value={accChoice(a.id)}
-                disabled={!manage}
-                onChange={(e) => setDraft((d) => ({ ...d, acc: { ...d.acc, [a.id]: e.target.value as GrantChoice } }))}
-                className="w-48"
-              >
-                {ACCESS.map((x) => (
-                  <option key={x.value} value={x.value}>
-                    {x.label}
-                  </option>
-                ))}
-              </NativeSelect>
-              <span className="flex w-32 items-center gap-1.5 text-micro text-muted">{accDirty(a.id) && 'unsaved'}</span>
-            </div>
-          </div>
-          {cals.length > 0 && (
-            <ul className="divide-y divide-subtle border-t border-subtle">
-              {cals.map((cal) => (
-                <GrantRow
-                  key={cal.id}
-                  cal={cal}
-                  value={calChoice(cal.id)}
-                  accountGrant={accChoice(a.id)}
-                  changed={calDirty(cal.id) || (calChoice(cal.id) === 'account' && accDirty(a.id))}
-                  server={savedCal.get(cal.id)?.effective}
-                  readOnly={!manage}
-                  onChange={(v) => setDraft((d) => ({ ...d, cal: { ...d.cal, [cal.id]: v } }))}
-                />
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
-      {manage && anyDirty && (
-        <div className="flex items-center justify-end gap-2">
-          <Button onClick={() => setDraft(fromServer())} disabled={save.isPending}>
-            <RotateCcw aria-hidden="true" /> Discard
-          </Button>
-          <Button variant="primary" onClick={() => save.mutate()} disabled={save.isPending}>
-            {save.isPending ? 'Saving…' : 'Save calendars'}
-          </Button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function GrantRow({
-  cal,
-  value,
-  accountGrant,
-  changed,
-  server,
-  readOnly,
-  onChange,
-}: {
-  cal: Calendar
-  value: CalendarChoice
-  accountGrant: GrantChoice
-  changed: boolean
-  server?: Policy
-  readOnly: boolean
-  onChange: (v: CalendarChoice) => void
-}) {
-  const id = `grant-${cal.id}`
-  const resolved = value === 'account' ? accountGrant : value
-  // The server's result only for a calendar grant of its own; an inherited one is computed here.
-  const effective = changed || !server || value === 'account' ? effectiveAccess(cal, resolved) : server
-  const lowered = resolved !== 'none' && effective !== ceilingOf(resolved)
-  const accountLabel = ACCESS.find((a) => a.value === accountGrant)?.label ?? 'None'
-  return (
-    <li className="flex flex-col gap-2 px-3 py-2.5 pl-6 sm:flex-row sm:items-center sm:gap-3">
-      <div className="min-w-0 flex-1">
-        <label htmlFor={id} className="flex items-center gap-2 text-[13px] font-medium text-primary">
-          <CalendarDot color={cal.color} />
-          <span className="truncate">{cal.name}</span>
-          <span className="font-mono text-micro font-normal text-muted">{cal.alias}</span>
-        </label>
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pl-[18px] text-meta font-normal text-muted">
-          Policy <PolicyBadge policy={cal.policy} />
-          {cal.policy_source === 'account' && <span className="whitespace-nowrap">from the account</span>}
-        </span>
-      </div>
-      <div className="flex items-center gap-2 pl-[18px] sm:pl-0">
-        <NativeSelect id={id} value={value} disabled={readOnly} onChange={(e) => onChange(e.target.value as CalendarChoice)} className="w-48" aria-describedby={`${id}-effective`}>
-          <option value="account">Account’s ({accountLabel})</option>
-          {ACCESS.map((a) => (
-            <option key={a.value} value={a.value}>
-              {a.label}
-            </option>
-          ))}
-        </NativeSelect>
-        <span id={`${id}-effective`} className="flex w-32 items-center gap-1.5" title={lowered ? 'Lowered by the calendar’s policy or the account’s permissions' : undefined}>
-          <span className="sr-only">Effective access:</span>
-          <EffectiveBadge access={effective} />
-          {changed && <span className="text-micro text-muted">unsaved</span>}
-        </span>
-      </div>
-    </li>
-  )
-}
-
 const LIFETIMES = [
   { value: '30', label: '30 days' },
   { value: '90', label: '90 days' },
@@ -298,8 +144,11 @@ const LIFETIMES = [
   { value: '0', label: 'Never expires' },
 ]
 
+const expiredAt = (t: McpToken) => isSet(t.expires_at) && Date.parse(t.expires_at) < Date.now()
+
 function Tokens({ client, manage }: { client: McpClient; manage: boolean }) {
   const tokens = client.tokens ?? []
+  const { setFresh } = useFreshToken()
   const [name, setName] = React.useState('')
   const [ttl, setTtl] = React.useState('90')
   const [issued, setIssued] = React.useState<{ token: string; expires?: string }>()
@@ -312,7 +161,8 @@ function Tokens({ client, manage }: { client: McpClient; manage: boolean }) {
     silentErrors: true,
     onSuccess: (r) => {
       setName('')
-      setIssued({ token: r.token, expires: set(r.info.expires_at) ? r.info.expires_at : undefined })
+      setIssued({ token: r.token, expires: r.record.expires_at })
+      setFresh({ client: client.name, token: r.token })
     },
   })
   const revoke = useAppMutation({
@@ -323,32 +173,38 @@ function Tokens({ client, manage }: { client: McpClient; manage: boolean }) {
   return (
     <div className="flex flex-col gap-5">
       {tokens.length === 0 ? (
-        <Notice tone="warning">The client has no tokens, so it cannot connect. Issue one below.</Notice>
+        <Notice tone="warning">The client has no tokens, so it cannot connect.{manage && ' Issue one below.'}</Notice>
       ) : (
         <ul aria-label="Tokens" className="divide-y divide-subtle rounded-lg border border-subtle">
           {tokens.map((t) => (
-            <li key={t.id} className="flex items-center gap-3 px-3 py-2.5">
+            <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
               <KeyRound className="size-4 shrink-0 text-muted" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 text-[13px] font-medium text-primary">
                   <span className="truncate">{t.name}</span>
                   <span className="font-mono text-micro font-normal text-muted">…{t.hint}</span>
+                  {expiredAt(t) && <Badge tone="warning">Expired</Badge>}
                 </p>
                 <p className="text-meta font-normal text-muted">
-                  Issued {formatDate(t.created_at)} · {set(t.last_used_at) ? <>used <RelativeTime value={t.last_used_at} /></> : 'never used'} ·{' '}
-                  {set(t.expires_at) ? `expires ${formatDate(t.expires_at)}` : 'does not expire'}
+                  Issued <Stamp value={t.created_at} className="tabular" /> · {isSet(t.last_used_at) ? <>used <When value={t.last_used_at} /></> : 'never used'} ·{' '}
+                  {isSet(t.expires_at) ? (
+                    <>
+                      {expiredAt(t) ? 'expired' : 'expires'} <Stamp value={t.expires_at} />
+                    </>
+                  ) : (
+                    'does not expire'
+                  )}
                 </p>
               </div>
               {manage && (
-                <>
+                <div className="flex gap-2">
                   <Button size="sm" onClick={() => setEditing(t)} aria-label={`Edit the token ${t.name}`}>
-                    <Pencil className="size-3.5" aria-hidden="true" />
-                    Edit
+                    <Pencil aria-hidden="true" /> Edit
                   </Button>
-                  <Button size="sm" variant="danger" onClick={() => setRevoking(t)}>
+                  <Button size="sm" variant="danger" onClick={() => setRevoking(t)} aria-label={`Revoke the token ${t.name}`}>
                     Revoke
                   </Button>
-                </>
+                </div>
               )}
             </li>
           ))}
@@ -357,17 +213,18 @@ function Tokens({ client, manage }: { client: McpClient; manage: boolean }) {
       {manage && (
         <form
           className="flex flex-col gap-3 rounded-lg border border-subtle p-3"
+          aria-labelledby="issue-token-title"
           onSubmit={(e) => {
             e.preventDefault()
             issue.mutate()
           }}
         >
-          <p className="text-section text-primary">Issue a token</p>
+          <h3 id="issue-token-title" className="text-section text-primary">
+            Issue a token
+          </h3>
           {issue.error && <Notice tone="danger">{errorMessage(issue.error)}</Notice>}
           <div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
-            <Field label="Name">
-              {(p) => <Input {...p} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} placeholder="Where it is used, such as laptop" />}
-            </Field>
+            <Field label="Name">{(p) => <Input {...p} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} placeholder="Where it is used, such as laptop" />}</Field>
             <Field label="Expires after">
               {(p) => (
                 <NativeSelect {...p} value={ttl} onChange={(e) => setTtl(e.target.value)}>
@@ -385,7 +242,7 @@ function Tokens({ client, manage }: { client: McpClient; manage: boolean }) {
           </div>
         </form>
       )}
-      {issued && <TokenDialog client={client.name} slug={client.slug} token={issued.token} expires={issued.expires} onClose={() => setIssued(undefined)} />}
+      {issued && <TokenDialog client={client.name} token={issued.token} expires={issued.expires} onClose={() => setIssued(undefined)} />}
       {editing && <EditToken client={client} token={editing} onClose={() => setEditing(undefined)} />}
       {revoking && (
         <ConfirmDialog
@@ -393,8 +250,8 @@ function Tokens({ client, manage }: { client: McpClient; manage: boolean }) {
           onOpenChange={(o) => !o && setRevoking(undefined)}
           tone="danger"
           title={`Revoke the token ${revoking.name}?`}
-          description="What uses it is refused from now on. Other tokens of the client keep working."
-          confirmLabel="Revoke"
+          description="Whatever uses it is refused from now on. Other tokens of the client keep working."
+          confirmLabel="Revoke token"
           onConfirm={() => revoke.mutateAsync(revoking)}
         />
       )}
@@ -417,7 +274,7 @@ function EditToken({ client, token, onClose }: { client: McpClient; token: McpTo
     success: 'The token was saved.',
     onSuccess: onClose,
   })
-  const expired = set(token.expires_at) && new Date(token.expires_at ?? 0) < new Date()
+  const expired = expiredAt(token)
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent title={`Edit the token ${token.name}`} description={`…${token.hint}. Whatever uses it keeps working; nothing has to be reconfigured.`} size="md">
@@ -432,13 +289,10 @@ function EditToken({ client, token, onClose }: { client: McpClient; token: McpTo
         >
           {save.error && <Notice tone="danger">{errorMessage(save.error)}</Notice>}
           <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-          <Field
-            label="Expires"
-            hint={expired ? 'It has expired; a new lifetime makes it work again.' : 'A new lifetime counts from now.'}
-          >
+          <Field label="Expires" hint={expired ? 'It has expired; a new lifetime makes it work again.' : 'A new lifetime counts from now.'}>
             {(p) => (
               <NativeSelect {...p} value={ttl} onChange={(e) => setTtl(e.target.value)}>
-                <option value="keep">{set(token.expires_at) ? `Keep: ${expired ? 'expired' : 'expires'} ${formatDate(token.expires_at)}` : 'Keep: does not expire'}</option>
+                <option value="keep">{isSet(token.expires_at) ? `Keep the current date${expired ? ' (expired)' : ''}` : 'Keep: does not expire'}</option>
                 {LIFETIMES.map((l) => (
                   <option key={l.value} value={l.value}>
                     {l.value === '0' ? l.label : `${l.label} from now`}

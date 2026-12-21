@@ -1,24 +1,27 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { Bot, BookOpen, History, Radio, Webhook } from 'lucide-react'
+import { Bot, BookOpen, History, ListTree, Plug, Radio, Webhook } from 'lucide-react'
 import { PageContainer, PageHeader } from '@/components/shell/PageHeader'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EventCatalogue } from '@/features/integrations/EventCatalogue'
 import { McpClientsPanel } from '@/features/integrations/mcp/McpClientsPanel'
-import type { SheetTab } from '@/features/integrations/mcp/ClientSheet'
+import { FreshTokenProvider } from '@/features/integrations/fresh-token'
+import { McpAccessPanel } from '@/features/integrations/McpAccessPanel'
+import { SHEET_TABS, type SheetTab } from '@/features/integrations/mcp/ClientSheet'
+import { RequestsPanel } from '@/features/integrations/mcp/RequestsPanel'
 import { PublishedEventsPanel } from '@/features/integrations/PublishedEventsPanel'
 import { PulsePanel } from '@/features/integrations/PulsePanel'
 import { WebhooksPanel } from '@/features/integrations/WebhooksPanel'
 import { can, sessionQuery, useSession } from '@/lib/session'
 
 const TABS = [
-  { value: 'mcp', label: 'MCP clients', icon: Bot, perm: 'clients:read' },
+  { value: 'mcp', label: 'MCP', icon: Plug, perm: 'clients:read' },
+  { value: 'clients', label: 'Clients', icon: Bot, perm: 'clients:read' },
+  { value: 'requests', label: 'Requests', icon: ListTree, perm: 'clients:read' },
   { value: 'pulse', label: 'Pulse', icon: Radio, perm: 'publishing:read' },
   { value: 'webhooks', label: 'Webhooks', icon: Webhook, perm: 'publishing:read' },
   { value: 'events', label: 'Published events', icon: History, perm: 'publishing:read' },
   { value: 'catalogue', label: 'Event catalogue', icon: BookOpen, perm: 'publishing:read' },
 ] as const
-
-const SHEET_TABS: SheetTab[] = ['details', 'grants', 'tokens', 'requests']
 
 type Tab = (typeof TABS)[number]['value']
 
@@ -29,6 +32,8 @@ interface Search {
   /** The MCP client whose sheet is open, and its tab. */
   client?: string
   section?: SheetTab
+  /** The client the request log is narrowed to. */
+  requests?: string
 }
 
 const text = (v: unknown) => (typeof v === 'string' && v ? v : undefined)
@@ -44,6 +49,7 @@ export const Route = createFileRoute('/_app/integrations')({
     webhook: text(s.webhook),
     client: text(s.client),
     section: SHEET_TABS.find((t) => t === s.section),
+    requests: text(s.requests),
   }),
   component: Integrations,
 })
@@ -56,9 +62,11 @@ function Integrations() {
   const first = tabs[0]?.value ?? 'mcp'
   const tab = tabs.find((t) => t.value === search.tab)?.value ?? first
   const shows = (t: Tab) => tabs.some((x) => x.value === t)
+  const go = (t: Tab) => void navigate({ search: { tab: t === first ? undefined : t } })
   return (
+    <FreshTokenProvider>
     <PageContainer wide>
-      <PageHeader title="MCP & Events" description="Who uses your calendars over MCP, and where calendar events go: Pulse and webhooks." />
+      <PageHeader title="MCP & Events" description="Assistants that read the weather over MCP, and where Cirrus publishes events: Pulse and webhooks." />
       <Tabs value={tab} onValueChange={(t) => void navigate({ search: { tab: t === first ? undefined : (t as Tab) }, replace: true })}>
         <TabsList>
           {tabs.map((t) => (
@@ -70,6 +78,16 @@ function Integrations() {
         </TabsList>
         {shows('mcp') && (
           <TabsContent value="mcp" className="pt-6">
+            <McpAccessPanel onClients={() => go('clients')} onRequests={() => go('requests')} />
+          </TabsContent>
+        )}
+        {shows('requests') && (
+          <TabsContent value="requests" className="pt-6">
+            <RequestsPanel client={search.requests} onClient={(id) => void navigate({ search: (s) => ({ ...s, requests: id }), replace: true })} />
+          </TabsContent>
+        )}
+        {shows('clients') && (
+          <TabsContent value="clients" className="pt-6">
             <McpClientsPanel
               selected={{ client: search.client, tab: search.section }}
               onSelect={(sel) => void navigate({ search: (s) => ({ ...s, client: sel.client, section: sel.tab }), replace: !sel.client || search.client === sel.client })}
@@ -98,5 +116,6 @@ function Integrations() {
         )}
       </Tabs>
     </PageContainer>
+    </FreshTokenProvider>
   )
 }

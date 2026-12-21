@@ -6,15 +6,15 @@ import { strongestRole } from './roles'
 const me = (permissions: PermissionGrant[], limited = false) => ({ authenticated: true, limited, permissions }) as Me
 
 it('understands permissions and wildcards', () => {
-  expect(can(undefined, 'calendars:read')).toBe(false)
-  expect(can(me([{ object: 'calendars', action: 'read' }]), 'calendars:read')).toBe(true)
-  expect(can(me([{ object: 'calendars', action: 'read' }]), 'calendars:manage')).toBe(false)
-  expect(can(me([{ object: 'calendars', action: '*' }]), 'calendars:manage')).toBe(true)
+  expect(can(undefined, 'weather:read')).toBe(false)
+  expect(can(me([{ object: 'weather', action: 'read' }]), 'weather:read')).toBe(true)
+  expect(can(me([{ object: 'weather', action: 'read' }]), 'rules:manage')).toBe(false)
+  expect(can(me([{ object: 'rules', action: '*' }]), 'rules:manage')).toBe(true)
   expect(can(me([{ object: '*', action: '*' }]), 'users:manage')).toBe(true)
   expect(can(me([{ object: '*', action: '*' }], true), 'users:manage')).toBe(false)
 })
 
 it('names the strongest role', () => {
-  expect(strongestRole(['viewer', 'manager', 'reviewer'])).toBe('manager')
+  expect(strongestRole(['viewer', 'manager', 'operator'])).toBe('manager')
   expect(strongestRole([])).toBeUndefined()
 })

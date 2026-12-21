@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/accounts": {
+    "/alerts": {
         parameters: {
             query?: never;
             header?: never;
@@ -12,10 +12,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List connected accounts
-         * @description Requires `calendars:read`.
+         * List official warnings
+         * @description Requires `weather:read`.
          */
-        get: operations["list-accounts"];
+        get: operations["list-alerts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -24,156 +24,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/accounts/caldav": {
+    "/alerts/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Get a warning with its history
+         * @description Requires `weather:read`.
+         */
+        get: operations["get-alert"];
         put?: never;
-        /**
-         * Connect a CalDAV account
-         * @description Checks the server and credentials by discovery, stores the account and lists its calendars. New calendars are hidden from MCP clients.
-         *
-         *     Requires `accounts:manage`.
-         */
-        post: operations["connect-caldav-account"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/accounts/google/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start connecting a Google account
-         * @description Returns Google's consent page URL. Google sends the browser back to /api/v1/accounts/google/callback in the same session.
-         *
-         *     Requires `accounts:manage`.
-         */
-        post: operations["start-google-connection"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/accounts/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get an account
-         * @description Requires `calendars:read`.
-         */
-        get: operations["get-account"];
-        /**
-         * Change an account
-         * @description Requires `accounts:manage`.
-         */
-        put: operations["update-account"];
         post?: never;
-        /**
-         * Remove an account
-         * @description Removes its calendars, events and proposals, and revokes a Google authorization.
-         *
-         *     Requires `accounts:manage`.
-         */
-        delete: operations["delete-account"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/accounts/{id}/policy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Set an account's MCP policy
-         * @description The policy and restrictions of every calendar of the account that does not override them, including calendars found later.
-         *
-         *     Requires `calendars:manage`.
-         */
-        put: operations["update-account-policy"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/accounts/{id}/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * List an account's calendars again
-         * @description Requires `accounts:manage`.
-         */
-        post: operations["refresh-account"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/accounts/{id}/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Synchronize an account's calendars now
-         * @description Requires `calendars:manage`.
-         */
-        post: operations["sync-account"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/accounts/{id}/test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check an account's credentials
-         * @description Requires `accounts:manage`.
-         */
-        post: operations["test-account"];
         delete?: never;
         options?: never;
         head?: never;
@@ -220,7 +84,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/calendars": {
+    "/backfills": {
         parameters: {
             query?: never;
             header?: never;
@@ -228,65 +92,25 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List calendars
-         * @description Requires `calendars:read`.
+         * List backfills
+         * @description Requires `weather:read`.
          */
-        get: operations["list-calendars"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/calendars/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
+        get: operations["list-backfills"];
         put?: never;
         /**
-         * Synchronize every calendar now
-         * @description Requires `calendars:manage`.
-         */
-        post: operations["sync-all-calendars"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/calendars/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get a calendar
-         * @description Requires `calendars:read`.
-         */
-        get: operations["get-calendar"];
-        /**
-         * Configure a calendar
-         * @description Alias, display, synchronization, MCP policy, restrictions and publishing.
+         * Fetch past data of a location
+         * @description Fetched a day (observations) or a week (modeled history) at a time, within the provider's limits.
          *
-         *     Requires `calendars:manage`.
+         *     Requires `locations:manage`.
          */
-        put: operations["update-calendar"];
-        post?: never;
+        post: operations["start-backfill"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/calendars/{id}/sync": {
+    "/backfills/{id}/cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -296,10 +120,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Synchronize a calendar now
-         * @description Requires `calendars:manage`.
+         * Stop a backfill
+         * @description Requires `locations:manage`.
          */
-        post: operations["sync-calendar"];
+        post: operations["cancel-backfill"];
         delete?: never;
         options?: never;
         head?: never;
@@ -326,6 +150,326 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List collection jobs
+         * @description Requires `weather:read`.
+         */
+        get: operations["list-jobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Collect now
+         * @description Requires `locations:manage`.
+         */
+        post: operations["run-jobs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List locations
+         * @description Requires `weather:read`.
+         */
+        get: operations["list-locations"];
+        put?: never;
+        /**
+         * Add a location
+         * @description Adding a location whose slug belonged to a removed one revives it with its history.
+         *
+         *     Requires `locations:manage`.
+         */
+        post: operations["create-location"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a location by ID, slug or alias
+         * @description Requires `weather:read`.
+         */
+        get: operations["get-location"];
+        /**
+         * Change a location
+         * @description A new slug keeps the old one as an alias. Moving more than 50 m chooses stations and places again.
+         *
+         *     Requires `locations:manage`.
+         */
+        put: operations["update-location"];
+        post?: never;
+        /**
+         * Remove a location
+         * @description Stops collecting and hides the location; its history is kept. With purge, a removed location's history is deleted for good.
+         *
+         *     Requires `locations:manage`.
+         */
+        delete: operations["remove-location"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}/accuracy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Forecast accuracy by provider and lead time
+         * @description Requires `weather:read`.
+         */
+        get: operations["get-accuracy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}/air": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Air quality and pollen
+         * @description Requires `weather:read`.
+         */
+        get: operations["get-air-quality"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}/bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose a provider's station, place or warning area
+         * @description An empty code returns to the automatic (nearest) choice.
+         *
+         *     Requires `locations:manage`.
+         */
+        post: operations["bind-location"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Forecasts of every provider side by side
+         * @description Requires `weather:read`.
+         */
+        get: operations["compare-forecasts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current conditions
+         * @description Requires `weather:read`.
+         */
+        get: operations["get-current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Forecast of one provider
+         * @description Requires `weather:read`.
+         */
+        get: operations["get-forecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}/forecast-at": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The forecast as it was at a past time
+         * @description Requires `weather:read`.
+         */
+        get: operations["get-forecast-at"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Past weather: hourly observations or daily summaries
+         * @description Requires `weather:read`.
+         */
+        get: operations["get-history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stored forecasts of a provider
+         * @description Requires `weather:read`.
+         */
+        get: operations["list-snapshots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Statistics of a period
+         * @description Requires `weather:read`.
+         */
+        get: operations["get-statistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}/sun": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sunrise and sunset
+         * @description Requires `weather:read`.
+         */
+        get: operations["get-sun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mcp-clients": {
         parameters: {
             query?: never;
@@ -340,32 +484,10 @@ export interface paths {
         get: operations["list-mcp-clients"];
         put?: never;
         /**
-         * Add an MCP client
-         * @description Returns its first token once. A new client sees no calendar until it is granted some.
-         *
-         *     Requires `clients:manage`.
+         * Add an MCP client and issue its first token
+         * @description Requires `clients:manage`.
          */
         post: operations["create-mcp-client"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/mcp-clients/tools": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Tools a client can be limited to
-         * @description Requires `clients:read`.
-         */
-        get: operations["list-mcp-tools"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -391,34 +513,10 @@ export interface paths {
         put: operations["update-mcp-client"];
         post?: never;
         /**
-         * Remove an MCP client
-         * @description Revokes its tokens and withdraws its pending proposals.
-         *
-         *     Requires `clients:manage`.
+         * Remove an MCP client and revoke its tokens
+         * @description Requires `clients:manage`.
          */
         delete: operations["delete-mcp-client"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/mcp-clients/{id}/grants": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Set the calendars a client may use
-         * @description Replaces every calendar grant, and the account grants when given. A calendar's own grant wins over its account's; none keeps one calendar of a granted account from the client. What the client can do is the lower of the grant and the calendar's policy.
-         *
-         *     Requires `clients:manage`.
-         */
-        put: operations["set-mcp-client-grants"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -434,10 +532,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Issue a token for a client
+         * Issue another token
          * @description Requires `clients:manage`.
          */
-        post: operations["issue-mcp-client-token"];
+        post: operations["issue-mcp-token"];
         delete?: never;
         options?: never;
         head?: never;
@@ -455,19 +553,17 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Revoke a client token
+         * Revoke a token
          * @description Requires `clients:manage`.
          */
-        delete: operations["revoke-mcp-client-token"];
+        delete: operations["revoke-mcp-token"];
         options?: never;
         head?: never;
         /**
-         * Rename a client token or change its expiry
-         * @description The token keeps working unchanged; a new expiry counts from now and can revive an expired token.
-         *
-         *     Requires `clients:manage`.
+         * Rename a token or change its expiry
+         * @description Requires `clients:manage`.
          */
-        patch: operations["update-mcp-client-token"];
+        patch: operations["update-mcp-token"];
         trace?: never;
     };
     "/mcp-requests": {
@@ -478,10 +574,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Latest tool calls of MCP clients
-         * @description Which tool, when and with what outcome; never arguments or results.
-         *
-         *     Requires `clients:read`.
+         * List recent tool calls (without arguments)
+         * @description Requires `clients:read`.
          */
         get: operations["list-mcp-requests"];
         put?: never;
@@ -492,7 +586,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/occurrences": {
+    "/mcp-tools": {
         parameters: {
             query?: never;
             header?: never;
@@ -500,12 +594,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List event occurrences in a range
-         * @description Occurrences of the synchronized calendars overlapping [from, to), by start. Private events show as busy without `events:private`.
-         *
-         *     Requires `calendars:read`.
+         * List the MCP tools clients may be limited to
+         * @description Requires `clients:read`.
          */
-        get: operations["list-occurrences"];
+        get: operations["list-mcp-tools"];
         put?: never;
         post?: never;
         delete?: never;
@@ -514,7 +606,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/occurrences/{ref}": {
+    "/metrics": {
         parameters: {
             query?: never;
             header?: never;
@@ -522,12 +614,30 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get an occurrence
-         * @description ref is an event ID, or an event ID, a colon and a recurrence ID.
-         *
-         *     Requires `calendars:read`.
+         * The metrics Cirrus knows
+         * @description Requires `weather:read`.
          */
-        get: operations["get-occurrence"];
+        get: operations["list-metrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find places by name, to add as locations
+         * @description Requires `locations:manage`.
+         */
+        get: operations["search-places"];
         put?: never;
         post?: never;
         delete?: never;
@@ -545,9 +655,9 @@ export interface paths {
         };
         /**
          * Display preferences
-         * @description The owner's time zone, formats and working hours, for everyone who may see calendars.
+         * @description Service name, time zone, formats and units, for everyone who may see weather.
          *
-         *     Requires `calendars:read`.
+         *     Requires `weather:read`.
          */
         get: operations["get-preferences"];
         put?: never;
@@ -558,7 +668,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/proposals": {
+    "/provider-types": {
         parameters: {
             query?: never;
             header?: never;
@@ -566,21 +676,45 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List proposals
-         * @description Newest first. Every change of an MCP client is a proposal, also the ones a calendar applies without approval.
+         * List the kinds of provider Cirrus supports
+         * @description Requires `weather:read`.
+         */
+        get: operations["list-provider-types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List providers
+         * @description Requires `weather:read`.
+         */
+        get: operations["list-providers"];
+        put?: never;
+        /**
+         * Add a provider
+         * @description API keys are encrypted and never returned. Providers whose terms need acceptance stay unusable until accept_terms is sent by a person.
          *
-         *     Requires `proposals:read`.
+         *     Requires `providers:manage`.
          */
-        get: operations["list-proposals"];
-        put?: never;
-        post?: never;
+        post: operations["create-provider"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/proposals/counts": {
+    "/providers/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -588,41 +722,29 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Count proposals by state
-         * @description Requires `proposals:read`.
+         * Get a provider
+         * @description Requires `weather:read`.
          */
-        get: operations["count-proposals"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/proposals/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
+        get: operations["get-provider"];
         /**
-         * Get a proposal
-         * @description By ID or number.
+         * Change a provider
+         * @description Requires `providers:manage`.
+         */
+        put: operations["update-provider"];
+        post?: never;
+        /**
+         * Remove a provider
+         * @description Collected data stays in the history, labelled with the provider's slug.
          *
-         *     Requires `proposals:read`.
+         *     Requires `providers:manage`.
          */
-        get: operations["get-proposal"];
-        put?: never;
-        post?: never;
-        delete?: never;
+        delete: operations["delete-provider"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/proposals/{id}/approve": {
+    "/providers/{id}/check": {
         parameters: {
             query?: never;
             header?: never;
@@ -632,41 +754,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Approve and apply a proposal
-         * @description Applies the change at the provider unless the event changed since the proposal was made (then it becomes stale). Answers with the proposal in its new state.
-         *
-         *     Requires `proposals:review`.
+         * Make one request to check a provider
+         * @description Requires `providers:manage`.
          */
-        post: operations["approve-proposal"];
+        post: operations["check-provider"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/proposals/{id}/edit-approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Change a proposal, then approve and apply it
-         * @description For creates and updates. The client's version is kept beside yours.
-         *
-         *     Requires `proposals:review`.
-         */
-        post: operations["edit-and-approve-proposal"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/proposals/{id}/history": {
+    "/providers/{id}/sites": {
         parameters: {
             query?: never;
             header?: never;
@@ -674,10 +772,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What happened to a proposal
-         * @description Requires `proposals:read`.
+         * List a provider's stations or places
+         * @description Requires `weather:read`.
          */
-        get: operations["get-proposal-history"];
+        get: operations["list-provider-sites"];
         put?: never;
         post?: never;
         delete?: never;
@@ -686,7 +784,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/proposals/{id}/reject": {
+    "/providers/{id}/sites/refresh": {
         parameters: {
             query?: never;
             header?: never;
@@ -696,30 +794,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reject a proposal
-         * @description Requires `proposals:review`.
+         * Fetch a provider's stations and places again
+         * @description Requires `providers:manage`.
          */
-        post: operations["reject-proposal"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/proposals/{id}/retry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Apply a failed proposal again
-         * @description Requires `proposals:review`.
-         */
-        post: operations["retry-proposal"];
+        post: operations["refresh-provider-sites"];
         delete?: never;
         options?: never;
         head?: never;
@@ -806,7 +884,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings/approvals": {
+    "/rule-history": {
         parameters: {
             query?: never;
             header?: never;
@@ -814,15 +892,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get approval settings
-         * @description Requires `settings:read`.
+         * Rules' state changes, newest first
+         * @description Requires `rules:read`.
          */
-        get: operations["get-settings-approvals"];
-        /**
-         * Change approval settings
-         * @description Requires `settings:manage`.
-         */
-        put: operations["update-settings-approvals"];
+        get: operations["list-rule-history"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -830,7 +904,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings/caldav": {
+    "/rule-states": {
         parameters: {
             query?: never;
             header?: never;
@@ -838,15 +912,131 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get CalDAV network rules
+         * Rules' states per location
+         * @description Requires `rules:read`.
+         */
+        get: operations["list-rule-states"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List rules
+         * @description Requires `rules:read`.
+         */
+        get: operations["list-rules"];
+        put?: never;
+        /**
+         * Add a rule
+         * @description Requires `rules:manage`.
+         */
+        post: operations["create-rule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate every rule now
+         * @description Requires `rules:manage`.
+         */
+        post: operations["evaluate-rules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate a definition now, without effects
+         * @description Nothing is stored or published.
+         *
+         *     Requires `rules:read`.
+         */
+        post: operations["test-rule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a rule
+         * @description Requires `rules:read`.
+         */
+        get: operations["get-rule"];
+        /**
+         * Change a rule
+         * @description Changing the definition starts every location's state afresh.
+         *
+         *     Requires `rules:manage`.
+         */
+        put: operations["update-rule"];
+        post?: never;
+        /**
+         * Remove a rule
+         * @description Requires `rules:manage`.
+         */
+        delete: operations["delete-rule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get collection settings
          * @description Requires `settings:read`.
          */
-        get: operations["get-settings-caldav"];
+        get: operations["get-settings-collection"];
         /**
-         * Change CalDAV network rules
+         * Change collection settings
          * @description Requires `settings:manage`.
          */
-        put: operations["update-settings-caldav"];
+        put: operations["update-settings-collection"];
         post?: never;
         delete?: never;
         options?: never;
@@ -878,7 +1068,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings/google": {
+    "/settings/network": {
         parameters: {
             query?: never;
             header?: never;
@@ -886,15 +1076,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get the Google OAuth client
+         * Get outbound network rules (provider endpoints and webhooks)
          * @description Requires `settings:read`.
          */
-        get: operations["get-settings-google"];
+        get: operations["get-settings-network"];
         /**
-         * Change the Google OAuth client
+         * Change outbound network rules (provider endpoints and webhooks)
          * @description Requires `settings:manage`.
          */
-        put: operations["update-settings-google"];
+        put: operations["update-settings-network"];
         post?: never;
         delete?: never;
         options?: never;
@@ -950,7 +1140,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings/sync": {
+    "/settings/units": {
         parameters: {
             query?: never;
             header?: never;
@@ -958,39 +1148,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get synchronization settings
+         * Get display units
          * @description Requires `settings:read`.
          */
-        get: operations["get-settings-sync"];
+        get: operations["get-settings-units"];
         /**
-         * Change synchronization settings
+         * Change display units
          * @description Requires `settings:manage`.
          */
-        put: operations["update-settings-sync"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/settings/webhooks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get webhook network rules
-         * @description Requires `settings:read`.
-         */
-        get: operations["get-settings-webhooks"];
-        /**
-         * Change webhook network rules
-         * @description Requires `settings:manage`.
-         */
-        put: operations["update-settings-webhooks"];
+        put: operations["update-settings-units"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1124,7 +1290,9 @@ export interface paths {
         put?: never;
         /**
          * Add a webhook
-         * @description Requires `publishing:manage`.
+         * @description Deliveries are signed with HMAC-SHA256 (Cirrus-Signature). Private and loopback addresses are refused unless allowed in Settings → Network.
+         *
+         *     Requires `publishing:manage`.
          */
         post: operations["create-webhook"];
         delete?: never;
@@ -1225,25 +1393,80 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        AgendaOccurrence: {
-            all_day: boolean;
-            busy: boolean;
-            calendar_id: string;
-            end: components["schemas"]["CalendarEventTime"];
+        AlertsAlert: {
+            areas: components["schemas"]["WeatherAlertArea"][] | null;
+            attribution: string;
+            /** @description The issuing service, which must be shown with the warning */
+            authority: string;
+            certainty?: string;
+            country: string;
+            description?: string;
             /** Format: date-time */
-            end_at: string;
-            event: components["schemas"]["CalendarEvent"];
-            event_id: string;
-            /** @description This occurrence differs from its series */
-            modified?: boolean;
-            origin: components["schemas"]["EventstoreOrigin"];
-            recurrence_id?: string;
-            recurring: boolean;
-            ref: string;
-            start: components["schemas"]["CalendarEventTime"];
+            effective?: string;
+            event: string;
             /** Format: date-time */
-            start_at: string;
-            status: string;
+            expires?: string;
+            /** Format: date-time */
+            first_seen_at: string;
+            headline?: string;
+            id: string;
+            /** @description The issuer's identifier (CAP) */
+            identifier: string;
+            /** @description As issued; never generated or changed by Cirrus */
+            instruction?: string;
+            language?: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            level?: string;
+            locations: components["schemas"]["AlertsAlertLocation"][] | null;
+            /**
+             * Format: date-time
+             * @description The feed stopped carrying the warning at this time
+             */
+            missing_since?: string;
+            /** @description Alert, Update, Cancel or AllClear */
+            msg_type: string;
+            /** @description Text the provider's terms require next to the warning */
+            notice?: string;
+            /** Format: date-time */
+            onset?: string;
+            /** @description Provider slug */
+            provider: string;
+            references: string[] | null;
+            sender: string;
+            /**
+             * Format: date-time
+             * @description Time of issue
+             */
+            sent: string;
+            /** @enum {string} */
+            severity: "extreme" | "severe" | "moderate" | "minor" | "unknown";
+            /** @enum {string} */
+            status: "upcoming" | "active" | "expired" | "ended" | "cancelled" | "superseded" | "withdrawn";
+            /** @description Identifier of the first warning of its chain of updates */
+            thread_id: string;
+            translations: components["schemas"]["WeatherAlertText"][] | null;
+            type?: string;
+            /** Format: date-time */
+            updated_at: string;
+            urgency?: string;
+            web?: string;
+        };
+        AlertsAlertLocation: {
+            /** @description Location slug */
+            location: string;
+            /**
+             * @description How the location was matched: its warning area, the warning's polygon, or the whole country
+             * @enum {string}
+             */
+            match: "region" | "polygon" | "country";
+        };
+        AlertsHistoryEntry: {
+            /** Format: date-time */
+            at: string;
+            from?: string;
+            note?: string;
+            to: string;
         };
         ApperrFieldError: {
             field: string;
@@ -1292,249 +1515,188 @@ export interface components {
             platform: string;
             version: string;
         };
-        CalendarAttendee: {
-            email: string;
-            name?: string;
-            optional?: boolean;
-            organizer?: boolean;
-            resource?: boolean;
-            response?: string;
-            self?: boolean;
+        CatalogBindInput: {
+            /** @description Station, place or region code; empty: choose automatically again */
+            code: string;
+            /** @enum {string} */
+            kind: "place" | "station" | "region";
+            /** @description Provider slug */
+            provider: string;
         };
-        CalendarConference: {
-            id?: string;
-            phone?: string;
-            provider?: string;
-            url?: string;
-        };
-        CalendarEvent: {
-            attendees?: components["schemas"]["CalendarAttendee"][] | null;
-            conference?: components["schemas"]["CalendarConference"];
-            /** Format: date-time */
-            created?: string;
-            description?: string;
-            end: components["schemas"]["CalendarEventTime"];
-            location?: string;
-            organizer?: components["schemas"]["CalendarPerson"];
-            provider_id?: string;
-            recurrence?: string[] | null;
-            recurrence_id?: string;
-            reminders?: components["schemas"]["CalendarReminders"];
-            /** Format: int64 */
-            sequence?: number;
-            start: components["schemas"]["CalendarEventTime"];
-            status: string;
-            title: string;
-            transparency?: string;
-            uid: string;
-            /** Format: date-time */
-            updated?: string;
-            url?: string;
-            visibility?: string;
-        };
-        CalendarEventTime: {
-            date?: string;
-            /** Format: date-time */
-            date_time?: string;
-            floating?: boolean;
-            time_zone?: string;
-        };
-        CalendarFieldChange: {
-            added?: string[] | null;
-            after?: unknown;
-            before?: unknown;
-            field: string;
-            removed?: string[] | null;
-            responses?: string[] | null;
-        };
-        CalendarPerson: {
-            email?: string;
-            name?: string;
-            self?: boolean;
-        };
-        CalendarReminder: {
-            method: string;
-            /** Format: int64 */
-            minutes: number;
-        };
-        CalendarReminders: {
-            overrides?: components["schemas"]["CalendarReminder"][] | null;
-            use_default?: boolean;
-        };
-        CatalogAccount: {
-            /** Format: int64 */
-            calendars: number;
-            config: components["schemas"]["CatalogAccountConfig"];
-            /** Format: date-time */
-            created_at: string;
-            /** @description What is stored, never the secret itself */
-            credentials_hint: string;
-            /** @description Calendar address of the account, used to recognize its own attendee entry */
-            email: string;
-            enabled: boolean;
-            /** @description Entity tag of this version: send it as If-Match when updating */
-            etag?: string;
-            id: string;
-            /** @description The provider's name for the account: the Google address or the CalDAV principal */
-            identity: string;
-            last_error: string;
-            /** Format: date-time */
-            last_sync_at: string;
-            name: string;
+        CatalogBinding: {
+            /** @description Chosen by Cirrus (nearest); false: chosen by hand */
+            auto: boolean;
+            code: string;
             /**
-             * @description MCP policy of the account's calendars that do not override it
-             * @enum {string}
+             * Format: double
+             * @description Distance from the location
              */
-            policy: "hidden" | "availability_only" | "read_only" | "approval_required" | "auto_approve";
+            distance_m?: number;
             /** @enum {string} */
-            provider: "google" | "caldav";
-            restrictions: components["schemas"]["PolicyRestrictions"];
-            slug: string;
-            /** @enum {string} */
-            status: "pending" | "ok" | "error" | "needs_reauth";
-            /** Format: date-time */
-            updated_at: string;
-            /** Format: int64 */
-            version: number;
+            kind: "place" | "station" | "region";
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            name: string;
+            /** @description Provider slug */
+            provider: string;
+            provider_id: string;
         };
-        CatalogAccountConfig: {
-            home?: string;
-            scopes?: string[] | null;
-            url?: string;
-            username?: string;
-            write?: boolean;
-        };
-        CatalogAccountPolicy: {
-            /** @enum {string} */
-            policy: "hidden" | "availability_only" | "read_only" | "approval_required" | "auto_approve";
-            restrictions: components["schemas"]["PolicyRestrictions"];
-        };
-        CatalogCalendar: {
-            access_role: string;
-            account_active: boolean;
-            account_id: string;
-            account_name: string;
-            account_slug: string;
-            /** @description Stable short name clients and subjects use */
-            alias: string;
-            capabilities: components["schemas"]["ProviderCapabilities"];
-            /** @description Effective color */
-            color: string;
-            color_override: string;
+        CatalogLocation: {
+            admin: string;
+            aliases: string[] | null;
+            bindings: components["schemas"]["CatalogBinding"][] | null;
+            /** @description Collect weather for this location */
+            collect: boolean;
+            collection: {
+                [key: string]: string[] | null;
+            };
+            /** @description ISO 3166-1 alpha-2 */
+            country: string;
             /** Format: date-time */
             created_at: string;
             description: string;
-            display_name: string;
-            /** @description Entity tag of this version: send it as If-Match when updating */
-            etag?: string;
+            /**
+             * Format: double
+             * @description Metres above sea level
+             */
+            elevation?: number;
+            /** Format: date-time */
+            expires_at?: string;
             id: string;
-            /** @description Display name, or the provider's name when none is set */
-            name: string;
-            /**
-             * @description Effective MCP policy: the calendar's own, or its account's
-             * @enum {string}
-             */
-            policy: "hidden" | "availability_only" | "read_only" | "approval_required" | "auto_approve";
-            /**
-             * @description Whose policy and restrictions apply: the account's, or the calendar's own
-             * @enum {string}
-             */
-            policy_source: "account" | "calendar";
-            primary: boolean;
             /** @enum {string} */
-            provider: "google" | "caldav";
-            provider_color: string;
-            provider_id: string;
-            provider_name: string;
-            provider_timezone: string;
-            publishing: components["schemas"]["CatalogPublishing"];
-            /** @description The provider no longer lists the calendar */
-            removed: boolean;
-            /** @description Effective restrictions: the calendar's own, or its account's */
-            restrictions: components["schemas"]["PolicyRestrictions"];
-            sync: components["schemas"]["CatalogSyncState"];
-            sync_enabled: boolean;
-            /** @description Effective IANA zone: the override, else the provider's; empty: the owner's zone */
+            kind: "saved" | "temporary";
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            name: string;
+            /** Format: int64 */
+            position: number;
+            /**
+             * @description exact: coordinates may be shown to clients; approximate: rounded to about 1 km; private: never shown outside management
+             * @enum {string}
+             */
+            privacy: "exact" | "approximate" | "private";
+            /** Format: date-time */
+            removed_at?: string;
+            slug: string;
+            sources: {
+                [key: string]: string[] | null;
+            };
+            tags: string[] | null;
             timezone: string;
-            timezone_override: string;
             /** Format: date-time */
             updated_at: string;
             /** Format: int64 */
             version: number;
-            /** @description Shown in the calendar views */
-            visible: boolean;
         };
-        CatalogCalendarUpdate: {
-            /** @description Lowercase letters, digits, - and _ */
-            alias: string;
-            /** @description #rrggbb, or empty for the provider's color */
-            color_override: string;
-            display_name: string;
+        CatalogLocationInput: {
+            admin?: string;
+            collect?: boolean;
+            collection?: {
+                [key: string]: string[] | null;
+            };
+            /** @description ISO 3166-1 alpha-2; found from the coordinates in Europe */
+            country?: string;
+            description?: string;
+            /** Format: double */
+            elevation?: number;
             /** @enum {string} */
-            policy?: "hidden" | "availability_only" | "read_only" | "approval_required" | "auto_approve";
-            /**
-             * @description account: follow the account's policy and restrictions (policy and restrictions are then ignored); calendar, the default: use the ones given
-             * @enum {string}
-             */
-            policy_source?: "account" | "calendar";
-            publishing: components["schemas"]["CatalogPublishing"];
-            restrictions: components["schemas"]["PolicyRestrictions"];
-            sync_enabled: boolean;
-            /** @description IANA zone, or empty for the provider's */
-            timezone_override: string;
-            visible: boolean;
+            kind?: "saved" | "temporary";
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            name: string;
+            /** Format: int64 */
+            position?: number;
+            /** @enum {string} */
+            privacy?: "exact" | "approximate" | "private";
+            /** @description Defaults to one made from the name */
+            slug?: string;
+            sources?: {
+                [key: string]: string[] | null;
+            };
+            tags?: string[] | null;
+            /** @description IANA zone; defaults to the general setting */
+            timezone?: string;
         };
-        CatalogNotifications: {
-            at_end: boolean;
-            at_start: boolean;
-            /** @description Minutes before the start at which an upcoming event is published, such as [15, 60] */
-            offsets_minutes: number[] | null;
-        };
-        CatalogPublishing: {
+        CatalogProvider: {
+            /** @description Last characters of the stored key */
+            api_key_hint?: string;
+            config: components["schemas"]["ProviderConfig"];
+            /** Format: int64 */
+            consecutive_failures: number;
+            /** Format: date-time */
+            created_at: string;
             enabled: boolean;
-            /** @description Event actions published: created, updated, deleted, cancelled, rescheduled, upcoming, started, ended. Empty: all */
-            events: string[] | null;
-            notifications: components["schemas"]["CatalogNotifications"];
+            has_api_key: boolean;
             /** @enum {string} */
-            privacy: "busy" | "basic" | "full";
-        };
-        CatalogSyncState: {
+            health: "unknown" | "ok" | "degraded" | "failing";
+            id: string;
+            last_error?: string;
+            /** Format: date-time */
+            last_error_at?: string;
+            /** Format: date-time */
+            last_success_at?: string;
+            name: string;
+            /** @description Why the instance cannot be used */
+            problem?: string;
+            slug: string;
+            /** Format: date-time */
+            terms_accepted_at?: string;
+            terms_accepted_by?: string;
+            type: string;
+            /** Format: date-time */
+            updated_at: string;
+            usable: boolean;
             /** Format: int64 */
-            events: number;
-            /** Format: int64 */
-            failures: number;
-            initial_done: boolean;
-            /** Format: date-time */
-            last_attempt_at: string;
-            /** Format: int64 */
-            last_duration_ms: number;
-            last_error: string;
-            /** Format: date-time */
-            last_full_sync_at: string;
-            /** Format: date-time */
-            last_sync_at: string;
-            /** Format: date-time */
-            next_sync_at: string;
-            /** @description No successful synchronization for longer than the configured limit */
-            stale: boolean;
-            /** @enum {string} */
-            status: "pending" | "syncing" | "ok" | "error" | "disabled";
+            version: number;
         };
-        ClientsAccountGrant: {
-            /** @enum {string} */
-            access: "availability" | "read" | "propose" | "write";
-            /** @description Slug of the account */
-            account: string;
-            account_id: string;
+        CatalogProviderInput: {
+            /** @description I have read and accept the provider's terms of service (recorded with my name) */
+            accept_terms?: boolean;
+            /** @description Leave out to keep the stored key */
+            api_key?: string;
+            clear_api_key?: boolean;
+            config: components["schemas"]["ProviderConfig"];
+            enabled?: boolean;
+            /** @description Defaults to the provider's name */
+            name?: string;
+            /** @description Defaults to the type */
+            slug?: string;
+            /** @description Adapter type, such as open_meteo */
+            type: string;
         };
-        ClientsAccountGrantInput: {
+        CatalogSite: {
+            admin?: string;
+            code: string;
+            country?: string;
+            /** Format: double */
+            distance_m?: number;
+            /** Format: double */
+            elevation?: number;
             /** @enum {string} */
-            access: "availability" | "read" | "propose" | "write";
-            /** @description Account ID or slug */
-            account: string;
+            kind: "place" | "station";
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            name: string;
+            provider_id: string;
         };
         ClientsClient: {
-            account_grants: components["schemas"]["ClientsAccountGrant"][] | null;
+            /** @description Every saved location, including ones added later */
+            all_locations: boolean;
+            /** @description May ask about coordinates and places that are not saved locations */
+            arbitrary_locations: boolean;
+            /**
+             * @description exact; approximate (about 1 km); hidden. A location's own privacy still applies.
+             * @enum {string}
+             */
+            coordinates: "exact" | "approximate" | "hidden";
             /** Format: date-time */
             created_at: string;
             description: string;
@@ -1543,11 +1705,16 @@ export interface components {
             etag?: string;
             /** Format: date-time */
             expires_at?: string;
-            /** @description Grants of single calendars; they override the account grants */
-            grants: components["schemas"]["ClientsGrant"][] | null;
+            /**
+             * Format: int64
+             * @description How many days of history the client may read; 0: none
+             */
+            history_days: number;
             id: string;
             /** Format: date-time */
             last_used_at?: string;
+            /** @description Locations granted one by one */
+            locations: components["schemas"]["ClientsLocationGrant"][] | null;
             name: string;
             /** Format: int64 */
             rate_per_minute: number;
@@ -1567,35 +1734,29 @@ export interface components {
             /** @description Bearer token for the MCP endpoint; shown only now */
             token: string;
         };
-        ClientsGrant: {
-            /**
-             * @description none keeps the calendar from the client although its account is granted
-             * @enum {string}
-             */
-            access: "none" | "availability" | "read" | "propose" | "write";
-            /** @description Alias of the calendar */
-            calendar: string;
-            calendar_id: string;
-            /** @enum {string} */
-            effective: "hidden" | "availability_only" | "read_only" | "approval_required" | "auto_approve";
-        };
-        ClientsGrantInput: {
-            /**
-             * @description none keeps the calendar from the client although its account is granted
-             * @enum {string}
-             */
-            access: "none" | "availability" | "read" | "propose" | "write";
-            /** @description Calendar ID or alias */
-            calendar: string;
-        };
         ClientsInput: {
+            all_locations?: boolean;
+            arbitrary_locations?: boolean;
+            /**
+             * @description Default approximate
+             * @enum {string}
+             */
+            coordinates?: "exact" | "approximate" | "hidden";
             description?: string;
-            enabled: boolean;
+            /** @description Default true */
+            enabled?: boolean;
             /**
              * Format: date-time
              * @description The client stops working then; empty: never
              */
             expires_at?: string;
+            /**
+             * Format: int64
+             * @description Default 30
+             */
+            history_days?: number;
+            /** @description Slugs of granted locations; left out: unchanged (none for a new client) */
+            locations?: string[];
             name: string;
             /**
              * Format: int64
@@ -1606,6 +1767,12 @@ export interface components {
             slug?: string;
             /** @description Tool names; empty: all */
             tools?: string[] | null;
+        };
+        ClientsLocationGrant: {
+            /** @description Slug of the location */
+            location: string;
+            location_id: string;
+            name: string;
         };
         ClientsRequest: {
             /** Format: date-time */
@@ -1638,23 +1805,62 @@ export interface components {
              */
             ttl_days?: number;
         };
-        ConnectorCalDAVInput: {
-            /** @description Your calendar address, to recognize your attendee entry in invitations */
-            email?: string;
-            /** @description Default: the username and host */
-            name: string;
-            password: string;
-            /** @description Server or calendar home URL, such as https://dav.example.com/ */
-            url: string;
-            username: string;
+        CollectorBackfill: {
+            /** @enum {string} */
+            capability: "historical_observations" | "historical_modeled";
+            /** Format: date-time */
+            created_at: string;
+            created_by?: string;
+            /** Format: int64 */
+            days_done: number;
+            /** Format: int64 */
+            days_total: number;
+            error?: string;
+            /** @description First local date */
+            from: string;
+            id: string;
+            location_id: string;
+            next_date: string;
+            provider_id: string;
+            /** Format: int64 */
+            records: number;
+            /** @enum {string} */
+            status: "pending" | "running" | "done" | "failed" | "cancelled";
+            /** @description Last local date */
+            to: string;
+            /** Format: date-time */
+            updated_at: string;
         };
-        EventstoreOrigin: {
-            client_id?: string;
-            proposal_id?: string;
+        CollectorJob: {
+            capability: string;
+            /** Format: int64 */
+            consecutive_failures: number;
+            id: string;
+            /** Format: int64 */
+            interval_seconds: number;
+            /**
+             * Format: date-time
+             * @description Time of the newest data the job stored
+             */
+            last_data_at?: string;
+            last_error?: string;
+            last_outcome?: string;
+            /** Format: date-time */
+            last_run_at?: string;
+            /** Format: date-time */
+            last_success_at?: string;
+            location_id?: string;
+            /** Format: date-time */
+            next_run_at?: string;
+            /** @description Provider slug */
+            provider: string;
+            provider_id: string;
+            /** @description Location ID, country:<code> or provider */
+            scope: string;
         };
-        GoogleStartBody: {
-            /** @description Send the browser here */
-            url: string;
+        "Get-alertResponse": {
+            alert: components["schemas"]["AlertsAlert"];
+            history: components["schemas"]["AlertsHistoryEntry"][] | null;
         };
         HealthCheckResult: {
             code?: string;
@@ -1671,12 +1877,27 @@ export interface components {
             checks: components["schemas"]["HealthCheckResult"][] | null;
             status: string;
         };
-        HttpapiAccountUpdateBody: {
-            email: string;
-            enabled: boolean;
+        HttpapiAdapterInfo: {
+            attribution: string;
+            capabilities: components["schemas"]["ProviderCapabilitySpec"][] | null;
+            /** @description Capabilities Cirrus collects from it, with their freshness */
+            collected: components["schemas"]["ProviderCapabilitySpec"][] | null;
+            coverage: string;
+            /** @enum {string} */
+            credentials: "none" | "optional" | "required";
+            default_endpoint: string;
+            description: string;
+            docs_url: string;
+            license: string;
+            license_url?: string;
+            models?: string[] | null;
             name: string;
-            /** @description CalDAV only: a new password, checked before it is stored */
-            password?: string;
+            notice?: string;
+            terms_acceptance: boolean;
+            terms_url: string;
+            type: string;
+            usage: string;
+            website: string;
         };
         HttpapiAuditEvent: {
             action: string;
@@ -1694,65 +1915,50 @@ export interface components {
             /** Format: date-time */
             time?: string;
         };
-        HttpapiDecisionBody: {
-            /** @description Shown in the history and sent with the event */
-            note?: string;
-        };
-        HttpapiEditApproveBody: {
-            note?: string;
-            patch: components["schemas"]["ProposalsPatch"];
-        };
-        HttpapiGrantsBody: {
-            /** @description Grants of whole accounts, for their calendars without a grant of their own; left out: kept as they are */
-            account_grants?: components["schemas"]["ClientsAccountGrantInput"][];
-            grants: components["schemas"]["ClientsGrantInput"][] | null;
+        HttpapiPlaceResult: {
+            /** @description Administrative region */
+            admin?: string;
+            code?: string;
+            /** @description ISO 3166-1 alpha-2 */
+            country?: string;
+            /** Format: double */
+            elevation?: number;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            name: string;
+            provider: string;
+            timezone?: string;
         };
         HttpapiPreferences: {
             /** @enum {string} */
             date_format: "iso" | "eu" | "us";
-            /** @enum {string} */
-            default_view: "week" | "agenda";
+            default_location: string;
             service_name: string;
             /** @enum {string} */
             time_format: "24h" | "12h";
             timezone: string;
+            unit_preset: string;
+            units: components["schemas"]["WeatherUnitPrefs"];
             /** @enum {string} */
             week_start: "monday" | "sunday" | "saturday";
-            workday_end: string;
-            workday_start: string;
-            working_days: string[] | null;
         };
-        HttpapiPublishedEvent: {
-            calendar_id: string;
-            /** Format: date-time */
-            created_at: string;
-            event_id: string;
-            id: string;
-            /** @enum {string} */
-            pulse: "queued" | "skipped";
-            subject: string;
-            summary: string;
-            type: string;
-            /** Format: int64 */
-            webhooks: number;
+        HttpapiProviderCheck: {
+            message?: string;
+            ok: boolean;
         };
-        HttpapiRejectBody: {
-            reason?: string;
-        };
-        HttpapiTokenBody: {
-            name: string;
-            /**
-             * Format: int64
-             * @description 0: never expires
-             */
-            ttl_days?: number;
+        HttpapiTokenCreated: {
+            record: components["schemas"]["ClientsToken"];
+            /** @description Bearer token; shown only now */
+            token: string;
         };
         HttpapiUserBody: {
             disabled?: boolean;
             display_name?: string;
             /** @description Sets a new password. Leave out to keep it, or for an account that signs in with SSO only. */
             password?: string;
-            /** @description viewer, operator, editor or admin */
+            /** @description viewer, operator, manager or admin */
             roles: string[] | null;
             username: string;
         };
@@ -1769,11 +1975,22 @@ export interface components {
             updated_at: string;
             username: string;
         };
-        ListAccountBody: {
-            items: components["schemas"]["CatalogAccount"][] | null;
+        "Issue-mcp-tokenRequest": {
+            name?: string;
+            /**
+             * Format: int64
+             * @description 0: never expires
+             */
+            ttl_days?: number;
         };
-        ListCalendarBody: {
-            items: components["schemas"]["CatalogCalendar"][] | null;
+        ListAdapterInfoBody: {
+            items: components["schemas"]["HttpapiAdapterInfo"][] | null;
+        };
+        ListAlertBody: {
+            items: components["schemas"]["AlertsAlert"][] | null;
+        };
+        ListBackfillBody: {
+            items: components["schemas"]["CollectorBackfill"][] | null;
         };
         ListClientBody: {
             items: components["schemas"]["ClientsClient"][] | null;
@@ -1782,22 +1999,49 @@ export interface components {
             items: components["schemas"]["PublishDelivery"][] | null;
         };
         ListHistoryEntryBody: {
-            items: components["schemas"]["ProposalsHistoryEntry"][] | null;
+            items: components["schemas"]["RulesHistoryEntry"][] | null;
         };
-        ListOccurrenceBody: {
-            items: components["schemas"]["AgendaOccurrence"][] | null;
+        ListJobBody: {
+            items: components["schemas"]["CollectorJob"][] | null;
         };
-        ListProposalBody: {
-            items: components["schemas"]["ProposalsProposal"][] | null;
+        ListLocationBody: {
+            items: components["schemas"]["CatalogLocation"][] | null;
         };
-        ListPublishedEventBody: {
-            items: components["schemas"]["HttpapiPublishedEvent"][] | null;
+        ListMetricInfoBody: {
+            items: components["schemas"]["WeatherMetricInfo"][] | null;
+        };
+        ListPlaceResultBody: {
+            items: components["schemas"]["HttpapiPlaceResult"][] | null;
+        };
+        ListProviderBody: {
+            items: components["schemas"]["CatalogProvider"][] | null;
+        };
+        ListPublishedBody: {
+            items: components["schemas"]["Published"][] | null;
         };
         ListRequestBody: {
             items: components["schemas"]["ClientsRequest"][] | null;
         };
+        ListRuleBody: {
+            items: components["schemas"]["RulesRule"][] | null;
+        };
+        ListSiteBody: {
+            items: components["schemas"]["CatalogSite"][] | null;
+        };
+        ListSnapshotBody: {
+            items: components["schemas"]["WxstoreSnapshot"][] | null;
+        };
+        ListStateBody: {
+            items: components["schemas"]["RulesState"][] | null;
+        };
         ListStringBody: {
             items: string[] | null;
+        };
+        ListSunTimesBody: {
+            items: components["schemas"]["WeatherSunTimes"][] | null;
+        };
+        ListTestResultBody: {
+            items: components["schemas"]["RulesTestResult"][] | null;
         };
         ListTypeInfoBody: {
             items: components["schemas"]["PublishTypeInfo"][] | null;
@@ -1813,24 +2057,6 @@ export interface components {
             /** @description Cursor of the next page; absent on the last page */
             next_cursor?: string;
         };
-        PolicyRestrictions: {
-            allow_attendee_changes: boolean;
-            allow_create: boolean;
-            allow_delete: boolean;
-            /** @description Lets changes e-mail attendees (Google sendUpdates) */
-            allow_invitations: boolean;
-            /** @description Lets events move to another calendar */
-            allow_move_out: boolean;
-            /** @description Lets clients answer invitations */
-            allow_responses: boolean;
-            allow_series_changes: boolean;
-            allow_update: boolean;
-            approve_destructive: boolean;
-            /** @enum {string} */
-            conflicts: "warn" | "require_approval" | "reject";
-            hidden_fields: string[] | null;
-            own_events_only: boolean;
-        };
         ProblemError: {
             /** @description Stable machine-readable error code */
             code: string;
@@ -1843,118 +2069,34 @@ export interface components {
             /** @description URI identifying the problem type */
             type: string;
         };
-        ProposalsActor: {
-            id?: string;
+        ProviderCapabilitySpec: {
+            capability: string;
+            classification?: string;
             /** @enum {string} */
-            kind: "client" | "user" | "system" | "policy";
-            name: string;
+            mode: "native" | "derived" | "separate";
+            notes?: string;
+            regional?: string;
         };
-        ProposalsConflict: {
-            calendar_id: string;
-            /** Format: date-time */
-            end_at: string;
-            private?: boolean;
-            ref: string;
-            /** Format: date-time */
-            start_at: string;
-            title: string;
-        };
-        ProposalsHistoryEntry: {
-            action: string;
-            actor: components["schemas"]["ProposalsActor"];
-            /** Format: date-time */
-            at: string;
-            details?: {
-                [key: string]: unknown;
+        ProviderConfig: {
+            air_quality_endpoint?: string;
+            /** @description Capabilities to use; empty: all the provider supports */
+            capabilities?: string[] | null;
+            /** @description Warning feeds to read (ISO 3166-1 alpha-2); empty: those of configured locations */
+            countries?: string[] | null;
+            /** @description API base URL; empty: the provider's public endpoint */
+            endpoint?: string;
+            /** @description Collection interval in minutes by capability */
+            intervals?: {
+                [key: string]: number;
             };
-        };
-        ProposalsPatch: {
-            attendees?: components["schemas"]["CalendarAttendee"][];
-            description?: string;
-            end?: components["schemas"]["CalendarEventTime"];
-            location?: string;
-            recurrence?: string[];
-            reminders?: components["schemas"]["CalendarReminders"];
-            start?: components["schemas"]["CalendarEventTime"];
-            title?: string;
-            transparency?: string;
-            visibility?: string;
-        };
-        ProposalsProposal: {
-            all_day: boolean;
-            /** @description Alias of the calendar */
-            calendar: string;
-            calendar_id: string;
-            changes: components["schemas"]["CalendarFieldChange"][] | null;
-            client_id?: string;
-            client_proposed?: components["schemas"]["CalendarEvent"];
-            conflicts: components["schemas"]["ProposalsConflict"][] | null;
-            correlation_id?: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            decided_at?: string;
-            decided_by?: string;
-            decision_reason?: string;
-            edited: boolean;
-            effective_access: string;
-            /** Format: date-time */
-            end_at?: string;
-            /** @description Entity tag of this version: send it as If-Match when updating */
-            etag?: string;
-            /** @description Stored event changed; for create, the event made once applied */
-            event_id?: string;
-            /** Format: date-time */
-            expires_at?: string;
-            id: string;
-            justification: string;
-            last_error?: string;
+            /** @description Preferred language of warning texts, such as en or lt */
+            language?: string;
+            /** @description Weather model, for providers that offer several */
+            model?: string;
+            /** Format: double */
+            rate_per_minute?: number;
             /** Format: int64 */
-            number: number;
-            /** @enum {string} */
-            operation: "create" | "update" | "delete" | "move" | "respond";
-            original?: components["schemas"]["CalendarEvent"];
-            proposed?: components["schemas"]["CalendarEvent"];
-            /** @description Occurrence reference of the changed event */
-            ref?: string;
-            request: components["schemas"]["ProposalsRequest"];
-            requester: components["schemas"]["ProposalsActor"];
-            result_event_id?: string;
-            /** @enum {string} */
-            scope?: "" | "this_occurrence" | "this_and_future" | "entire_series";
-            /** @enum {string} */
-            send_updates: "none" | "all" | "external";
-            /** Format: date-time */
-            start_at?: string;
-            /** @enum {string} */
-            status: "pending" | "approved" | "applying" | "applied" | "rejected" | "withdrawn" | "expired" | "stale" | "failed";
-            target_calendar?: string;
-            target_calendar_id?: string;
-            title: string;
-            /** Format: date-time */
-            updated_at: string;
-            /** Format: int64 */
-            version: number;
-        };
-        ProposalsRequest: {
-            calendar: string;
-            event?: components["schemas"]["CalendarEvent"];
-            operation: string;
-            patch?: components["schemas"]["ProposalsPatch"];
-            ref?: string;
-            response?: string;
-            scope?: string;
-            send_updates?: string;
-            target?: string;
-        };
-        ProviderCapabilities: {
-            attendees: boolean;
-            free_busy_only?: boolean;
-            incremental_sync: boolean;
-            move: boolean;
-            read: boolean;
-            this_and_future: boolean;
-            write: boolean;
+            timeout_seconds?: number;
         };
         PublishDelivery: {
             /** Format: int64 */
@@ -2003,35 +2145,30 @@ export interface components {
         };
         PublishTypeInfo: {
             description: string;
-            /** @description Short name used in webhook filters, such as event.created */
+            /** @description Short name used in webhook filters, such as rule.triggered */
             name: string;
-            /** @description Subject pattern; <prefix> is the configured prefix, <calendar> the calendar alias */
+            /** @description Subject pattern; <prefix> is the configured prefix */
             subject: string;
-            /** @description CloudEvents type, such as cirrus.event.created.v1 */
+            /** @description CloudEvents type, such as cirrus.rule.triggered.v1 */
             type: string;
         };
         PublishWebhook: {
-            /** @description Calendar IDs; empty: every calendar that publishes */
-            calendars: string[] | null;
             /** Format: date-time */
             created_at: string;
             enabled: boolean;
             /** @description Entity tag of this version: send it as If-Match when updating */
             etag?: string;
-            /** @description Event names or patterns such as event.* or proposal.applied; empty: all */
+            /** @description Event names or patterns such as alert.* or rule.triggered; empty: all */
             event_types: string[] | null;
             id: string;
             /** Format: date-time */
             last_delivery_at: string;
             last_status: string;
+            /** @description Location slugs; empty: every location */
+            locations: string[] | null;
             /** Format: int64 */
             max_attempts: number;
             name: string;
-            /**
-             * @description Most a delivery reveals; the calendar's own level still applies
-             * @enum {string}
-             */
-            privacy: "busy" | "basic" | "full";
             secret_hint: string;
             slug: string;
             /** Format: int64 */
@@ -2043,17 +2180,17 @@ export interface components {
             version: number;
         };
         PublishWebhookInput: {
-            calendars: string[] | null;
             enabled: boolean;
-            event_types: string[] | null;
+            /** @description Event names or patterns such as alert.*; empty: all */
+            event_types?: string[] | null;
+            /** @description Location slugs; empty: every location */
+            locations?: string[] | null;
             /**
              * Format: int64
              * @description Default 8
              */
             max_attempts?: number;
             name: string;
-            /** @enum {string} */
-            privacy: "busy" | "basic" | "full";
             /** @description Default: from the name */
             slug?: string;
             /**
@@ -2063,73 +2200,256 @@ export interface components {
             timeout_s?: number;
             url: string;
         };
+        Published: {
+            /** Format: date-time */
+            created_at: string;
+            id: string;
+            /** @description Location slug */
+            location?: string;
+            /** @enum {string} */
+            pulse: "queued" | "skipped";
+            ref_id?: string;
+            subject: string;
+            summary: string;
+            type: string;
+            /**
+             * Format: int64
+             * @description Deliveries queued
+             */
+            webhooks: number;
+        };
+        "Refresh-provider-sitesResponse": {
+            /** Format: int64 */
+            sites: number;
+        };
         "Rotate-webhook-secretResponse": {
             secret: string;
         };
-        SettingsApprovals: {
-            /** @description Restrictions of newly connected accounts, which their calendars follow */
-            default_restrictions: components["schemas"]["PolicyRestrictions"];
+        RulesCondition: {
+            /** @enum {string} */
+            aggregation?: "max" | "min" | "sum" | "mean" | "any";
+            /** @description Warning types, such as wind or snow-ice; empty: any */
+            alert_types?: string[] | null;
+            /** @description Holds when the weather condition is one of these (instead of a metric) */
+            conditions?: string[] | null;
+            /** Format: int64 */
+            day_offset?: number;
+            /**
+             * Format: double
+             * @description Margin the value must cross back before the rule resolves
+             */
+            hysteresis?: number;
+            /** @description Metric tested (current, forecast, daily) */
+            metric?: string;
+            /** @enum {string} */
+            min_severity?: "minor" | "moderate" | "severe" | "extreme";
+            /** @enum {string} */
+            operator?: "gt" | "gte" | "lt" | "lte" | "eq" | "neq" | "between" | "outside";
+            /** @enum {string} */
+            source: "current" | "forecast" | "daily" | "alerts";
+            /** @description Unit of the values, such as fahrenheit or kmh; empty: canonical (°C, m/s, mm, cm, hPa) */
+            unit?: string;
+            /** Format: double */
+            value?: number;
+            /** Format: double */
+            value2?: number;
             /**
              * Format: int64
-             * @description Pending proposals expire after this many hours; 0: never
+             * @description Forecast: the next N hours
              */
-            expire_hours: number;
-            /** @description Expire proposals whose event would already have started */
-            expire_past: boolean;
-            include_pending_in_availability: boolean;
+            window_hours?: number;
         };
-        SettingsCalDAV: {
-            /** @description Allow plain http:// CalDAV URLs (passwords travel unencrypted; only on a trusted network) */
-            allow_http: boolean;
-            /** @description Private address ranges CalDAV servers may use, such as 127.0.0.1/32 or 10.0.0.0/8 */
-            allowed_networks: string[] | null;
+        RulesConditionResult: {
+            /** @description The condition, in words */
+            condition: string;
+            /** @description null: unknown (data missing) */
+            met: boolean | null;
+            reason?: string;
+            /** @description Provider the value came from */
+            source?: string;
+            /**
+             * Format: double
+             * @description Value tested, canonical unit
+             */
+            value?: number;
+        };
+        RulesDefinition: {
+            conditions: components["schemas"]["RulesCondition"][] | null;
+            /**
+             * Format: int64
+             * @description Least time between two triggers of one location
+             */
+            cooldown_minutes?: number;
+            /**
+             * Format: int64
+             * @description Conditions must hold this long before the rule triggers
+             */
+            for_minutes?: number;
+            /** @enum {string} */
+            match: "all" | "any";
+            /**
+             * Format: int64
+             * @description Current data older than this makes the result unknown; 0: data must not be expired
+             */
+            max_age_minutes?: number;
+        };
+        RulesEvaluation: {
+            /** Format: date-time */
+            at: string;
+            conditions: components["schemas"]["RulesConditionResult"][] | null;
+            /** @description null: unknown */
+            met: boolean | null;
+        };
+        RulesHistoryEntry: {
+            /** Format: date-time */
+            at: string;
+            from: string;
+            location: string;
+            rule: string;
+            to: string;
+            /** Format: double */
+            value?: number;
+        };
+        RulesInput: {
+            definition: components["schemas"]["RulesDefinition"];
+            description?: string;
+            enabled?: boolean;
+            /** @description Location slugs; empty: every saved location */
+            locations?: string[] | null;
+            name: string;
+            publish?: boolean;
+            /** @enum {string} */
+            severity?: "info" | "minor" | "moderate" | "severe" | "extreme";
+            slug?: string;
+        };
+        RulesRule: {
+            /** Format: date-time */
+            created_at: string;
+            definition: components["schemas"]["RulesDefinition"];
+            description: string;
+            enabled: boolean;
+            id: string;
+            /** @description Location slugs; empty: every saved location */
+            locations: string[] | null;
+            name: string;
+            /** @description Publish triggered and resolved events */
+            publish: boolean;
+            /**
+             * @description How serious a trigger is, for consumers of events
+             * @enum {string}
+             */
+            severity: "info" | "minor" | "moderate" | "severe" | "extreme";
+            slug: string;
+            /** @description The conditions, in words */
+            summary: string[] | null;
+            /** Format: date-time */
+            updated_at: string;
             /** Format: int64 */
-            timeout_seconds: number;
+            version: number;
+        };
+        RulesState: {
+            details: components["schemas"]["RulesEvaluation"];
+            /** Format: date-time */
+            last_evaluated_at?: string;
+            /** Format: date-time */
+            last_resolved_at?: string;
+            /** Format: date-time */
+            last_triggered_at?: string;
+            /**
+             * Format: double
+             * @description Value of the first metric condition, canonical unit
+             */
+            last_value?: number;
+            /** @description Location slug */
+            location: string;
+            /** Format: date-time */
+            pending_since?: string;
+            /** @description Rule slug */
+            rule: string;
+            /** Format: date-time */
+            since: string;
+            /** @enum {string} */
+            state: "unknown" | "inactive" | "pending" | "active";
+            /** Format: int64 */
+            trigger_count: number;
+        };
+        RulesTestResult: {
+            evaluation: components["schemas"]["RulesEvaluation"];
+            location: string;
+            /** @enum {string} */
+            would_be: "unknown" | "inactive" | "pending" | "active";
+        };
+        "Run-jobsRequest": {
+            /** @description Only this location */
+            location?: string;
+            /** @description Only this provider */
+            provider?: string;
+        };
+        "Run-jobsResponse": {
+            /** Format: int64 */
+            jobs: number;
+        };
+        SettingsCollection: {
+            /**
+             * Format: int64
+             * @description How long a warning may be absent from its feed before it is treated as withdrawn
+             */
+            alert_missing_minutes: number;
+            /** @description Choose the nearest station and forecast place for new locations */
+            auto_bind_stations: boolean;
+            /**
+             * Format: int64
+             * @description Requests to providers run at once
+             */
+            concurrency: number;
+            /**
+             * Format: int64
+             * @description Days of past observations fetched when a location is added
+             */
+            initial_backfill_days: number;
+            /**
+             * Format: int64
+             * @description Farthest station chosen automatically
+             */
+            max_station_km: number;
+            /**
+             * Format: int64
+             * @description Least time between kept forecast snapshots; a newer fetch within it replaces the latest
+             */
+            snapshot_spacing_minutes: number;
+            /**
+             * Format: int64
+             * @description How long a temporary location (made by an MCP client) is kept
+             */
+            temporary_hours: number;
         };
         SettingsGeneral: {
-            /**
-             * Format: int64
-             * @description Default free time kept before and after meetings
-             */
-            buffer_minutes: number;
+            /** @description Email or URL sent in the User-Agent so providers can reach the operator (MET Norway requires one) */
+            contact: string;
             /**
              * @description iso: 2026-03-12; eu: 12/03/2026; us: 03/12/2026
              * @enum {string}
              */
             date_format: "iso" | "eu" | "us";
-            /** @enum {string} */
-            default_view: "week" | "agenda";
-            /**
-             * Format: int64
-             * @description Default meeting length
-             */
-            meeting_minutes: number;
+            /** @description Slug of the location shown first and used when none is named */
+            default_location: string;
             service_name: string;
             /** @enum {string} */
             time_format: "24h" | "12h";
-            /** @description IANA zone of the owner, the default for display, availability and agendas */
+            /** @description IANA zone used where a location has none, such as for the audit log */
             timezone: string;
             /** @enum {string} */
             week_start: "monday" | "sunday" | "saturday";
-            /** @description HH:MM */
-            workday_end: string;
-            /** @description HH:MM */
-            workday_start: string;
-            /** @description Days of the working week, such as monday */
-            working_days: string[] | null;
         };
-        SettingsGoogle: {
-            clear_client_secret?: boolean;
-            client_id: string;
-            /** @description Leave out to keep the stored one */
-            client_secret?: string;
-            readonly has_client_secret: boolean;
-            /** @description Ask Google to notify Cirrus of changes (needs an https public URL); polling continues as a safety net */
-            push: boolean;
-            /** @description Ask Google for permission to change events (calendar.events); off: read-only access */
-            write: boolean;
+        SettingsNetwork: {
+            /** @description Allow plain http:// URLs (only on a trusted network) */
+            allow_http: boolean;
+            /** @description Private address ranges providers and webhooks may use, such as 10.0.0.0/8 */
+            allowed_networks: string[] | null;
         };
         SettingsPulse: {
+            /** @description Publish official warnings issued, updated and ended */
+            alert_events: boolean;
             /** @description PEM certificate of Pulse's CA, when it is not publicly trusted */
             ca?: string;
             /** @description Remove the stored credentials */
@@ -2141,94 +2461,473 @@ export interface components {
             readonly has_credentials: boolean;
             /** @description Subject prefix of published events */
             prefix: string;
-            /** @description Publish proposal created, decided and applied events */
-            proposal_events: boolean;
-            /** @description Publish calendar and account health and policy changes */
+            /** @description Publish rules triggered and resolved */
+            rule_events: boolean;
+            /** @description Publish provider failures and recoveries */
             system_events: boolean;
             /** @description NATS URL of Pulse, such as tls://pulse.example.com:4222 */
             url: string;
+            /** @description Publish significant weather changes (condition, precipitation start and stop, new forecasts) */
+            weather_events: boolean;
         };
         SettingsRetention: {
             /**
              * Format: int64
-             * @description Audit events are deleted after this many days; 0: never
+             * @description Air quality and pollen; 0: forever
+             */
+            air_quality_days: number;
+            /**
+             * Format: int64
+             * @description Ended warnings; 0: forever
+             */
+            alerts_days: number;
+            /**
+             * Format: int64
+             * @description Collection attempts
+             */
+            attempts_days: number;
+            /**
+             * Format: int64
+             * @description Audit events; 0: forever
              */
             audit_days: number;
             /**
              * Format: int64
-             * @description Events of calendars no longer synchronized (turned off, or gone at the provider) are kept this many days after the last synchronization; 0: always
-             */
-            deleted_events_days: number;
-            /**
-             * Format: int64
-             * @description Webhook deliveries and published events are deleted after this many days; 0: never
+             * @description Webhook deliveries and published events; 0: forever
              */
             deliveries_days: number;
             /**
              * Format: int64
-             * @description Decided proposals are deleted after this many days; 0: never
+             * @description Observations and daily summaries; 0: forever
              */
-            proposals_days: number;
+            observations_days: number;
             /**
              * Format: int64
-             * @description The MCP request log is kept this many days; 0: never deleted
+             * @description Removed locations and their history are deleted after this many days; 0: kept
+             */
+            removed_locations_days: number;
+            /**
+             * Format: int64
+             * @description The MCP request log; 0: forever
              */
             requests_days: number;
+            /**
+             * Format: int64
+             * @description Rule state changes; 0: forever
+             */
+            rule_history_days: number;
+            /**
+             * Format: int64
+             * @description Forecast snapshots (forecast accuracy needs them); 0: forever
+             */
+            snapshots_days: number;
         };
-        SettingsSync: {
+        SettingsUnits: {
+            /** @enum {string} */
+            distance: "m" | "km" | "mi";
+            /** @enum {string} */
+            precipitation: "mm" | "in";
             /**
-             * Format: int64
-             * @description Calendars synchronized at once
+             * @description metric: °C, m/s, mm, hPa, km; imperial: °F, mph, in; canonical: °C, m/s, mm; custom: the fields below
+             * @enum {string}
              */
-            concurrency: number;
-            /**
-             * Format: int64
-             * @description How far ahead recurring events are expanded
-             */
-            future_days: number;
-            /**
-             * Format: int64
-             * @description How far back events are kept
-             */
-            history_days: number;
-            /**
-             * Format: int64
-             * @description How often each calendar is synchronized
-             */
-            interval_minutes: number;
-            /**
-             * Format: int64
-             * @description Longest wait between retries of a failing calendar
-             */
-            max_backoff_minutes: number;
-            /** @description Publish created events for everything found by a calendar's first synchronization (normally only a baseline is taken) */
-            publish_initial_history: boolean;
-            /**
-             * Format: int64
-             * @description How often a full resynchronization checks for missed changes
-             */
-            reconcile_hours: number;
-            /**
-             * Format: int64
-             * @description After how long without a successful sync data is reported stale
-             */
-            stale_minutes: number;
+            preset: "metric" | "imperial" | "canonical" | "custom";
+            /** @enum {string} */
+            pressure: "hpa" | "inhg" | "mmhg";
+            /** @enum {string} */
+            snow: "cm" | "in";
+            /** @enum {string} */
+            temperature: "celsius" | "fahrenheit";
+            /** @enum {string} */
+            wind_speed: "ms" | "kmh" | "mph" | "kn";
         };
-        SettingsWebhooks: {
-            /** @description Allow plain http:// webhook URLs */
-            allow_http: boolean;
-            /** @description Private address ranges webhook destinations may use */
-            allowed_networks: string[] | null;
+        "Start-backfillRequest": {
+            /** @enum {string} */
+            capability: "historical_observations" | "historical_modeled";
+            /** @description First local date */
+            from: string;
+            location: string;
+            provider: string;
+            /** @description Last local date */
+            to: string;
         };
-        TokenIssuedBody: {
-            info: components["schemas"]["ClientsToken"];
-            /** @description Shown only now */
-            token: string;
+        "Test-ruleRequest": {
+            definition: components["schemas"]["RulesDefinition"];
+            /** @description Default: every saved location */
+            locations?: string[] | null;
+        };
+        WeatherAlertArea: {
+            description: string;
+            /** @description Such as EMMA_ID or NUTS3 */
+            geocodes?: {
+                [key: string]: string;
+            };
+            polygons?: ((number[] | null)[] | null)[] | null;
+        };
+        WeatherAlertText: {
+            description?: string;
+            event?: string;
+            headline?: string;
+            instruction?: string;
+            language: string;
+        };
+        WeatherMetricInfo: {
+            key: string;
+            kind: string;
+            name: string;
+            quantity: string;
+            scope: string;
+        };
+        WeatherSunTimes: {
+            date: string;
+            /** Format: double */
+            daylight_seconds: number;
+            /** @enum {string} */
+            polar?: "day" | "night";
+            /** Format: date-time */
+            solar_noon: string;
+            /** Format: date-time */
+            sunrise?: string;
+            /** Format: date-time */
+            sunset?: string;
+        };
+        WeatherUnitPrefs: {
+            /** @enum {string} */
+            distance: "m" | "km" | "mi";
+            /** @enum {string} */
+            precipitation: "mm" | "in";
+            /** @enum {string} */
+            pressure: "hpa" | "inhg" | "mmhg";
+            /** @enum {string} */
+            snow: "cm" | "in";
+            /** @enum {string} */
+            temperature: "celsius" | "fahrenheit";
+            /** @enum {string} */
+            wind_speed: "ms" | "kmh" | "mph" | "kn";
         };
         WebhookCreatedBody: {
             /** @description Signing secret; shown only now */
             secret: string;
             webhook: components["schemas"]["PublishWebhook"];
+        };
+        WxstoreSnapshot: {
+            /** Format: int64 */
+            daily_count: number;
+            /** Format: date-time */
+            first_valid: string;
+            /** Format: int64 */
+            hourly_count: number;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: date-time
+             * @description When the provider issued the forecast, when it says
+             */
+            issued_at?: string;
+            /**
+             * Format: date-time
+             * @description Last fetch that returned this same forecast
+             */
+            last_seen_at: string;
+            /** Format: date-time */
+            last_valid: string;
+            location_id: string;
+            model?: string;
+            provider_id: string;
+            /** Format: date-time */
+            retrieved_at: string;
+        };
+        WxviewAccuracy: {
+            from: string;
+            location: components["schemas"]["WxviewLocationRef"];
+            metric: string;
+            note?: string;
+            results: components["schemas"]["WxviewProviderAccuracy"][] | null;
+            to: string;
+            /** @description Provider whose measured observations are the reference */
+            truth: string;
+            /** @description Unit of MAE, bias and RMSE */
+            unit: string;
+        };
+        WxviewAir: {
+            considered: components["schemas"]["WxviewSource"][] | null;
+            current?: components["schemas"]["WxviewAirPoint"];
+            fallback: boolean;
+            hourly: components["schemas"]["WxviewAirPoint"][] | null;
+            location: components["schemas"]["WxviewLocationRef"];
+            source: components["schemas"]["WxviewSource"];
+            units: {
+                [key: string]: string;
+            };
+        };
+        WxviewAirPoint: {
+            classification: string;
+            /** Format: date-time */
+            time: string;
+            values: {
+                [key: string]: number;
+            };
+        };
+        WxviewComparison: {
+            /** @description Per provider slug, per date */
+            daily: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["WxviewDay"];
+                };
+            };
+            location: components["schemas"]["WxviewLocationRef"];
+            metric: string;
+            series: components["schemas"]["WxviewSeries"][] | null;
+            /** @description Lowest and highest forecast per hour: disagreement, not an average */
+            spread: components["schemas"]["WxviewSpread"][] | null;
+            unit: string;
+        };
+        WxviewCurrent: {
+            /** @description Of the primary source: observed (measured) or modeled_current */
+            classification?: string;
+            condition?: string;
+            condition_text?: string;
+            /** @enum {string} */
+            freshness: "fresh" | "stale" | "expired" | "unavailable";
+            is_day?: boolean;
+            location: components["schemas"]["WxviewLocationRef"];
+            sources: components["schemas"]["WxviewSource"][] | null;
+            /** Format: date-time */
+            time?: string;
+            values: {
+                [key: string]: components["schemas"]["WxviewMetricValue"];
+            };
+        };
+        WxviewDay: {
+            condition?: string;
+            /**
+             * Format: double
+             * @description Share of the day the forecast covers
+             */
+            coverage: number;
+            date: string;
+            /** @description Computed by Cirrus from the hourly forecast */
+            derived: boolean;
+            /** Format: date-time */
+            sunrise?: string;
+            /** Format: date-time */
+            sunset?: string;
+            values: {
+                [key: string]: number;
+            };
+        };
+        WxviewForecast: {
+            considered: components["schemas"]["WxviewSource"][] | null;
+            daily: components["schemas"]["WxviewDay"][] | null;
+            /** @description The preferred source had nothing usable; a fallback answered */
+            fallback: boolean;
+            hourly: components["schemas"]["WxviewPoint"][] | null;
+            /** Format: date-time */
+            issued_at?: string;
+            location: components["schemas"]["WxviewLocationRef"];
+            model?: string;
+            /** Format: date-time */
+            retrieved_at: string;
+            source: components["schemas"]["WxviewSource"];
+            supplements: components["schemas"]["WxviewSupplement"][] | null;
+            units: {
+                [key: string]: string;
+            };
+        };
+        WxviewHistory: {
+            from: string;
+            location: components["schemas"]["WxviewLocationRef"];
+            /** @enum {string} */
+            resolution: "hourly" | "daily";
+            rows: components["schemas"]["WxviewHistoryRow"][] | null;
+            sources: components["schemas"]["WxviewSource"][] | null;
+            to: string;
+            units: {
+                [key: string]: string;
+            };
+        };
+        WxviewHistoryRow: {
+            classification: string;
+            condition?: string;
+            /**
+             * Format: double
+             * @description Days: share of the day the observations cover
+             */
+            coverage?: number;
+            date?: string;
+            provider: string;
+            /**
+             * Format: int64
+             * @description Hours: corrections the provider made
+             */
+            revision?: number;
+            station?: string;
+            /** Format: date-time */
+            time?: string;
+            values: {
+                [key: string]: number;
+            };
+        };
+        WxviewLeadBucket: {
+            /** @description Such as 0-24h */
+            label: string;
+            /** Format: int64 */
+            max_hours: number;
+            /** Format: int64 */
+            min_hours: number;
+        };
+        WxviewLocationRef: {
+            id: string;
+            name: string;
+            slug: string;
+            timezone: string;
+        };
+        WxviewMetricValue: {
+            classification: string;
+            /** @enum {string} */
+            freshness: "fresh" | "stale" | "expired" | "unavailable";
+            provider: string;
+            /** Format: date-time */
+            time: string;
+            unit: string;
+            /** Format: double */
+            value: number;
+        };
+        WxviewPoint: {
+            condition?: string;
+            /**
+             * Format: int64
+             * @description Accumulations cover the interval ending at time
+             */
+            interval_seconds: number;
+            /** Format: date-time */
+            time: string;
+            values: {
+                [key: string]: number;
+            };
+        };
+        WxviewProviderAccuracy: {
+            provider: string;
+            scores: components["schemas"]["WxviewScore"][] | null;
+        };
+        WxviewScore: {
+            /**
+             * Format: double
+             * @description Mean of forecast minus observed (positive: forecasts too high)
+             */
+            bias?: number;
+            /**
+             * Format: double
+             * @description Brier score of precipitation probability; lower is better
+             */
+            brier?: number;
+            lead: components["schemas"]["WxviewLeadBucket"];
+            /**
+             * Format: double
+             * @description Mean absolute error
+             */
+            mae?: number;
+            /**
+             * Format: int64
+             * @description Forecast-observation pairs
+             */
+            n: number;
+            /**
+             * Format: double
+             * @description Root mean square error
+             */
+            rmse?: number;
+        };
+        WxviewSeries: {
+            points: components["schemas"]["WxviewSeriesPt"][] | null;
+            source: components["schemas"]["WxviewSource"];
+        };
+        WxviewSeriesPt: {
+            /** Format: date-time */
+            time: string;
+            /** Format: double */
+            value: number | null;
+        };
+        WxviewSource: {
+            attribution: string;
+            classification?: string;
+            /**
+             * Format: double
+             * @description Distance of the station from the location
+             */
+            distance_m?: number;
+            /** @enum {string} */
+            freshness: "fresh" | "stale" | "expired" | "unavailable";
+            note?: string;
+            /** @description Provider slug */
+            provider: string;
+            provider_name: string;
+            station?: string;
+            station_name?: string;
+            /**
+             * Format: date-time
+             * @description Time of the data: observation time or forecast issue/retrieval
+             */
+            time?: string;
+            /** @description Some value of the answer comes from this source */
+            used: boolean;
+        };
+        WxviewSpread: {
+            /** Format: double */
+            max: number;
+            /** Format: double */
+            min: number;
+            /** Format: int64 */
+            providers: number;
+            /** Format: date-time */
+            time: string;
+        };
+        WxviewStat: {
+            /**
+             * Format: int64
+             * @description Days with a value
+             */
+            days: number;
+            /** Format: double */
+            max?: number;
+            max_date?: string;
+            /** Format: double */
+            mean?: number;
+            metric: string;
+            /** Format: double */
+            min?: number;
+            min_date?: string;
+            /**
+             * Format: double
+             * @description Accumulations only
+             */
+            sum?: number;
+            unit: string;
+        };
+        WxviewStatistics: {
+            classification?: string;
+            /** @description wet_days (≥1 mm), frost_days (min < 0 °C), ice_days (max < 0 °C), warm_days (max ≥ 25 °C), hot_days (max ≥ 30 °C) */
+            counts: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            days_total: number;
+            /** Format: int64 */
+            days_with_data: number;
+            from: string;
+            location: components["schemas"]["WxviewLocationRef"];
+            /** @description Dates without a summary */
+            missing_dates: string[] | null;
+            provider?: string;
+            sources: components["schemas"]["WxviewSource"][] | null;
+            stats: components["schemas"]["WxviewStat"][] | null;
+            to: string;
+        };
+        WxviewSupplement: {
+            /** @description A daily metric, rather than hourly */
+            daily?: boolean;
+            metric: string;
+            source: components["schemas"]["WxviewSource"];
         };
     };
     responses: never;
@@ -2239,9 +2938,15 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "list-accounts": {
+    "list-alerts": {
         parameters: {
-            query?: never;
+            query?: {
+                location?: string;
+                /** @description Only upcoming and active warnings */
+                in_force?: boolean;
+                since?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2254,7 +2959,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListAccountBody"];
+                    "application/json": components["schemas"]["ListAlertBody"];
                 };
             };
             /** @description Error */
@@ -2268,209 +2973,7 @@ export interface operations {
             };
         };
     };
-    "connect-caldav-account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConnectorCalDAVInput"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogAccount"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "start-google-connection": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoogleStartBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "get-account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogAccount"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "update-account": {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Entity tag of the resource version this update is based on */
-                "If-Match"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HttpapiAccountUpdateBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogAccount"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "delete-account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "update-account-policy": {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Entity tag of the resource version this update is based on */
-                "If-Match"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CatalogAccountPolicy"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogAccount"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "refresh-account": {
+    "get-alert": {
         parameters: {
             query?: never;
             header?: never;
@@ -2487,66 +2990,8 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListCalendarBody"];
+                    "application/json": components["schemas"]["Get-alertResponse"];
                 };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "sync-account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "test-account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Error */
             default: {
@@ -2630,11 +3075,10 @@ export interface operations {
             };
         };
     };
-    "list-calendars": {
+    "list-backfills": {
         parameters: {
             query?: {
-                /** @description Only this account's */
-                account?: string;
+                location?: string;
             };
             header?: never;
             path?: never;
@@ -2648,7 +3092,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListCalendarBody"];
+                    "application/json": components["schemas"]["ListBackfillBody"];
                 };
             };
             /** @description Error */
@@ -2662,91 +3106,26 @@ export interface operations {
             };
         };
     };
-    "sync-all-calendars": {
+    "start-backfill": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "get-calendar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogCalendar"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "update-calendar": {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Entity tag of the resource version this update is based on */
-                "If-Match"?: string;
-            };
-            path: {
-                id: string;
-            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CatalogCalendarUpdate"];
+                "application/json": components["schemas"]["Start-backfillRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
-                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CatalogCalendar"];
+                    "application/json": components["schemas"]["CollectorBackfill"];
                 };
             };
             /** @description Error */
@@ -2760,7 +3139,7 @@ export interface operations {
             };
         };
     };
-    "sync-calendar": {
+    "cancel-backfill": {
         parameters: {
             query?: never;
             header?: never;
@@ -2771,12 +3150,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Accepted */
-            202: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CollectorBackfill"];
+                };
             };
             /** @description Error */
             default: {
@@ -2805,6 +3186,645 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthReport"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-jobs": {
+        parameters: {
+            query?: {
+                /** @description Only one location's (ID or slug) */
+                location?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListJobBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "run-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Run-jobsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run-jobsResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-locations": {
+        parameters: {
+            query?: {
+                kind?: "saved" | "temporary" | "all";
+                /** @description Include removed locations (their history is kept) */
+                removed?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListLocationBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "create-location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogLocationInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogLocation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogLocation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "update-location": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Entity tag of the resource version this update is based on */
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogLocationInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogLocation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "remove-location": {
+        parameters: {
+            query?: {
+                /** @description Delete the history of an already removed location */
+                purge?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-accuracy": {
+        parameters: {
+            query: {
+                metric?: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WxviewAccuracy"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-air-quality": {
+        parameters: {
+            query?: {
+                hours?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WxviewAir"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "bind-location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogBindInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogLocation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "compare-forecasts": {
+        parameters: {
+            query?: {
+                metric?: string;
+                hours?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WxviewComparison"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-current": {
+        parameters: {
+            query?: {
+                /** @description Default: the configured units */
+                units?: "metric" | "imperial" | "canonical";
+            };
+            header?: never;
+            path: {
+                /** @description Location ID, slug or alias */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WxviewCurrent"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-forecast": {
+        parameters: {
+            query?: {
+                /** @description Default: the configured units */
+                units?: "metric" | "imperial" | "canonical";
+                provider?: string;
+                hours?: number;
+                days?: number;
+                metrics?: string[] | null;
+            };
+            header?: never;
+            path: {
+                /** @description Location ID, slug or alias */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WxviewForecast"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-forecast-at": {
+        parameters: {
+            query: {
+                /** @description Default: the configured units */
+                units?: "metric" | "imperial" | "canonical";
+                provider?: string;
+                at: string;
+                hours?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Location ID, slug or alias */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WxviewForecast"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-history": {
+        parameters: {
+            query: {
+                /** @description Default: the configured units */
+                units?: "metric" | "imperial" | "canonical";
+                /** @description First local date */
+                from: string;
+                /** @description Last local date */
+                to: string;
+                resolution?: "hourly" | "daily";
+                provider?: string;
+                metrics?: string[] | null;
+                /** @description observed, modeled_current, reanalysis */
+                classification?: string[] | null;
+            };
+            header?: never;
+            path: {
+                /** @description Location ID, slug or alias */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WxviewHistory"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-snapshots": {
+        parameters: {
+            query: {
+                provider: string;
+                from?: string;
+                to?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListSnapshotBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-statistics": {
+        parameters: {
+            query: {
+                /** @description Default: the configured units */
+                units?: "metric" | "imperial" | "canonical";
+                from: string;
+                to: string;
+                provider?: string;
+                metrics?: string[] | null;
+            };
+            header?: never;
+            path: {
+                /** @description Location ID, slug or alias */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WxviewStatistics"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-sun": {
+        parameters: {
+            query?: {
+                /** @description First local date; default today */
+                date?: string;
+                days?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListSunTimesBody"];
                 };
             };
             /** @description Error */
@@ -2867,35 +3887,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientsCreated"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "list-mcp-tools": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListStringBody"];
                 };
             };
             /** @description Error */
@@ -3009,46 +4000,7 @@ export interface operations {
             };
         };
     };
-    "set-mcp-client-grants": {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Entity tag of the resource version this update is based on */
-                "If-Match"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HttpapiGrantsBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClientsClient"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "issue-mcp-client-token": {
+    "issue-mcp-token": {
         parameters: {
             query?: never;
             header?: never;
@@ -3059,7 +4011,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HttpapiTokenBody"];
+                "application/json": components["schemas"]["Issue-mcp-tokenRequest"];
             };
         };
         responses: {
@@ -3069,7 +4021,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TokenIssuedBody"];
+                    "application/json": components["schemas"]["HttpapiTokenCreated"];
                 };
             };
             /** @description Error */
@@ -3083,7 +4035,7 @@ export interface operations {
             };
         };
     };
-    "revoke-mcp-client-token": {
+    "revoke-mcp-token": {
         parameters: {
             query?: never;
             header?: never;
@@ -3113,7 +4065,7 @@ export interface operations {
             };
         };
     };
-    "update-mcp-client-token": {
+    "update-mcp-token": {
         parameters: {
             query?: never;
             header?: never;
@@ -3181,18 +4133,9 @@ export interface operations {
             };
         };
     };
-    "list-occurrences": {
+    "list-mcp-tools": {
         parameters: {
-            query: {
-                from: string;
-                to: string;
-                /** @description Calendar IDs; default: every visible synchronized calendar */
-                calendar?: string[] | null;
-                /** @description Text in the title, location or description */
-                q?: string;
-                /** @description Include cancelled occurrences */
-                cancelled?: boolean;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -3205,7 +4148,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListOccurrenceBody"];
+                    "application/json": components["schemas"]["ListStringBody"];
                 };
             };
             /** @description Error */
@@ -3219,13 +4162,11 @@ export interface operations {
             };
         };
     };
-    "get-occurrence": {
+    "list-metrics": {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                ref: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -3236,7 +4177,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AgendaOccurrence"];
+                    "application/json": components["schemas"]["ListMetricInfoBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "search-places": {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListPlaceResultBody"];
                 };
             };
             /** @description Error */
@@ -3279,86 +4252,240 @@ export interface operations {
             };
         };
     };
-    "list-proposals": {
+    "list-provider-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListAdapterInfoBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListProviderBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "create-provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogProviderInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogProvider"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogProvider"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "update-provider": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Entity tag of the resource version this update is based on */
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogProviderInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogProvider"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "delete-provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "check-provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpapiProviderCheck"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-provider-sites": {
         parameters: {
             query?: {
-                /** @description States to list; empty: all */
-                status?: string[] | null;
-                /** @description Calendar ID */
-                calendar?: string;
-                /** @description MCP client ID */
-                client?: string;
-                /** @description Only proposals whose event ends after this */
-                from?: string;
-                /** @description Only proposals whose event starts before this */
-                to?: string;
-                /** @description Text in the title or justification */
-                q?: string;
-                /** @description Page: only proposals numbered below this */
-                before?: number;
+                kind?: "station" | "place";
+                latitude?: number;
+                longitude?: number;
+                /** @description Sort by distance from latitude, longitude */
+                near?: boolean;
                 limit?: number;
             };
             header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListProposalBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "count-proposals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "get-proposal": {
-        parameters: {
-            query?: never;
-            header?: never;
             path: {
                 id: string;
             };
@@ -3369,11 +4496,10 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProposalsProposal"];
+                    "application/json": components["schemas"]["ListSiteBody"];
                 };
             };
             /** @description Error */
@@ -3387,85 +4513,7 @@ export interface operations {
             };
         };
     };
-    "approve-proposal": {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Entity tag of the resource version this update is based on */
-                "If-Match"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HttpapiDecisionBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProposalsProposal"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "edit-and-approve-proposal": {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Entity tag of the resource version this update is based on */
-                "If-Match"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HttpapiEditApproveBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProposalsProposal"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "get-proposal-history": {
+    "refresh-provider-sites": {
         parameters: {
             query?: never;
             header?: never;
@@ -3482,78 +4530,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListHistoryEntryBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "reject-proposal": {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Entity tag of the resource version this update is based on */
-                "If-Match"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HttpapiRejectBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProposalsProposal"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "retry-proposal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProposalsProposal"];
+                    "application/json": components["schemas"]["Refresh-provider-sitesResponse"];
                 };
             };
             /** @description Error */
@@ -3599,7 +4576,7 @@ export interface operations {
     "list-published-events": {
         parameters: {
             query?: {
-                calendar?: string;
+                location?: string;
                 limit?: number;
             };
             header?: never;
@@ -3614,7 +4591,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListPublishedEventBody"];
+                    "application/json": components["schemas"]["ListPublishedBody"];
                 };
             };
             /** @description Error */
@@ -3686,7 +4663,294 @@ export interface operations {
             };
         };
     };
-    "get-settings-approvals": {
+    "list-rule-history": {
+        parameters: {
+            query?: {
+                rule?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListHistoryEntryBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-rule-states": {
+        parameters: {
+            query?: {
+                rule?: string;
+                location?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListStateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "list-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListRuleBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "create-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulesInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesRule"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "evaluate-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "test-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Test-ruleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListTestResultBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesRule"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "update-rule": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Entity tag of the resource version this update is based on */
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulesInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesRule"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "delete-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-settings-collection": {
         parameters: {
             query?: never;
             header?: never;
@@ -3702,7 +4966,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsApprovals"];
+                    "application/json": components["schemas"]["SettingsCollection"];
                 };
             };
             /** @description Error */
@@ -3716,7 +4980,7 @@ export interface operations {
             };
         };
     };
-    "update-settings-approvals": {
+    "update-settings-collection": {
         parameters: {
             query?: never;
             header?: {
@@ -3728,7 +4992,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SettingsApprovals"];
+                "application/json": components["schemas"]["SettingsCollection"];
             };
         };
         responses: {
@@ -3739,74 +5003,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsApprovals"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "get-settings-caldav": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsCalDAV"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "update-settings-caldav": {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Entity tag of the resource version this update is based on */
-                "If-Match"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SettingsCalDAV"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsCalDAV"];
+                    "application/json": components["schemas"]["SettingsCollection"];
                 };
             };
             /** @description Error */
@@ -3887,7 +5084,7 @@ export interface operations {
             };
         };
     };
-    "get-settings-google": {
+    "get-settings-network": {
         parameters: {
             query?: never;
             header?: never;
@@ -3903,7 +5100,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsGoogle"];
+                    "application/json": components["schemas"]["SettingsNetwork"];
                 };
             };
             /** @description Error */
@@ -3917,7 +5114,7 @@ export interface operations {
             };
         };
     };
-    "update-settings-google": {
+    "update-settings-network": {
         parameters: {
             query?: never;
             header?: {
@@ -3929,7 +5126,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SettingsGoogle"];
+                "application/json": components["schemas"]["SettingsNetwork"];
             };
         };
         responses: {
@@ -3940,7 +5137,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsGoogle"];
+                    "application/json": components["schemas"]["SettingsNetwork"];
                 };
             };
             /** @description Error */
@@ -4088,7 +5285,7 @@ export interface operations {
             };
         };
     };
-    "get-settings-sync": {
+    "get-settings-units": {
         parameters: {
             query?: never;
             header?: never;
@@ -4104,7 +5301,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsSync"];
+                    "application/json": components["schemas"]["SettingsUnits"];
                 };
             };
             /** @description Error */
@@ -4118,7 +5315,7 @@ export interface operations {
             };
         };
     };
-    "update-settings-sync": {
+    "update-settings-units": {
         parameters: {
             query?: never;
             header?: {
@@ -4130,7 +5327,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SettingsSync"];
+                "application/json": components["schemas"]["SettingsUnits"];
             };
         };
         responses: {
@@ -4141,74 +5338,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsSync"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "get-settings-webhooks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsWebhooks"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemError"];
-                };
-            };
-        };
-    };
-    "update-settings-webhooks": {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Entity tag of the resource version this update is based on */
-                "If-Match"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SettingsWebhooks"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsWebhooks"];
+                    "application/json": components["schemas"]["SettingsUnits"];
                 };
             };
             /** @description Error */

@@ -12,23 +12,25 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppCalendarRouteImport } from './routes/_app/calendar'
-import { Route as AppCalendarsRouteImport } from './routes/_app/calendars'
+import { Route as AppHistoryRouteImport } from './routes/_app/history'
 import { Route as AppIntegrationsRouteImport } from './routes/_app/integrations'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppLocationsIndexRouteImport } from './routes/_app/locations.index'
+import { Route as AppLocationsIdRouteImport } from './routes/_app/locations.$id'
+import { Route as AppRulesIndexRouteImport } from './routes/_app/rules.index'
+import { Route as AppRulesIdRouteImport } from './routes/_app/rules.$id'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
-import { Route as AppSettingsApprovalsRouteImport } from './routes/_app/settings.approvals'
 import { Route as AppSettingsAuditRouteImport } from './routes/_app/settings.audit'
 import { Route as AppSettingsAuthenticationRouteImport } from './routes/_app/settings.authentication'
-import { Route as AppSettingsCaldavRouteImport } from './routes/_app/settings.caldav'
+import { Route as AppSettingsCollectionRouteImport } from './routes/_app/settings.collection'
 import { Route as AppSettingsGeneralRouteImport } from './routes/_app/settings.general'
-import { Route as AppSettingsGoogleRouteImport } from './routes/_app/settings.google'
 import { Route as AppSettingsHealthRouteImport } from './routes/_app/settings.health'
+import { Route as AppSettingsNetworkRouteImport } from './routes/_app/settings.network'
+import { Route as AppSettingsProvidersRouteImport } from './routes/_app/settings.providers'
 import { Route as AppSettingsRetentionRouteImport } from './routes/_app/settings.retention'
-import { Route as AppSettingsSyncRouteImport } from './routes/_app/settings.sync'
 import { Route as AppSettingsTokensRouteImport } from './routes/_app/settings.tokens'
+import { Route as AppSettingsUnitsRouteImport } from './routes/_app/settings.units'
 import { Route as AppSettingsUsersRouteImport } from './routes/_app/settings.users'
-import { Route as AppSettingsWebhooksRouteImport } from './routes/_app/settings.webhooks'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -44,14 +46,9 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppCalendarRoute = AppCalendarRouteImport.update({
-  id: '/calendar',
-  path: '/calendar',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCalendarsRoute = AppCalendarsRouteImport.update({
-  id: '/calendars',
-  path: '/calendars',
+const AppHistoryRoute = AppHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
   getParentRoute: () => AppRoute,
 } as any)
 const AppIntegrationsRoute = AppIntegrationsRouteImport.update({
@@ -64,14 +61,29 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLocationsIndexRoute = AppLocationsIndexRouteImport.update({
+  id: '/locations/',
+  path: '/locations/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLocationsIdRoute = AppLocationsIdRouteImport.update({
+  id: '/locations/$id',
+  path: '/locations/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRulesIndexRoute = AppRulesIndexRouteImport.update({
+  id: '/rules/',
+  path: '/rules/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRulesIdRoute = AppRulesIdRouteImport.update({
+  id: '/rules/$id',
+  path: '/rules/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppSettingsRoute,
-} as any)
-const AppSettingsApprovalsRoute = AppSettingsApprovalsRouteImport.update({
-  id: '/approvals',
-  path: '/approvals',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsAuditRoute = AppSettingsAuditRouteImport.update({
@@ -85,9 +97,9 @@ const AppSettingsAuthenticationRoute =
     path: '/authentication',
     getParentRoute: () => AppSettingsRoute,
   } as any)
-const AppSettingsCaldavRoute = AppSettingsCaldavRouteImport.update({
-  id: '/caldav',
-  path: '/caldav',
+const AppSettingsCollectionRoute = AppSettingsCollectionRouteImport.update({
+  id: '/collection',
+  path: '/collection',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsGeneralRoute = AppSettingsGeneralRouteImport.update({
@@ -95,14 +107,19 @@ const AppSettingsGeneralRoute = AppSettingsGeneralRouteImport.update({
   path: '/general',
   getParentRoute: () => AppSettingsRoute,
 } as any)
-const AppSettingsGoogleRoute = AppSettingsGoogleRouteImport.update({
-  id: '/google',
-  path: '/google',
-  getParentRoute: () => AppSettingsRoute,
-} as any)
 const AppSettingsHealthRoute = AppSettingsHealthRouteImport.update({
   id: '/health',
   path: '/health',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsNetworkRoute = AppSettingsNetworkRouteImport.update({
+  id: '/network',
+  path: '/network',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsProvidersRoute = AppSettingsProvidersRouteImport.update({
+  id: '/providers',
+  path: '/providers',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsRetentionRoute = AppSettingsRetentionRouteImport.update({
@@ -110,14 +127,14 @@ const AppSettingsRetentionRoute = AppSettingsRetentionRouteImport.update({
   path: '/retention',
   getParentRoute: () => AppSettingsRoute,
 } as any)
-const AppSettingsSyncRoute = AppSettingsSyncRouteImport.update({
-  id: '/sync',
-  path: '/sync',
-  getParentRoute: () => AppSettingsRoute,
-} as any)
 const AppSettingsTokensRoute = AppSettingsTokensRouteImport.update({
   id: '/tokens',
   path: '/tokens',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsUnitsRoute = AppSettingsUnitsRouteImport.update({
+  id: '/units',
+  path: '/units',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsUsersRoute = AppSettingsUsersRouteImport.update({
@@ -125,74 +142,75 @@ const AppSettingsUsersRoute = AppSettingsUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AppSettingsRoute,
 } as any)
-const AppSettingsWebhooksRoute = AppSettingsWebhooksRouteImport.update({
-  id: '/webhooks',
-  path: '/webhooks',
-  getParentRoute: () => AppSettingsRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/sign-in': typeof SignInRoute
-  '/calendar': typeof AppCalendarRoute
-  '/calendars': typeof AppCalendarsRoute
+  '/history': typeof AppHistoryRoute
   '/integrations': typeof AppIntegrationsRoute
   '/settings': typeof AppSettingsRouteWithChildren
-  '/settings/approvals': typeof AppSettingsApprovalsRoute
+  '/locations/$id': typeof AppLocationsIdRoute
+  '/rules/$id': typeof AppRulesIdRoute
   '/settings/audit': typeof AppSettingsAuditRoute
   '/settings/authentication': typeof AppSettingsAuthenticationRoute
-  '/settings/caldav': typeof AppSettingsCaldavRoute
+  '/settings/collection': typeof AppSettingsCollectionRoute
   '/settings/general': typeof AppSettingsGeneralRoute
-  '/settings/google': typeof AppSettingsGoogleRoute
   '/settings/health': typeof AppSettingsHealthRoute
+  '/settings/network': typeof AppSettingsNetworkRoute
+  '/settings/providers': typeof AppSettingsProvidersRoute
   '/settings/retention': typeof AppSettingsRetentionRoute
-  '/settings/sync': typeof AppSettingsSyncRoute
   '/settings/tokens': typeof AppSettingsTokensRoute
+  '/settings/units': typeof AppSettingsUnitsRoute
   '/settings/users': typeof AppSettingsUsersRoute
-  '/settings/webhooks': typeof AppSettingsWebhooksRoute
+  '/locations/': typeof AppLocationsIndexRoute
+  '/rules/': typeof AppRulesIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
-  '/calendar': typeof AppCalendarRoute
-  '/calendars': typeof AppCalendarsRoute
+  '/history': typeof AppHistoryRoute
   '/integrations': typeof AppIntegrationsRoute
   '/': typeof AppIndexRoute
-  '/settings/approvals': typeof AppSettingsApprovalsRoute
+  '/locations/$id': typeof AppLocationsIdRoute
+  '/rules/$id': typeof AppRulesIdRoute
   '/settings/audit': typeof AppSettingsAuditRoute
   '/settings/authentication': typeof AppSettingsAuthenticationRoute
-  '/settings/caldav': typeof AppSettingsCaldavRoute
+  '/settings/collection': typeof AppSettingsCollectionRoute
   '/settings/general': typeof AppSettingsGeneralRoute
-  '/settings/google': typeof AppSettingsGoogleRoute
   '/settings/health': typeof AppSettingsHealthRoute
+  '/settings/network': typeof AppSettingsNetworkRoute
+  '/settings/providers': typeof AppSettingsProvidersRoute
   '/settings/retention': typeof AppSettingsRetentionRoute
-  '/settings/sync': typeof AppSettingsSyncRoute
   '/settings/tokens': typeof AppSettingsTokensRoute
+  '/settings/units': typeof AppSettingsUnitsRoute
   '/settings/users': typeof AppSettingsUsersRoute
-  '/settings/webhooks': typeof AppSettingsWebhooksRoute
+  '/locations': typeof AppLocationsIndexRoute
+  '/rules': typeof AppRulesIndexRoute
   '/settings': typeof AppSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/sign-in': typeof SignInRoute
-  '/_app/calendar': typeof AppCalendarRoute
-  '/_app/calendars': typeof AppCalendarsRoute
+  '/_app/history': typeof AppHistoryRoute
   '/_app/integrations': typeof AppIntegrationsRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/': typeof AppIndexRoute
-  '/_app/settings/approvals': typeof AppSettingsApprovalsRoute
+  '/_app/locations/$id': typeof AppLocationsIdRoute
+  '/_app/rules/$id': typeof AppRulesIdRoute
   '/_app/settings/audit': typeof AppSettingsAuditRoute
   '/_app/settings/authentication': typeof AppSettingsAuthenticationRoute
-  '/_app/settings/caldav': typeof AppSettingsCaldavRoute
+  '/_app/settings/collection': typeof AppSettingsCollectionRoute
   '/_app/settings/general': typeof AppSettingsGeneralRoute
-  '/_app/settings/google': typeof AppSettingsGoogleRoute
   '/_app/settings/health': typeof AppSettingsHealthRoute
+  '/_app/settings/network': typeof AppSettingsNetworkRoute
+  '/_app/settings/providers': typeof AppSettingsProvidersRoute
   '/_app/settings/retention': typeof AppSettingsRetentionRoute
-  '/_app/settings/sync': typeof AppSettingsSyncRoute
   '/_app/settings/tokens': typeof AppSettingsTokensRoute
+  '/_app/settings/units': typeof AppSettingsUnitsRoute
   '/_app/settings/users': typeof AppSettingsUsersRoute
-  '/_app/settings/webhooks': typeof AppSettingsWebhooksRoute
+  '/_app/locations/': typeof AppLocationsIndexRoute
+  '/_app/rules/': typeof AppRulesIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -200,64 +218,70 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/sign-in'
-    | '/calendar'
-    | '/calendars'
+    | '/history'
     | '/integrations'
     | '/settings'
-    | '/settings/approvals'
+    | '/locations/$id'
+    | '/rules/$id'
     | '/settings/audit'
     | '/settings/authentication'
-    | '/settings/caldav'
+    | '/settings/collection'
     | '/settings/general'
-    | '/settings/google'
     | '/settings/health'
+    | '/settings/network'
+    | '/settings/providers'
     | '/settings/retention'
-    | '/settings/sync'
     | '/settings/tokens'
+    | '/settings/units'
     | '/settings/users'
-    | '/settings/webhooks'
+    | '/locations/'
+    | '/rules/'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
-    | '/calendar'
-    | '/calendars'
+    | '/history'
     | '/integrations'
     | '/'
-    | '/settings/approvals'
+    | '/locations/$id'
+    | '/rules/$id'
     | '/settings/audit'
     | '/settings/authentication'
-    | '/settings/caldav'
+    | '/settings/collection'
     | '/settings/general'
-    | '/settings/google'
     | '/settings/health'
+    | '/settings/network'
+    | '/settings/providers'
     | '/settings/retention'
-    | '/settings/sync'
     | '/settings/tokens'
+    | '/settings/units'
     | '/settings/users'
-    | '/settings/webhooks'
+    | '/locations'
+    | '/rules'
     | '/settings'
   id:
     | '__root__'
     | '/_app'
     | '/sign-in'
-    | '/_app/calendar'
-    | '/_app/calendars'
+    | '/_app/history'
     | '/_app/integrations'
     | '/_app/settings'
     | '/_app/'
-    | '/_app/settings/approvals'
+    | '/_app/locations/$id'
+    | '/_app/rules/$id'
     | '/_app/settings/audit'
     | '/_app/settings/authentication'
-    | '/_app/settings/caldav'
+    | '/_app/settings/collection'
     | '/_app/settings/general'
-    | '/_app/settings/google'
     | '/_app/settings/health'
+    | '/_app/settings/network'
+    | '/_app/settings/providers'
     | '/_app/settings/retention'
-    | '/_app/settings/sync'
     | '/_app/settings/tokens'
+    | '/_app/settings/units'
     | '/_app/settings/users'
-    | '/_app/settings/webhooks'
+    | '/_app/locations/'
+    | '/_app/rules/'
     | '/_app/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -289,18 +313,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/calendar': {
-      id: '/_app/calendar'
-      path: '/calendar'
-      fullPath: '/calendar'
-      preLoaderRoute: typeof AppCalendarRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/calendars': {
-      id: '/_app/calendars'
-      path: '/calendars'
-      fullPath: '/calendars'
-      preLoaderRoute: typeof AppCalendarsRouteImport
+    '/_app/history': {
+      id: '/_app/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof AppHistoryRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/integrations': {
@@ -317,18 +334,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/locations/': {
+      id: '/_app/locations/'
+      path: '/locations'
+      fullPath: '/locations/'
+      preLoaderRoute: typeof AppLocationsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/locations/$id': {
+      id: '/_app/locations/$id'
+      path: '/locations/$id'
+      fullPath: '/locations/$id'
+      preLoaderRoute: typeof AppLocationsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rules/': {
+      id: '/_app/rules/'
+      path: '/rules'
+      fullPath: '/rules/'
+      preLoaderRoute: typeof AppRulesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rules/$id': {
+      id: '/_app/rules/$id'
+      path: '/rules/$id'
+      fullPath: '/rules/$id'
+      preLoaderRoute: typeof AppRulesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/': {
       id: '/_app/settings/'
       path: '/'
       fullPath: '/settings/'
       preLoaderRoute: typeof AppSettingsIndexRouteImport
-      parentRoute: typeof AppSettingsRoute
-    }
-    '/_app/settings/approvals': {
-      id: '/_app/settings/approvals'
-      path: '/approvals'
-      fullPath: '/settings/approvals'
-      preLoaderRoute: typeof AppSettingsApprovalsRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/audit': {
@@ -345,11 +383,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAuthenticationRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/_app/settings/caldav': {
-      id: '/_app/settings/caldav'
-      path: '/caldav'
-      fullPath: '/settings/caldav'
-      preLoaderRoute: typeof AppSettingsCaldavRouteImport
+    '/_app/settings/collection': {
+      id: '/_app/settings/collection'
+      path: '/collection'
+      fullPath: '/settings/collection'
+      preLoaderRoute: typeof AppSettingsCollectionRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/general': {
@@ -359,18 +397,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsGeneralRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/_app/settings/google': {
-      id: '/_app/settings/google'
-      path: '/google'
-      fullPath: '/settings/google'
-      preLoaderRoute: typeof AppSettingsGoogleRouteImport
-      parentRoute: typeof AppSettingsRoute
-    }
     '/_app/settings/health': {
       id: '/_app/settings/health'
       path: '/health'
       fullPath: '/settings/health'
       preLoaderRoute: typeof AppSettingsHealthRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/network': {
+      id: '/_app/settings/network'
+      path: '/network'
+      fullPath: '/settings/network'
+      preLoaderRoute: typeof AppSettingsNetworkRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/providers': {
+      id: '/_app/settings/providers'
+      path: '/providers'
+      fullPath: '/settings/providers'
+      preLoaderRoute: typeof AppSettingsProvidersRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/retention': {
@@ -380,18 +425,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRetentionRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/_app/settings/sync': {
-      id: '/_app/settings/sync'
-      path: '/sync'
-      fullPath: '/settings/sync'
-      preLoaderRoute: typeof AppSettingsSyncRouteImport
-      parentRoute: typeof AppSettingsRoute
-    }
     '/_app/settings/tokens': {
       id: '/_app/settings/tokens'
       path: '/tokens'
       fullPath: '/settings/tokens'
       preLoaderRoute: typeof AppSettingsTokensRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/units': {
+      id: '/_app/settings/units'
+      path: '/units'
+      fullPath: '/settings/units'
+      preLoaderRoute: typeof AppSettingsUnitsRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/users': {
@@ -401,45 +446,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsUsersRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/_app/settings/webhooks': {
-      id: '/_app/settings/webhooks'
-      path: '/webhooks'
-      fullPath: '/settings/webhooks'
-      preLoaderRoute: typeof AppSettingsWebhooksRouteImport
-      parentRoute: typeof AppSettingsRoute
-    }
   }
 }
 
 interface AppSettingsRouteChildren {
-  AppSettingsApprovalsRoute: typeof AppSettingsApprovalsRoute
   AppSettingsAuditRoute: typeof AppSettingsAuditRoute
   AppSettingsAuthenticationRoute: typeof AppSettingsAuthenticationRoute
-  AppSettingsCaldavRoute: typeof AppSettingsCaldavRoute
+  AppSettingsCollectionRoute: typeof AppSettingsCollectionRoute
   AppSettingsGeneralRoute: typeof AppSettingsGeneralRoute
-  AppSettingsGoogleRoute: typeof AppSettingsGoogleRoute
   AppSettingsHealthRoute: typeof AppSettingsHealthRoute
+  AppSettingsNetworkRoute: typeof AppSettingsNetworkRoute
+  AppSettingsProvidersRoute: typeof AppSettingsProvidersRoute
   AppSettingsRetentionRoute: typeof AppSettingsRetentionRoute
-  AppSettingsSyncRoute: typeof AppSettingsSyncRoute
   AppSettingsTokensRoute: typeof AppSettingsTokensRoute
+  AppSettingsUnitsRoute: typeof AppSettingsUnitsRoute
   AppSettingsUsersRoute: typeof AppSettingsUsersRoute
-  AppSettingsWebhooksRoute: typeof AppSettingsWebhooksRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
-  AppSettingsApprovalsRoute: AppSettingsApprovalsRoute,
   AppSettingsAuditRoute: AppSettingsAuditRoute,
   AppSettingsAuthenticationRoute: AppSettingsAuthenticationRoute,
-  AppSettingsCaldavRoute: AppSettingsCaldavRoute,
+  AppSettingsCollectionRoute: AppSettingsCollectionRoute,
   AppSettingsGeneralRoute: AppSettingsGeneralRoute,
-  AppSettingsGoogleRoute: AppSettingsGoogleRoute,
   AppSettingsHealthRoute: AppSettingsHealthRoute,
+  AppSettingsNetworkRoute: AppSettingsNetworkRoute,
+  AppSettingsProvidersRoute: AppSettingsProvidersRoute,
   AppSettingsRetentionRoute: AppSettingsRetentionRoute,
-  AppSettingsSyncRoute: AppSettingsSyncRoute,
   AppSettingsTokensRoute: AppSettingsTokensRoute,
+  AppSettingsUnitsRoute: AppSettingsUnitsRoute,
   AppSettingsUsersRoute: AppSettingsUsersRoute,
-  AppSettingsWebhooksRoute: AppSettingsWebhooksRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
 
@@ -448,19 +484,25 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
-  AppCalendarRoute: typeof AppCalendarRoute
-  AppCalendarsRoute: typeof AppCalendarsRoute
+  AppHistoryRoute: typeof AppHistoryRoute
   AppIntegrationsRoute: typeof AppIntegrationsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
+  AppLocationsIdRoute: typeof AppLocationsIdRoute
+  AppRulesIdRoute: typeof AppRulesIdRoute
+  AppLocationsIndexRoute: typeof AppLocationsIndexRoute
+  AppRulesIndexRoute: typeof AppRulesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppCalendarRoute: AppCalendarRoute,
-  AppCalendarsRoute: AppCalendarsRoute,
+  AppHistoryRoute: AppHistoryRoute,
   AppIntegrationsRoute: AppIntegrationsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppLocationsIdRoute: AppLocationsIdRoute,
+  AppRulesIdRoute: AppRulesIdRoute,
+  AppLocationsIndexRoute: AppLocationsIndexRoute,
+  AppRulesIndexRoute: AppRulesIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

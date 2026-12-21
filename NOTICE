@@ -15,3 +15,15 @@ distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
 WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
 License for the specific language governing permissions and limitations
 under the License.
+
+----------------------------------------------------------------------------
+
+Third-party content
+
+The web interface bundles icons from Weather Icons 2.0.12 by Erik Flowers
+(https://github.com/erikflowers/weather-icons), through the Iconify package
+@iconify-json/wi. Weather Icons is licensed under the SIL Open Font License,
+Version 1.1 (https://openfontlicense.org/).
+
+Weather data shown by Cirrus comes from third-party providers under their own
+terms; see docs/data-licensing.md.

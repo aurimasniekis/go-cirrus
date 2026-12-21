@@ -92,6 +92,29 @@
   --shadow-color: rgba(0, 0, 0, 0.45);
   --motion-sheet: 220ms;
 
+  /* Charts. Providers take the categorical slots in a fixed order (by their
+     position in Settings → Providers); a quantity shown alone has its own
+     colour. Validated for colour-vision deficiencies on adjacent pairs. */
+  --chart-1: #338CED;
+  --chart-2: #E76624;
+  --chart-3: #00A888;
+  --chart-4: #D28E05;
+  --chart-5: #E24D8B;
+  --chart-6: #0AAC23;
+  --chart-7: #9887EF;
+  --chart-8: #EB6263;
+  --chart-temp: #E76624;
+  --chart-temp-soft: rgba(231, 102, 36, 0.16);
+  --chart-cold: #338CED;
+  --chart-precip: #338CED;
+  --chart-precip-soft: rgba(51, 140, 237, 0.55);
+  --chart-prob: #00A888;
+  --chart-wind: #9887EF;
+  --chart-band: rgba(156, 163, 175, 0.16);
+  --chart-grid: rgba(255, 255, 255, 0.06);
+  --chart-axis: #878E9D;
+  --chart-cursor: rgba(255, 255, 255, 0.28);
+
   /* Shell metrics */
   --sidebar-width: 220px;
   --rail-width: 60px;
@@ -167,6 +190,26 @@
   --diff-add-mark: #046247;
   --diff-del: rgba(225, 29, 72, 0.1);
   --diff-del-mark: #B0123A;
+
+  --chart-1: #257DE0;
+  --chart-2: #F47230;
+  --chart-3: #00B894;
+  --chart-4: #F2A600;
+  --chart-5: #EE7FAC;
+  --chart-6: #008A17;
+  --chart-7: #6A4CE2;
+  --chart-8: #EC4647;
+  --chart-temp: #E0601F;
+  --chart-temp-soft: rgba(224, 96, 31, 0.14);
+  --chart-cold: #257DE0;
+  --chart-precip: #257DE0;
+  --chart-precip-soft: rgba(37, 125, 224, 0.5);
+  --chart-prob: #00A383;
+  --chart-wind: #6A4CE2;
+  --chart-band: rgba(71, 78, 92, 0.14);
+  --chart-grid: rgba(15, 23, 42, 0.08);
+  --chart-axis: #5F6675;
+  --chart-cursor: rgba(15, 23, 42, 0.3);
 
   --scrim: rgba(23, 26, 33, 0.38);
   --shadow-color: rgba(23, 26, 33, 0.16);

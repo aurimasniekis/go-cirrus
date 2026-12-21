@@ -1,8 +1,8 @@
 /** Roles from weakest to strongest; each includes the ones before it (internal/identity/permissions.go). */
 export const ROLES = [
-  { id: 'viewer', label: 'Viewer', description: 'Sees calendars, events (private ones as busy) and proposals' },
-  { id: 'reviewer', label: 'Reviewer', description: 'Also approves and rejects proposals, and sees private events' },
-  { id: 'manager', label: 'Manager', description: 'Also connects accounts, sets policies, MCP clients and publishing' },
+  { id: 'viewer', label: 'Viewer', description: 'Sees locations, weather, history, warnings and rules' },
+  { id: 'operator', label: 'Operator', description: 'Also manages locations, their sources and weather rules' },
+  { id: 'manager', label: 'Manager', description: 'Also providers, MCP clients, publishing, and reads settings and the audit log' },
   { id: 'admin', label: 'Administrator', description: 'Everything, including users and settings' },
 ] as const
 

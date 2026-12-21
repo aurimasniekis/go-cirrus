@@ -10,15 +10,19 @@ import { createWatch, watchStore, type ChangeEvent } from './watch'
  */
 const affected: Record<string, (id: string) => QueryKey[]> = {
   user: () => [['users']],
-  // General settings decide the time zone and formats of every view.
-  settings: () => [['settings']],
-  // Calendars show their account's name and state.
-  account: () => [['accounts'], ['calendars']],
-  // A calendar's colour, visibility and policy show in the event views.
-  calendar: () => [['calendars'], ['accounts'], ['events']],
-  event: () => [['events']],
-  // Pending proposals are drawn in the calendar as ghosts.
-  proposal: () => [['proposals'], ['events']],
+  // Units, formats and the default location change how every weather view reads.
+  settings: () => [['settings'], ['weather']],
+  // Health, attribution and freshness of sources show beside the weather.
+  provider: () => [['providers'], ['weather'], ['jobs']],
+  // A location's sources, bindings and name show in every view of it.
+  location: (id) => [['locations'], ['weather', id], ['jobs'], ['alerts']],
+  backfill: () => [['backfills'], ['jobs']],
+  // New data of a location: current conditions, forecasts, history.
+  weather: (id) => [['weather', id], ['jobs']],
+  job: () => [['jobs']],
+  weather_alert: () => [['alerts']],
+  rule: () => [['rules'], ['rule-states']],
+  rule_state: () => [['rule-states'], ['rule-history'], ['rules']],
   mcp_client: () => [['mcp-clients']],
   webhook: () => [['webhook']],
   published_event: () => [['published_event']],

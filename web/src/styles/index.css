@@ -168,6 +168,21 @@
   --color-tint6-fg: var(--tint-6-fg);
   --color-tint6-soft: var(--tint-6-bg);
 
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-temp: var(--chart-temp);
+  --color-chart-cold: var(--chart-cold);
+  --color-chart-precip: var(--chart-precip);
+  --color-chart-prob: var(--chart-prob);
+  --color-chart-wind: var(--chart-wind);
+  --color-chart-band: var(--chart-band);
+
   --color-scrim: var(--scrim);
   --color-qr: #ffffff;
   --color-diff-add: var(--diff-add);

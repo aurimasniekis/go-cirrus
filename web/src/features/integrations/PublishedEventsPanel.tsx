@@ -1,44 +1,49 @@
+import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { History } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { DataTable, type Column } from '@/components/ui/data-table'
 import { EmptyState, ErrorState } from '@/components/ui/feedback'
 import { RelativeTime } from '@/components/ui/time'
-import { CalendarDot } from '@/features/calendars/CalendarDot'
-import { calendarsQuery, publishedEventsQuery } from '@/lib/api/queries'
-import type { Calendar, PublishedEvent } from '@/lib/api/types'
+import { LocationSelect } from '@/features/weather/LocationSelect'
+import { locationsQuery, publishedEventsQuery } from '@/lib/api/queries'
+import type { PublishedEvent } from '@/lib/api/types'
+import { eventName } from './helpers'
 
 /** PublishedEventsPanel is the log of the latest events Cirrus published, to Pulse and to webhooks. */
 export function PublishedEventsPanel() {
-  const q = useQuery(publishedEventsQuery)
-  const calendars = useQuery(calendarsQuery)
-  const byId = new Map<string, Calendar>((calendars.data ?? []).map((c) => [c.id, c]))
+  const [location, setLocation] = React.useState<string>()
+  const q = useQuery(publishedEventsQuery(location))
+  const locations = useQuery(locationsQuery())
+  const bySlug = new Map((locations.data ?? []).map((l) => [l.slug, l]))
   const columns: Column<PublishedEvent>[] = [
     { id: 'time', header: 'Time', width: '7.5rem', cell: (e) => <RelativeTime value={e.created_at} className="text-meta font-normal tabular text-muted" /> },
-    { id: 'type', header: 'Type', width: '11rem', cell: (e) => <span className="font-mono text-[12px] text-primary">{e.type}</span> },
+    { id: 'type', header: 'Event', width: '14rem', cell: (e) => <span className="truncate font-mono text-[12px] text-primary">{eventName(e.type)}</span> },
     {
       id: 'summary',
       header: 'Summary',
       cell: (e) => (
         <div className="min-w-0 py-1">
-          <span className="block truncate text-primary">{e.summary || '–'}</span>
+          <span className="block truncate text-primary">{e.summary || '—'}</span>
           <span className="block truncate font-mono text-micro font-normal text-muted">{e.subject}</span>
         </div>
       ),
     },
     {
-      id: 'calendar',
-      header: 'Calendar',
-      width: '12rem',
+      id: 'location',
+      header: 'Location',
+      width: '10rem',
       from: 'md',
       cell: (e) => {
-        const c = byId.get(e.calendar_id)
-        if (!e.calendar_id) return <span className="text-muted">–</span>
-        return (
-          <span className="flex min-w-0 items-center gap-2">
-            <CalendarDot color={c?.color} />
-            <span className="truncate">{c?.name ?? 'Removed calendar'}</span>
-          </span>
+        if (!e.location) return <span className="text-muted">—</span>
+        const l = bySlug.get(e.location)
+        return l ? (
+          <Link to="/locations/$id" params={{ id: l.slug }} className="truncate text-secondary hover:text-primary hover:underline">
+            {l.name}
+          </Link>
+        ) : (
+          <span className="truncate text-muted">{e.location}</span>
         )
       },
     },
@@ -48,14 +53,19 @@ export function PublishedEventsPanel() {
   if (q.isError) return <ErrorState title="The published events could not be loaded" error={q.error} onRetry={() => void q.refetch()} />
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-prose text-[13px] leading-5 text-muted">The latest 100 events, newest first. What each calendar publishes is set in its Publishing settings under Calendars.</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <p className="max-w-prose text-[13px] leading-5 text-muted">
+          The latest 100 events, newest first. Pulse shows Skipped while Pulse is off or not configured; Webhooks counts the deliveries queued.
+        </p>
+        <LocationSelect aria-label="Location" locations={locations.data} value={location ?? ''} onChange={(v) => setLocation(v || undefined)} allLabel="All locations" className="w-52" />
+      </div>
       <DataTable
         label="Published events"
         columns={columns}
         rows={q.data}
         rowId={(e) => e.id}
         rowHeight={44}
-        empty={<EmptyState icon={History} title="Nothing published yet" description="Events appear here once a calendar with publishing on changes, or an event starts or ends." />}
+        empty={<EmptyState icon={History} title="Nothing published yet" description="Events appear here when the weather changes, a forecast or warning arrives, or a rule triggers or clears." />}
       />
     </div>
   )

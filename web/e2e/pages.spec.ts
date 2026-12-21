@@ -3,11 +3,19 @@ import { expect, expectGoodPage, isPhone, signIn, test } from './fixtures'
 // Every screen opens, without console errors, accessible and without
 // sideways scrolling, on an empty server.
 const pages: { path: string; heading: string | RegExp }[] = [
-  { path: '/', heading: 'Approvals' },
-  { path: '/calendar', heading: /\w+ \d{4}/ },
-  { path: '/calendars', heading: 'Calendars' },
+  { path: '/', heading: 'Home' },
+  { path: '/locations', heading: 'Locations' },
+  { path: '/history', heading: 'History' },
+  { path: '/rules', heading: 'Rules & Alerts' },
+  { path: '/rules/new', heading: 'New rule' },
   { path: '/integrations', heading: 'MCP & Events' },
   { path: '/settings/general', heading: 'General' },
+  { path: '/settings/providers', heading: 'Weather Providers' },
+  { path: '/settings/units', heading: 'Units' },
+  { path: '/settings/collection', heading: 'Collection' },
+  { path: '/settings/retention', heading: 'Storage & Retention' },
+  { path: '/settings/network', heading: 'Network' },
+  { path: '/settings/health', heading: 'System Health' },
 ]
 
 test('sign-in page', async ({ page }) => {
@@ -28,7 +36,13 @@ for (const p of pages) {
 test('navigation reaches every main screen', async ({ page }) => {
   test.skip(isPhone(page), 'the phone tab bar is covered by the pages test')
   await signIn(page)
-  for (const [link, heading] of [['Calendar', /\w+ \d{4}/], ['Calendars', 'Calendars'], ['MCP & Events', 'MCP & Events'], ['Approvals', 'Approvals']] as const) {
+  for (const [link, heading] of [
+    ['Locations', 'Locations'],
+    ['History', 'History'],
+    ['Rules & Alerts', 'Rules & Alerts'],
+    ['MCP & Events', 'MCP & Events'],
+    ['Home', 'Home'],
+  ] as const) {
     await page.getByRole('navigation').getByRole('link', { name: link, exact: true }).first().click()
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
   }

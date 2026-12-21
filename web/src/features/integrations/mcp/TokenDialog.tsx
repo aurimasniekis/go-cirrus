@@ -2,29 +2,27 @@ import { Button } from '@/components/ui/button'
 import { CodeBlock } from '@/components/ui/code-block'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { formatDate } from '@/lib/format'
+import { authHeader, claudeCodeCommand, claudeDesktopConfig, isSet, mcpEndpoint } from '../helpers'
+import { Code } from '../parts'
 
-/** The MCP endpoint of this installation. */
-export const mcpURL = () => `${location.origin}/mcp`
-
-/** TokenDialog shows a client's token once, with what to paste into an MCP client. A click beside it does not close it. */
-export function TokenDialog({ client, slug, token, expires, onClose }: { client: string; slug: string; token: string; expires?: string; onClose: () => void }) {
-  const name = slug || 'cirrus'
-  const json = JSON.stringify({ mcpServers: { [name]: { type: 'http', url: mcpURL(), headers: { Authorization: `Bearer ${token}` } } } }, null, 2)
+/** TokenDialog shows an MCP token once, with what to paste into Claude Code, Claude Desktop or Foreman. A click beside it does not close it. */
+export function TokenDialog({ client, token, expires, onClose }: { client: string; token: string; expires?: string; onClose: () => void }) {
+  const origin = window.location.origin
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         title="Copy the token now"
-        description={`It is shown only once. Anyone who has it can act as ${client}${expires ? ` until ${formatDate(expires)}` : ''}, within its grants.`}
+        description={`It is shown only once. Anyone who has it can ask Cirrus what ${client} may ask${isSet(expires) ? `, until ${formatDate(expires)}` : ''}. It reaches /mcp and /agent/v1 only.`}
         size="xl"
         onInteractOutside={(e) => e.preventDefault()}
       >
         <div className="flex flex-col gap-4">
-          <CodeBlock caption="Bearer token" code={token} copyLabel="Copy token" />
-          <CodeBlock caption="Claude Code" code={`claude mcp add --transport http ${name} ${mcpURL()} --header "Authorization: Bearer ${token}"`} copyLabel="Copy command" />
-          <CodeBlock caption="MCP configuration (mcpServers)" code={json} copyLabel="Copy configuration" />
+          <CodeBlock caption="Token" code={token} copyLabel="Copy token" />
+          <CodeBlock caption="Claude Code" code={claudeCodeCommand(origin, token)} copyLabel="Copy command" />
+          <CodeBlock caption="Claude Desktop (claude_desktop_config.json)" code={claudeDesktopConfig(origin, token)} copyLabel="Copy configuration" />
           <p className="text-[13px] leading-5 text-muted">
-            Other clients need the address <code className="font-mono text-[12.5px] text-secondary">{mcpURL()}</code> (Streamable HTTP) and the header{' '}
-            <code className="font-mono text-[12.5px] text-secondary">Authorization: Bearer &lt;token&gt;</code>.
+            Foreman and other clients: the address <Code>{mcpEndpoint(origin)}</Code> (Streamable HTTP) with the header <Code>{authHeader('<token>')}</Code>. The snippets stay on the
+            MCP access tab with this token until you leave the page.
           </p>
         </div>
         <DialogFooter>

@@ -1,22 +1,24 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Bot, CalendarCog, Ellipsis, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Bot, Ellipsis, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button, IconButton } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { DataTable, type Column } from '@/components/ui/data-table'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { EmptyState, ErrorState } from '@/components/ui/feedback'
-import { RelativeTime } from '@/components/ui/time'
 import { announce } from '@/lib/announce'
 import { api, errorMessage, type Versioned } from '@/lib/api/client'
+import { mcpClientsQuery } from '@/lib/api/queries'
+import type { McpClient } from '@/lib/api/types'
 import { formatCount } from '@/lib/format'
 import { useAppMutation } from '@/lib/mutation'
 import { useCan } from '@/lib/session'
+import { useFreshToken } from '../fresh-token'
+import { coordinatesLabel, isSet, locationScope } from '../helpers'
+import { EnabledBadge, PanelHeading, Stamp, When } from '../parts'
 import { ClientDialog } from './ClientDialog'
 import { ClientSheet, type SheetTab } from './ClientSheet'
-import { GrantChips, RequestsTable } from './parts'
-import { mcpClientsQuery, type McpClient } from './queries'
 import { TokenDialog } from './TokenDialog'
 
 type Open = { kind: 'create' } | { kind: 'edit'; client: Versioned<McpClient> } | { kind: 'token'; client: McpClient; token: string } | { kind: 'delete'; client: McpClient }
@@ -26,10 +28,11 @@ export interface Selection {
   tab?: SheetTab
 }
 
-/** McpClientsPanel lists the MCP clients and what they asked lately; `selected` is the client whose sheet is open. */
+/** McpClientsPanel lists the MCP clients; `selected` is the client whose sheet is open. */
 export function McpClientsPanel({ selected, onSelect }: { selected: Selection; onSelect: (s: Selection) => void }) {
   const q = useQuery(mcpClientsQuery)
   const manage = useCan('clients:manage')
+  const { setFresh } = useFreshToken()
   const [open, setOpen] = React.useState<Open>()
   const close = () => setOpen(undefined)
 
@@ -63,16 +66,54 @@ export function McpClientsPanel({ selected, onSelect }: { selected: Selection; o
         </div>
       ),
     },
-    { id: 'grants', header: 'Calendars', from: 'md', cell: (c) => <GrantChips grants={c.grants} accountGrants={c.account_grants} /> },
     {
-      id: 'used',
-      header: 'Last used',
-      width: '8rem',
-      from: 'sm',
-      cell: (c) => (c.last_used_at && !c.last_used_at.startsWith('0001') ? <RelativeTime value={c.last_used_at} /> : <span className="text-muted">Never</span>),
+      id: 'locations',
+      header: 'Locations',
+      width: '10rem',
+      from: 'md',
+      cell: (c) => (
+        <span className="block truncate" title={(c.locations ?? []).map((l) => l.name).join(', ')}>
+          {locationScope(c)}
+        </span>
+      ),
     },
+    {
+      id: 'access',
+      header: 'Coordinates · history',
+      width: '11rem',
+      from: 'xl',
+      cell: (c) => (
+        <span className="text-secondary">
+          {coordinatesLabel(c.coordinates)} · <span className="tabular">{c.history_days > 0 ? `${formatCount(c.history_days)} d` : 'none'}</span>
+        </span>
+      ),
+    },
+    {
+      id: 'tools',
+      header: 'Tools',
+      width: '6rem',
+      from: 'lg',
+      cell: (c) => ((c.tools ?? []).length ? <span className="tabular">{(c.tools ?? []).length} chosen</span> : <span className="text-muted">All</span>),
+    },
+    {
+      id: 'rate',
+      header: 'Rate',
+      width: '5.5rem',
+      align: 'right',
+      from: 'xl',
+      cell: (c) => <span className="tabular">{c.rate_per_minute > 0 ? `${formatCount(c.rate_per_minute)}/min` : 'No limit'}</span>,
+    },
+    { id: 'used', header: 'Last used', width: '7.5rem', from: 'sm', cell: (c) => <When value={c.last_used_at} /> },
     { id: 'requests', header: 'Requests', width: '6rem', align: 'right', from: 'lg', cell: (c) => <span className="tabular">{formatCount(c.request_count)}</span> },
-    { id: 'state', header: 'State', width: '6rem', cell: (c) => (c.enabled ? <Badge tone="success">Enabled</Badge> : <Badge>Disabled</Badge>) },
+    {
+      id: 'expires',
+      header: 'Expires',
+      width: '8.5rem',
+      from: 'xl',
+      cell: (c) =>
+        isSet(c.expires_at) && Date.parse(c.expires_at) < Date.now() ? <Badge tone="warning">Expired</Badge> : <Stamp value={c.expires_at} empty="Never" className="tabular text-secondary" />,
+    },
+    { id: 'state', header: 'State', width: '6rem', cell: (c) => <EnabledBadge enabled={c.enabled} /> },
     {
       id: 'actions',
       header: '',
@@ -87,9 +128,6 @@ export function McpClientsPanel({ selected, onSelect }: { selected: Selection; o
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => void edit(c)}>
                 <Pencil aria-hidden="true" /> Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => show(c, 'grants')}>
-                <CalendarCog aria-hidden="true" /> Calendars
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => show(c, 'tokens')}>
                 <KeyRound aria-hidden="true" /> Tokens
@@ -107,62 +145,47 @@ export function McpClientsPanel({ selected, onSelect }: { selected: Selection; o
   const current = q.data?.find((c) => c.id === selected.client)
 
   return (
-    <div className="flex flex-col gap-8">
-      <section aria-labelledby="mcp-clients" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="mcp-clients" className="text-section text-primary">
-              Clients
-            </h2>
-            <p className="mt-0.5 max-w-prose text-[13px] leading-5 text-muted">
-              Assistants that use your calendars over MCP. Each sees only the calendars it is granted, and never more than their policies allow.
-            </p>
-          </div>
-          {manage && (
+    <section aria-labelledby="mcp-clients" className="flex flex-col gap-4">
+      <PanelHeading
+        id="mcp-clients"
+        title="Clients"
+        description="Each assistant gets its own tokens, locations and limits. A location a client may not see answers as if it did not exist."
+        actions={
+          manage && (
             <Button variant="primary" onClick={() => setOpen({ kind: 'create' })}>
               <Plus aria-hidden="true" /> New client
             </Button>
-          )}
-        </div>
-        {q.isError ? (
-          <ErrorState title="The MCP clients could not be loaded" error={q.error} onRetry={() => void q.refetch()} />
-        ) : (
-          <DataTable
-            label="MCP clients"
-            columns={columns}
-            rows={q.data}
-            rowId={(c) => c.id}
-            rowHeight={48}
-            selectedId={selected.client}
-            onRowClick={(c) => show(c)}
-            empty={
-              <EmptyState
-                icon={Bot}
-                tone="accent"
-                title="No MCP clients yet"
-                description="Add one for each assistant, such as Claude, that should read your calendars or propose changes."
-                action={
-                  manage && (
-                    <Button onClick={() => setOpen({ kind: 'create' })}>
-                      <Plus aria-hidden="true" /> New client
-                    </Button>
-                  )
-                }
-              />
-            }
-          />
-        )}
-      </section>
-
-      <section aria-labelledby="mcp-requests" className="flex flex-col gap-3">
-        <div>
-          <h2 id="mcp-requests" className="text-section text-primary">
-            Recent requests
-          </h2>
-          <p className="mt-0.5 text-[13px] leading-5 text-muted">Tool calls of every client, newest first.</p>
-        </div>
-        <RequestsTable clients={q.data} />
-      </section>
+          )
+        }
+      />
+      {q.isError ? (
+        <ErrorState title="The MCP clients could not be loaded" error={q.error} onRetry={() => void q.refetch()} />
+      ) : (
+        <DataTable
+          label="MCP clients"
+          columns={columns}
+          rows={q.data}
+          rowId={(c) => c.id}
+          rowHeight={48}
+          selectedId={selected.client}
+          onRowClick={(c) => show(c)}
+          empty={
+            <EmptyState
+              icon={Bot}
+              tone="accent"
+              title="No MCP clients yet"
+              description="Add one for each assistant, such as Claude or Foreman, that should answer questions about the weather."
+              action={
+                manage && (
+                  <Button onClick={() => setOpen({ kind: 'create' })}>
+                    <Plus aria-hidden="true" /> New client
+                  </Button>
+                )
+              }
+            />
+          }
+        />
+      )}
 
       {current && (
         <ClientSheet
@@ -178,17 +201,19 @@ export function McpClientsPanel({ selected, onSelect }: { selected: Selection; o
         <ClientDialog
           client={open.kind === 'edit' ? open.client : undefined}
           onClose={close}
-          onCreated={(client, token) => setOpen({ kind: 'token', client, token })}
+          onCreated={(client, token) => {
+            setFresh({ client: client.name, token })
+            setOpen({ kind: 'token', client, token })
+          }}
         />
       )}
       {open?.kind === 'token' && (
         <TokenDialog
           client={open.client.name}
-          slug={open.client.slug}
           token={open.token}
+          expires={open.client.tokens?.[0]?.expires_at}
           onClose={() => {
-            // A new client sees nothing yet: its calendars come next.
-            onSelect({ client: open.client.id, tab: 'grants' })
+            onSelect({ client: open.client.id })
             close()
           }}
         />
@@ -199,11 +224,11 @@ export function McpClientsPanel({ selected, onSelect }: { selected: Selection; o
           onOpenChange={(o) => !o && close()}
           tone="danger"
           title={`Delete ${open.client.name}?`}
-          description="Its tokens stop working at once. Proposals it made stay, with their history."
+          description="Its tokens stop working at once. This cannot be undone."
           confirmLabel="Delete client"
           onConfirm={() => remove.mutateAsync(open.client)}
         />
       )}
-    </div>
+    </section>
   )
 }

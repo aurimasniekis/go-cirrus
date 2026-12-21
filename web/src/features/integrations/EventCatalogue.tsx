@@ -13,7 +13,7 @@ export function EventCatalogue() {
     <div className="flex flex-col gap-4">
       <p className="max-w-prose text-[13px] leading-5 text-muted">
         On Pulse, <code className="font-mono text-[12.5px] text-secondary">&lt;prefix&gt;</code> is the subject prefix in the Pulse settings and{' '}
-        <code className="font-mono text-[12.5px] text-secondary">&lt;calendar&gt;</code> the calendar&apos;s alias. Webhooks filter on the short name.
+        <code className="font-mono text-[12.5px] text-secondary">&lt;location&gt;</code> the location&apos;s slug. Webhooks filter on the short name.
       </p>
       <ul aria-label="Event types" className="divide-y divide-subtle overflow-hidden rounded-lg border border-subtle bg-surface">
         {q.data.map((t) => (

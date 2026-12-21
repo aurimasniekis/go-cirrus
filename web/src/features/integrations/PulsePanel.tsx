@@ -4,17 +4,18 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ErrorState, Skeleton } from '@/components/ui/feedback'
 import { Notice } from '@/components/ui/notice'
-import { RelativeTime } from '@/components/ui/time'
 import { LinesField, Row, SectionForm, SwitchField, TextField, useSectionForm, type Parsed } from '@/features/settings/SectionForm'
 import { SettingsSection } from '@/features/settings/SettingsPage'
 import { announce } from '@/lib/announce'
 import { api } from '@/lib/api/client'
-import { pulseSettingsVersionedQuery, pulseStatusQuery } from '@/lib/api/queries'
+import { publishedEventsQuery, pulseSettingsVersionedQuery, pulseStatusQuery } from '@/lib/api/queries'
 import type { PulseSettings, PulseStatus } from '@/lib/api/types'
 import { formatCount } from '@/lib/format'
 import { useAppMutation } from '@/lib/mutation'
 import { useCan } from '@/lib/session'
 import { cn } from '@/lib/utils'
+import { eventName } from './helpers'
+import { useStamp, When } from './parts'
 
 const STATES: Record<PulseStatus['state'], { label: string; dot: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }> = {
   connected: { label: 'Connected', dot: 'bg-success', tone: 'success' },
@@ -28,8 +29,39 @@ export function PulsePanel() {
   return (
     <div className="flex flex-col gap-8">
       <PulseStatusCard />
+      <RecentPublications />
       <PulseSettingsForm />
     </div>
+  )
+}
+
+/** RecentPublications is the latest events and whether each went to Pulse. */
+function RecentPublications() {
+  const q = useQuery(publishedEventsQuery())
+  const stamp = useStamp()
+  const recent = (q.data ?? []).slice(0, 8)
+  return (
+    <SettingsSection title="Recent publications" description="The latest events Cirrus recorded. Queued ones go to Pulse; skipped ones were for a domain that is off, or Pulse was off." bare>
+      {q.isPending && <Skeleton className="h-32" />}
+      {q.isError && <ErrorState title="The published events could not be loaded" error={q.error} onRetry={() => void q.refetch()} className="py-4" />}
+      {q.data?.length === 0 && <p className="rounded-lg border border-subtle bg-surface px-4 py-6 text-center text-[13px] text-muted">Nothing published yet.</p>}
+      {recent.length > 0 && (
+        <ul aria-label="Recent publications" className="divide-y divide-subtle overflow-hidden rounded-lg border border-subtle bg-surface">
+          {recent.map((e) => (
+            <li key={e.id} className="grid gap-x-4 gap-y-0.5 px-3 py-2 sm:grid-cols-[8.5rem_1fr_auto] sm:items-center">
+              <time dateTime={e.created_at} className="text-meta font-normal tabular text-muted">
+                {stamp(e.created_at)}
+              </time>
+              <div className="min-w-0">
+                <p className="truncate text-[13px] text-primary">{e.summary || eventName(e.type)}</p>
+                <p className="truncate font-mono text-micro font-normal text-muted">{e.subject}</p>
+              </div>
+              <span>{e.pulse === 'queued' ? <Badge tone="accent">Queued</Badge> : <Badge>Skipped</Badge>}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SettingsSection>
   )
 }
 
@@ -50,7 +82,7 @@ function PulseStatusCard() {
   return (
     <SettingsSection
       title="Connection"
-      description="Cirrus publishes calendar events to Pulse as CloudEvents, through an outbox that survives restarts."
+      description="Cirrus publishes weather, warning, rule and provider events to Pulse, the NATS JetStream event bus, through an outbox that survives restarts."
       actions={
         manage && (
           <Button size="sm" onClick={() => test.mutate()} disabled={test.isPending || !s}>
@@ -73,7 +105,7 @@ function PulseStatusCard() {
             {s.client_id && <Badge>client {s.client_id}</Badge>}
             {s.since && (
               <span className="text-meta font-normal text-muted">
-                since <RelativeTime value={s.since} />
+                since <When value={s.since} />
               </span>
             )}
           </div>
@@ -104,13 +136,26 @@ function Counter({ label, value, hint, tone }: { label: string; value: number; h
   )
 }
 
-type Values = { enabled: boolean; url: string; prefix: string; proposal_events: boolean; system_events: boolean; ca: string; credentials: string; clear_credentials: boolean }
+type Values = {
+  enabled: boolean
+  url: string
+  prefix: string
+  weather_events: boolean
+  alert_events: boolean
+  rule_events: boolean
+  system_events: boolean
+  ca: string
+  credentials: string
+  clear_credentials: boolean
+}
 
 const toDraft = (p: PulseSettings): Values => ({
   enabled: p.enabled,
   url: p.url,
   prefix: p.prefix,
-  proposal_events: p.proposal_events,
+  weather_events: p.weather_events,
+  alert_events: p.alert_events,
+  rule_events: p.rule_events,
   system_events: p.system_events,
   ca: p.ca ?? '',
   credentials: '',
@@ -132,7 +177,9 @@ function fromDraft(v: Values, base: PulseSettings): Parsed<PulseSettings> {
       enabled: v.enabled,
       url,
       prefix: v.prefix.trim(),
-      proposal_events: v.proposal_events,
+      weather_events: v.weather_events,
+      alert_events: v.alert_events,
+      rule_events: v.rule_events,
       system_events: v.system_events,
       ca: v.ca.trim(),
       credentials: creds ? `${creds}\n` : undefined,
@@ -159,18 +206,22 @@ function PulseSettingsForm() {
         <>
           <SettingsSection title="Settings">
             <div className="flex flex-col gap-4">
-              <SwitchField name="enabled" label="Publish to Pulse" hint="Calendars choose what they publish on their own Publishing settings." />
+              <SwitchField name="enabled" label="Publish to Pulse" hint="Needs stored credentials. Off: events are still recorded and sent to webhooks." />
               <Row>
                 <TextField name="url" label="Address" mono placeholder="tls://pulse.example.com:4222" hint="NATS address of Pulse." />
-                <TextField name="prefix" label="Subject prefix" mono placeholder="evt.cirrus" hint="Events go to <prefix>.event.created.<calendar> and so on." />
+                <TextField name="prefix" label="Subject prefix" mono placeholder="evt.cirrus" hint="Events go to <prefix>.rule.triggered.<location> and so on." />
               </Row>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <SwitchField name="proposal_events" label="Proposal events" hint="When a client proposes a change, and when it is decided and applied." />
-                <SwitchField name="system_events" label="System events" hint="Health of accounts and calendars, and policy changes." />
-              </div>
             </div>
           </SettingsSection>
-          <SettingsSection title="Security" description="Cirrus signs in to Pulse with a NATS credentials file of its own.">
+          <SettingsSection title="Events" description="Which domains go to Pulse. These switches affect only Pulse; webhooks choose events with their own filters.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SwitchField name="weather_events" label="Weather events" hint="Conditions, precipitation start/stop, new forecasts." />
+              <SwitchField name="alert_events" label="Warning events" hint="Warnings issued, updated, ended." />
+              <SwitchField name="rule_events" label="Rule events" hint="Rules triggered and resolved, for rules that publish." />
+              <SwitchField name="system_events" label="System events" hint="Provider failures and recoveries." />
+            </div>
+          </SettingsSection>
+          <SettingsSection title="Security" description="Cirrus signs in to Pulse with a NATS credentials file of its own, allowed to publish to <prefix>.> only.">
             <div className="flex flex-col gap-4">
               <Credentials has={!!query.data?.data.has_credentials} />
               <LinesField name="ca" label="Certificate authority" minRows={3} placeholder="-----BEGIN CERTIFICATE-----" hint="PEM certificate of the CA that signed Pulse's certificate, when it is not publicly trusted." />

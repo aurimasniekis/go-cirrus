@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Activity, Archive, CalendarCheck, Globe, Info, KeyRound, RefreshCw, ScrollText, Server, ShieldCheck, Users, Webhook } from 'lucide-react'
+import { Activity, Archive, CloudSun, Gauge, Info, KeyRound, Network, Ruler, ScrollText, ShieldCheck, Users } from 'lucide-react'
 import type { FileRouteTypes } from '@/routeTree.gen'
 import type { Permission } from '@/lib/session'
 
@@ -18,7 +18,7 @@ export interface SettingsEntry {
 }
 
 /** Groups in the order they are shown. */
-export const SETTINGS_GROUPS = ['General', 'Calendars', 'Access', 'System'] as const
+export const SETTINGS_GROUPS = ['General', 'Weather', 'Access', 'System'] as const
 export type SettingsGroup = (typeof SETTINGS_GROUPS)[number]
 
 /**
@@ -33,58 +33,38 @@ export const settingsPages: SettingsEntry[] = [
     label: 'General',
     icon: Info,
     group: 'General',
-    description: 'Time zone, working hours and appearance',
-    keywords: ['about', 'theme', 'dark', 'light', 'version', 'timezone', 'time zone', 'week', 'working hours', 'date format'],
+    description: 'Name, time zone, formats, default location and contact',
+    keywords: ['about', 'theme', 'dark', 'light', 'version', 'timezone', 'time zone', 'date format', 'contact', 'user agent', 'home location'],
   },
   {
-    id: 'sync',
-    to: '/settings/sync',
-    label: 'Synchronization',
-    icon: RefreshCw,
-    group: 'Calendars',
-    perm: 'settings:read',
-    description: 'How often and how far calendars are synchronized',
-    keywords: ['sync', 'interval', 'history', 'future', 'recurring', 'stale', 'backoff', 'concurrency'],
+    id: 'providers',
+    to: '/settings/providers',
+    label: 'Weather Providers',
+    icon: CloudSun,
+    group: 'Weather',
+    perm: 'weather:read',
+    description: 'Sources of weather data, their credentials, terms and health',
+    keywords: ['providers', 'sources', 'open-meteo', 'meteo.lt', 'met norway', 'meteoalarm', 'api key', 'licence', 'attribution', 'terms'],
   },
   {
-    id: 'approvals',
-    to: '/settings/approvals',
-    label: 'Approvals',
-    icon: CalendarCheck,
-    group: 'Calendars',
+    id: 'units',
+    to: '/settings/units',
+    label: 'Units',
+    icon: Ruler,
+    group: 'Weather',
     perm: 'settings:read',
-    description: 'Expiry of proposals and default restrictions',
-    keywords: ['proposals', 'expire', 'restrictions', 'availability', 'conflicts', 'mcp'],
+    description: 'Temperature, wind, precipitation and pressure units',
+    keywords: ['celsius', 'fahrenheit', 'metric', 'imperial', 'km/h', 'mph', 'hpa', 'inches'],
   },
   {
-    id: 'google',
-    to: '/settings/google',
-    label: 'Google',
-    icon: Globe,
-    group: 'Calendars',
+    id: 'collection',
+    to: '/settings/collection',
+    label: 'Collection',
+    icon: Gauge,
+    group: 'Weather',
     perm: 'settings:read',
-    description: 'OAuth client for connecting Google accounts',
-    keywords: ['google', 'oauth', 'client id', 'client secret', 'gmail', 'workspace'],
-  },
-  {
-    id: 'caldav',
-    to: '/settings/caldav',
-    label: 'CalDAV',
-    icon: Server,
-    group: 'Calendars',
-    perm: 'settings:read',
-    description: 'Which CalDAV servers may be reached',
-    keywords: ['caldav', 'radicale', 'nextcloud', 'icloud', 'fastmail', 'networks', 'http', 'timeout'],
-  },
-  {
-    id: 'webhooks',
-    to: '/settings/webhooks',
-    label: 'Webhooks',
-    icon: Webhook,
-    group: 'Calendars',
-    perm: 'settings:read',
-    description: 'Which addresses webhooks may call',
-    keywords: ['webhooks', 'networks', 'http', 'private', 'cidr'],
+    description: 'Concurrency, stations, backfill and forecast snapshots',
+    keywords: ['collection', 'concurrency', 'backfill', 'snapshots', 'stations', 'temporary', 'warnings', 'jobs'],
   },
   { id: 'users', to: '/settings/users', label: 'Users & Access', icon: Users, group: 'Access', perm: 'users:manage', description: 'Who can sign in and what they may do', keywords: ['roles', 'accounts', 'admin', 'permissions'] },
   {
@@ -94,19 +74,29 @@ export const settingsPages: SettingsEntry[] = [
     icon: ShieldCheck,
     group: 'Access',
     description: 'Your password, two-factor and sessions',
-    keywords: ['2fa', 'totp', 'mfa', 'recovery codes', 'sign-in', 'profile', 'account'],
+    keywords: ['2fa', 'totp', 'mfa', 'recovery codes', 'sign-in', 'profile', 'account', 'sso', 'oidc'],
   },
-  { id: 'tokens', to: '/settings/tokens', label: 'API Tokens', icon: KeyRound, group: 'Access', description: 'Access for scripts and tools', keywords: ['bearer', 'terraform', 'automation'] },
-  { id: 'audit', to: '/settings/audit', label: 'Audit Logs', icon: ScrollText, group: 'System', perm: 'audit:read', description: 'Who did what, and when', keywords: ['history', 'events', 'security'] },
+  { id: 'tokens', to: '/settings/tokens', label: 'API Tokens', icon: KeyRound, group: 'Access', description: 'Access for scripts and Terraform', keywords: ['bearer', 'terraform', 'automation', 'terralink'] },
   {
     id: 'retention',
     to: '/settings/retention',
-    label: 'Retention',
+    label: 'Storage & Retention',
     icon: Archive,
     group: 'System',
     perm: 'settings:read',
-    description: 'How long proposals, deliveries and logs are kept',
-    keywords: ['retention', 'cleanup', 'delete', 'storage', 'days', 'keep', 'audit', 'deliveries'],
+    description: 'How long observations, forecasts and logs are kept',
+    keywords: ['retention', 'cleanup', 'delete', 'storage', 'days', 'keep', 'audit', 'deliveries', 'snapshots', 'observations'],
   },
-  { id: 'health', to: '/settings/health', label: 'System Health', icon: Activity, group: 'System', perm: 'settings:read', description: 'Checks of the server', keywords: ['status', 'database', 'disk'] },
+  {
+    id: 'network',
+    to: '/settings/network',
+    label: 'Network',
+    icon: Network,
+    group: 'System',
+    perm: 'settings:read',
+    description: 'Private addresses providers and webhooks may reach',
+    keywords: ['network', 'cidr', 'private', 'http', 'self-hosted', 'webhooks', 'allow'],
+  },
+  { id: 'audit', to: '/settings/audit', label: 'Audit Logs', icon: ScrollText, group: 'System', perm: 'audit:read', description: 'Who did what, and when', keywords: ['history', 'events', 'security'] },
+  { id: 'health', to: '/settings/health', label: 'System Health', icon: Activity, group: 'System', perm: 'settings:read', description: 'Checks of the server, providers and outbox', keywords: ['status', 'database', 'disk', 'outbox'] },
 ]
