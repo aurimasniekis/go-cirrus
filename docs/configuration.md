@@ -213,7 +213,7 @@ A value of 0 keeps data forever, except where noted.
 
 | Field | Default | Deletes |
 |---|---|---|
-| `observations_days` | 0 | Observations and daily summaries older than this. |
+| `observations_days` | 0 | Observations, daily summaries and nearby sensor readings older than this. |
 | `snapshots_days` | 180 | Forecast snapshots. Forecast accuracy needs them. |
 | `air_quality_days` | 90 | Air quality and pollen values. |
 | `alerts_days` | 365 | Warnings that are no longer upcoming or active. |

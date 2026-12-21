@@ -105,6 +105,29 @@ commercially or publish its data.
   under the location's sources. The station's name and distance are shown
   with every observation.
 
+- **River gauges.** The hydrological stations (water level and
+  temperature) come from the same API under the same licence and
+  attribution, and count towards the same rate limits: one request per
+  gauge near a location, hourly.
+
+## Via Lietuva (road weather)
+
+| | |
+|---|---|
+| Licence | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Terms | <https://maps.eismoinfo.lt/portal/apps/sites/#/npp/pages/rights> (the national access point's rights page) |
+| Data | <https://eismoinfo.lt/open-data> |
+| Attribution | "Road weather: © AB Via Lietuva, eismoinfo.lt, CC BY 4.0" |
+| Key | None |
+
+- **What it is.** The road weather stations of Lithuania's state road
+  administration, published as open data. Cirrus reads one public feed
+  (`/weather-conditions-service`) every 10 minutes and nothing else.
+- **No published rate limit.** Cirrus asks at most once every few
+  minutes, and its limiter allows one request every 5 seconds.
+- **Credit Via Lietuva** wherever its readings appear. Cirrus does this
+  with the attribution line under the nearby card and in MCP answers.
+
 ## MET Norway
 
 | | |

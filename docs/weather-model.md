@@ -54,6 +54,7 @@ Each metric has:
 | `point` | Observations and hourly forecasts, e.g. temperature, precipitation, wind_gust, uv_index |
 | `daily` | Daily forecasts and summaries, e.g. temperature_min/max/mean, precipitation_sum, precipitation_hours, wind_gust_max, sunshine_duration_sum, daylight_duration |
 | `air` | Air quality and pollen, e.g. european_aqi, us_aqi, pm2_5, pm10, ozone, birch_pollen, grass_pollen |
+| `sensor` | Readings of sensors near a location, never a location's own values: road_surface_temperature, road_freezing_point, road_friction (0–1), water_level (cm against the gauge's zero), water_temperature. Road stations also report point metrics (temperature, dew_point, visibility, wind) |
 
 ## Units
 
