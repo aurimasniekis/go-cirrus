@@ -161,6 +161,20 @@ func TestLocationLifecycleKeepsHistory(t *testing.T) {
 	if *pub != 54.69 {
 		t.Errorf("approximate latitude %v", *pub)
 	}
+
+	// Removed again, it comes back under its former slug too, at the
+	// position asked for, and the later slug becomes an alias.
+	if err := c.RemoveLocation(ctx, "home"); err != nil {
+		t.Fatal(err)
+	}
+	pos := 7
+	old, err := c.CreateLocation(ctx, catalog.LocationInput{Name: "Vilnius", Slug: "vilnius", Latitude: 54.6872, Longitude: 25.2797, Position: &pos})
+	if err != nil || old.ID != home.ID || old.Slug != "vilnius" || old.Position != 7 {
+		t.Fatalf("not restored under the former slug: %+v %v", old, err)
+	}
+	if got, err := c.Location(ctx, "home"); err != nil || got.ID != home.ID {
+		t.Fatalf("the later slug is no alias: %v", err)
+	}
 }
 
 func slugs(ps []catalog.Provider) []string {

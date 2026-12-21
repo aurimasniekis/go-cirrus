@@ -218,7 +218,9 @@ func (s *Service) normalize(ctx context.Context, in *Input) ([]string, error) {
 			v.Check(false, "locations", "location %q not found", ref)
 			continue
 		}
-		ids = append(ids, l.ID)
+		if !slices.Contains(ids, l.ID) { // two names of one location count once
+			ids = append(ids, l.ID)
+		}
 	}
 	return ids, v.Err()
 }

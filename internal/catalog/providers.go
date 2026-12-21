@@ -316,7 +316,9 @@ func hintOf(key string) string {
 	return hint(key)
 }
 
-func isUnique(err error) bool { return err != nil && strings.Contains(err.Error(), "UNIQUE constraint failed") }
+func isUnique(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "UNIQUE constraint failed")
+}
 
 // UpdateProvider changes an instance. The type cannot change.
 func (c *Catalog) UpdateProvider(ctx context.Context, ref string, in ProviderInput, check func(Provider) error) (Provider, error) {

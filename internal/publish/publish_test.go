@@ -191,7 +191,7 @@ func TestCurrentChanges(t *testing.T) {
 	}{
 		{weather.ConditionCloudy, nil, 0, nil}, // baseline
 		{weather.ConditionRain, f(0.4), 40 * time.Minute, []string{"conditions_changed", "precipitation_started"}},
-		{weather.ConditionCloudy, f(0.3), 10 * time.Minute, nil},                // within the hold; still raining by amount
+		{weather.ConditionCloudy, f(0.3), 10 * time.Minute, nil}, // within the hold; still raining by amount
 		{weather.ConditionCloudy, f(0), 40 * time.Minute, []string{"conditions_changed", "precipitation_stopped"}},
 		{weather.ConditionRain, f(0), 40 * time.Minute, []string{"conditions_changed"}}, // the gauge says dry
 	}

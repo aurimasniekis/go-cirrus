@@ -44,7 +44,10 @@ func setup(t *testing.T) *env {
 	e.svc = alerts.New(st, e.cat)
 	e.now = time.Date(2026, 12, 21, 9, 0, 0, 0, time.UTC)
 	e.svc.SetClock(func() time.Time { return e.now })
-	e.svc.Changed = func(_ context.Context, _ *sqlitedb.Tx, c alerts.Change) error { e.changes = append(e.changes, c); return nil }
+	e.svc.Changed = func(_ context.Context, _ *sqlitedb.Tx, c alerts.Change) error {
+		e.changes = append(e.changes, c)
+		return nil
+	}
 	e.alarm, _ = e.cat.CreateProvider(e.ctx, catalog.ProviderInput{Type: "meteoalarm"})
 	e.vilnius, err = e.cat.CreateLocation(e.ctx, catalog.LocationInput{Name: "Vilnius", Latitude: 54.6872, Longitude: 25.2797, Timezone: "Europe/Vilnius"})
 	if err != nil {

@@ -523,7 +523,9 @@ func (s *Service) get(ctx context.Context, q querier, id string) (Alert, error) 
 }
 
 // Get returns a warning by ID.
-func (s *Service) Get(ctx context.Context, id string) (Alert, error) { return s.get(ctx, s.st.Read(), id) }
+func (s *Service) Get(ctx context.Context, id string) (Alert, error) {
+	return s.get(ctx, s.st.Read(), id)
+}
 
 // Filter narrows List.
 type Filter struct {

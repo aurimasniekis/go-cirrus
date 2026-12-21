@@ -123,7 +123,7 @@ func WMO(code int) Condition {
 		return ConditionSnow
 	case 75, 86:
 		return ConditionHeavySnow
-	case 95:
+	case 95, 97: // 97 (heavy thunderstorm) is WMO 4677's, which Open-Meteo does not document but some models send
 		return ConditionThunderstorm
 	case 96, 99:
 		return ConditionHail
@@ -188,6 +188,8 @@ func WMOText(code int) string {
 		return "Thunderstorm"
 	case 96:
 		return "Thunderstorm with slight hail"
+	case 97:
+		return "Heavy thunderstorm"
 	case 99:
 		return "Thunderstorm with heavy hail"
 	}

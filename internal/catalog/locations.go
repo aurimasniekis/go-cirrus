@@ -411,6 +411,32 @@ func (c *Catalog) CreateLocation(ctx context.Context, in LocationInput) (Locatio
 		var removed int64
 		var version int64
 		err := tx.QueryRowContext(ctx, `SELECT id, removed_at, version FROM locations WHERE slug = ?`, in.Slug).Scan(&id, &removed, &version)
+		if errors.Is(err, sql.ErrNoRows) {
+			// The slug may be a former slug of a removed location: that
+			// location comes back under it, with its history, and its
+			// later slug becomes an alias.
+			var cur string
+			aerr := tx.QueryRowContext(ctx, `SELECT l.id, l.slug, l.removed_at, l.version FROM location_aliases a JOIN locations l ON l.id = a.location_id
+				WHERE a.alias = ?`, in.Slug).Scan(&id, &cur, &removed, &version)
+			switch {
+			case aerr == nil && removed == 0:
+				return apperr.New(apperr.CodeAlreadyExists, "%q is an alias of another location", in.Slug)
+			case aerr == nil:
+				if _, err := tx.ExecContext(ctx, `DELETE FROM location_aliases WHERE alias = ?`, in.Slug); err != nil {
+					return err
+				}
+				if _, err := tx.ExecContext(ctx, `INSERT INTO location_aliases (alias, location_id) VALUES (?, ?) ON CONFLICT DO NOTHING`,
+					cur, id); err != nil {
+					return err
+				}
+				if _, err := tx.ExecContext(ctx, `UPDATE locations SET slug = ? WHERE id = ?`, in.Slug, id); err != nil {
+					return err
+				}
+				err = nil
+			case !errors.Is(aerr, sql.ErrNoRows):
+				return aerr
+			}
+		}
 		switch {
 		case err == nil && removed == 0:
 			return apperr.New(apperr.CodeAlreadyExists, "a location with slug %q exists", in.Slug)
@@ -420,6 +446,11 @@ func (c *Catalog) CreateLocation(ctx context.Context, in LocationInput) (Locatio
 				updated_at = ?, version = version + 1 WHERE id = ?`, in.Name, in.Description, in.Latitude, in.Longitude, in.Elevation, in.Timezone,
 				in.Country, in.Admin, in.Kind, in.Privacy, tags, collect, sources, collection, expires, now, id); err != nil {
 				return err
+			}
+			if in.Position != nil {
+				if _, err := tx.ExecContext(ctx, `UPDATE locations SET position = ? WHERE id = ?`, *in.Position, id); err != nil {
+					return err
+				}
 			}
 			return c.st.Record(ctx, tx, store.Change{Kind: "location", Action: "restore", ID: id, Name: in.Slug, Version: version + 1,
 				Details: map[string]any{"kind": in.Kind}})
@@ -767,26 +798,91 @@ func (c *Catalog) RefreshSites(ctx context.Context, p Provider) (int, error) {
 	if sites == nil {
 		return 0, nil
 	}
-	err = c.st.Tx(ctx, "provider.sites", func(tx *sqlitedb.Tx) error {
-		now := tx.NowMillis()
-		for _, s := range sites {
-			if !weather.ValidCoordinates(s.Latitude, s.Longitude) || s.Code == "" {
-				continue
-			}
-			if _, err := tx.ExecContext(ctx, `INSERT INTO provider_sites (provider_id, kind, code, name, latitude, longitude, elevation, country, admin,
-				updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (provider_id, kind, code) DO UPDATE SET name = excluded.name,
-				latitude = excluded.latitude, longitude = excluded.longitude, elevation = excluded.elevation, country = excluded.country,
-				admin = excluded.admin, updated_at = excluded.updated_at`, p.ID, s.Kind, s.Code, s.Name, s.Latitude, s.Longitude, s.Elevation,
-				s.Country, s.Admin, now); err != nil {
-				return err
-			}
+	return len(sites), c.storeSites(ctx, p.ID, sites)
+}
+
+// sitesBatch bounds the rows written in one transaction, so a list of
+// thousands of places does not hold the database's single writer.
+const sitesBatch = 200
+
+// storeSites brings a provider's stored sites in line with list: new and
+// changed sites are written in short batches, unchanged ones are left
+// alone, and sites the provider no longer lists are deleted (bindings to
+// them stay until rebound, so history keeps its station code).
+func (c *Catalog) storeSites(ctx context.Context, providerID string, list []Site) error {
+	type key struct{ kind, code string }
+	rows, err := c.st.Read().QueryContext(ctx, `SELECT kind, code, name, latitude, longitude, elevation, country, admin FROM provider_sites
+		WHERE provider_id = ?`, providerID)
+	stored, err := store.Collect(rows, err, func(r *sql.Rows) (Site, error) {
+		var s Site
+		var elev sql.NullFloat64
+		err := r.Scan(&s.Kind, &s.Code, &s.Name, &s.Latitude, &s.Longitude, &elev, &s.Country, &s.Admin)
+		if elev.Valid {
+			s.Elevation = &elev.Float64
 		}
-		// Sites the provider no longer lists go; bindings to them stay
-		// until rebound, so history keeps its station code.
-		_, err := tx.ExecContext(ctx, `DELETE FROM provider_sites WHERE provider_id = ? AND updated_at < ?`, p.ID, now)
-		return err
+		return s, err
 	})
-	return len(sites), err
+	if err != nil {
+		return err
+	}
+	old := make(map[key]Site, len(stored))
+	for _, s := range stored {
+		old[key{s.Kind, s.Code}] = s
+	}
+	same := func(a, b Site) bool {
+		ea, eb := a.Elevation != nil, b.Elevation != nil
+		return a.Name == b.Name && a.Latitude == b.Latitude && a.Longitude == b.Longitude && a.Country == b.Country && a.Admin == b.Admin &&
+			ea == eb && (!ea || *a.Elevation == *b.Elevation)
+	}
+	var changed []Site
+	seen := map[key]bool{}
+	for _, s := range list {
+		k := key{s.Kind, s.Code}
+		if !weather.ValidCoordinates(s.Latitude, s.Longitude) || s.Code == "" || seen[k] {
+			continue
+		}
+		seen[k] = true
+		if o, ok := old[k]; !ok || !same(o, s) {
+			changed = append(changed, s)
+		}
+	}
+	var gone []key
+	for k := range old {
+		if !seen[k] {
+			gone = append(gone, k)
+		}
+	}
+	for len(changed) > 0 || len(gone) > 0 {
+		n := min(len(changed), sitesBatch)
+		batch := changed[:n]
+		changed = changed[n:]
+		m := min(len(gone), sitesBatch-n)
+		del := gone[:m]
+		gone = gone[m:]
+		err := c.st.Tx(ctx, "provider.sites", func(tx *sqlitedb.Tx) error {
+			now := tx.NowMillis()
+			for _, s := range batch {
+				if _, err := tx.ExecContext(ctx, `INSERT INTO provider_sites (provider_id, kind, code, name, latitude, longitude, elevation, country,
+					admin, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (provider_id, kind, code) DO UPDATE SET name = excluded.name,
+					latitude = excluded.latitude, longitude = excluded.longitude, elevation = excluded.elevation, country = excluded.country,
+					admin = excluded.admin, updated_at = excluded.updated_at`, providerID, s.Kind, s.Code, s.Name, s.Latitude, s.Longitude,
+					s.Elevation, s.Country, s.Admin, now); err != nil {
+					return err
+				}
+			}
+			for _, k := range del {
+				if _, err := tx.ExecContext(ctx, `DELETE FROM provider_sites WHERE provider_id = ? AND kind = ? AND code = ?`,
+					providerID, k.kind, k.code); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // AutoBind chooses, for every usable provider, the nearest station and

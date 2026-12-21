@@ -109,7 +109,9 @@ func freshness(p catalog.Provider, cap provider.Capability, at, now time.Time) w
 	return weather.FreshnessOf(now.Sub(at), spec.FreshFor, spec.StaleFor)
 }
 
-func (s *Service) providers(ctx context.Context) ([]catalog.Provider, error) { return s.cat.Providers(ctx) }
+func (s *Service) providers(ctx context.Context) ([]catalog.Provider, error) {
+	return s.cat.Providers(ctx)
+}
 
 func sourceOf(p catalog.Provider) Source {
 	return Source{Provider: p.Slug, ProviderName: p.Name, Attribution: p.Info.Attribution, Freshness: weather.Unavailable}

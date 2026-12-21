@@ -45,7 +45,9 @@ func (f *fake) Forecast(context.Context, catalog.Location) (wxview.Forecast, err
 	return fc, nil
 }
 
-func (f *fake) Alerts(context.Context, catalog.Location) ([]alerts.Alert, error) { return f.alerts, nil }
+func (f *fake) Alerts(context.Context, catalog.Location) ([]alerts.Alert, error) {
+	return f.alerts, nil
+}
 
 type env struct {
 	ctx    context.Context
@@ -64,7 +66,10 @@ func setup(t *testing.T) *env {
 	e.in = &fake{fresh: weather.Fresh, now: &e.now}
 	e.svc = rules.New(st, cat, e.in)
 	e.svc.SetClock(func() time.Time { return e.now })
-	e.svc.Changed = func(_ context.Context, _ *sqlitedb.Tx, ev rules.Event) error { e.events = append(e.events, ev); return nil }
+	e.svc.Changed = func(_ context.Context, _ *sqlitedb.Tx, ev rules.Event) error {
+		e.events = append(e.events, ev)
+		return nil
+	}
 	var err error
 	e.loc, err = cat.CreateLocation(e.ctx, catalog.LocationInput{Name: "Home", Latitude: 54.68, Longitude: 25.28, Timezone: "Europe/Vilnius"})
 	if err != nil {
