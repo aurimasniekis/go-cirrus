@@ -29,8 +29,8 @@ read it through MCP.
 
 ## Features
 
-- **Several providers, side by side.** Open-Meteo, Meteo.lt, MET Norway and MeteoAlarm for warnings, and Via Lietuva for
-  roads. Every value records which provider supplied it, how it was produced and when it was fetched. Forecasts from
+- **Several providers, side by side.** Open-Meteo, Meteo.lt and MET Norway for weather, MeteoAlarm for official
+  warnings, Via Lietuva for road stations and Meteo.lt for river gauges. Every value records which provider supplied it, how it was produced and when it was fetched. Forecasts from
   different providers are compared, never averaged into one.
 - **Per-location source order.** Each location lists its providers in order. Current conditions fall back metric by
   metric; a forecast comes from the first provider that answers, and metrics it lacks are filled from the next ones.
