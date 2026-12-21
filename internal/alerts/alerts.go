@@ -145,6 +145,9 @@ func tp(v int64) *time.Time {
 	return &t
 }
 
+// ingestBatch is how many warnings one transaction stores.
+const ingestBatch = 50
+
 // Ingest stores the warnings read from a country's feed and reports how
 // many changed. Warnings in force that the feed no longer carries are
 // marked missing, then withdrawn after the grace period.
@@ -161,34 +164,18 @@ func (s *Service) Ingest(ctx context.Context, p catalog.Provider, country string
 	// Oldest first, so a referenced warning is known before its update.
 	slices.SortStableFunc(list, func(a, b weather.Alert) int { return a.Sent.Compare(b.Sent) })
 	changed := 0
-	err = s.st.Tx(ctx, "alerts.ingest", func(tx *sqlitedb.Tx) error {
-		seen := map[string]bool{}
-		for _, a := range list {
-			if a.ProviderID == "" {
-				continue
-			}
-			seen[a.ProviderID] = true
-			n, err := s.upsert(ctx, tx, p, country, a, now, locs)
-			if err != nil {
-				return err
-			}
-			changed += n
-			// The warnings it references are over.
-			to := Superseded
-			switch a.MsgType {
-			case "Cancel":
-				to = Cancelled
-			case "AllClear":
-				to = Ended
-			}
-			for _, ref := range a.References {
-				n, err := s.transition(ctx, tx, p.ID, ref, to, "by "+a.MsgType+" "+a.ProviderID, true)
-				if err != nil {
-					return err
-				}
-				changed += n
-			}
+	seen := make(map[string]bool, len(list))
+	// A big feed (thousands of warnings) is stored in batches, each its own
+	// transaction, so the write lock is never held for the whole feed.
+	for start := 0; start < len(list); start += ingestBatch {
+		batch := list[start:min(start+ingestBatch, len(list))]
+		n, err := s.ingestBatch(ctx, p, country, batch, now, locs, seen)
+		changed += n
+		if err != nil {
+			return changed, err
 		}
+	}
+	err = s.st.Tx(ctx, "alerts.ingest", func(tx *sqlitedb.Tx) error {
 		rows, err := tx.QueryContext(ctx, `SELECT provider_alert_id, missing_since FROM weather_alerts WHERE provider_id = ? AND country = ?
 			AND status IN ('upcoming', 'active')`, p.ID, country)
 		type miss struct {
@@ -216,6 +203,43 @@ func (s *Service) Ingest(ctx context.Context, p catalog.Provider, country string
 			}
 			if now.Sub(time.UnixMilli(m.since)) >= grace {
 				n, err := s.transition(ctx, tx, p.ID, m.id, Withdrawn, "no longer in the provider's feed (not a cancellation by the issuer)", false)
+				if err != nil {
+					return err
+				}
+				changed += n
+			}
+		}
+		return nil
+	})
+	return changed, err
+}
+
+// ingestBatch stores some of a feed's warnings in one transaction.
+func (s *Service) ingestBatch(ctx context.Context, p catalog.Provider, country string, list []weather.Alert, now time.Time,
+	locs []catalog.Location, seen map[string]bool) (int, error) {
+	changed := 0
+	err := s.st.Tx(ctx, "alerts.ingest", func(tx *sqlitedb.Tx) error {
+		changed = 0
+		for _, a := range list {
+			if a.ProviderID == "" {
+				continue
+			}
+			seen[a.ProviderID] = true
+			n, err := s.upsert(ctx, tx, p, country, a, now, locs)
+			if err != nil {
+				return err
+			}
+			changed += n
+			// The warnings it references are over.
+			to := Superseded
+			switch a.MsgType {
+			case "Cancel":
+				to = Cancelled
+			case "AllClear":
+				to = Ended
+			}
+			for _, ref := range a.References {
+				n, err := s.transition(ctx, tx, p.ID, ref, to, "by "+a.MsgType+" "+a.ProviderID, true)
 				if err != nil {
 					return err
 				}

@@ -134,6 +134,10 @@ type feed struct {
 	} `json:"warnings"`
 }
 
+// maxFeed is the response limit for a country feed: the Netherlands feed alone
+// passed 16 MiB (about 17,000 warnings, most of them long expired).
+const maxFeed = fetch.MaxBodyCeiling
+
 // Alerts implements provider.AlertReader: every alert in the country's feed,
 // expired ones included (the alerts service decides what is in force).
 func (c *Client) Alerts(ctx context.Context, country string) ([]weather.Alert, error) {
@@ -142,7 +146,7 @@ func (c *Client) Alerts(ctx context.Context, country string) ([]weather.Alert, e
 		return nil, fmt.Errorf("MeteoAlarm has no feed for %q", country)
 	}
 	resp, err := c.d.Fetch.Get(ctx, fetch.Request{Provider: c.d.ID, URL: strings.TrimRight(c.d.Endpoint(), "/") + "/api/v1/warnings/feeds-" + slug,
-		Limits: c.d.Limits(), Timeout: c.d.Timeout()})
+		Limits: c.d.Limits(), Timeout: c.d.Timeout(), MaxBody: maxFeed})
 	if err != nil {
 		return nil, err
 	}

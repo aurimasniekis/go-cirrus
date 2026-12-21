@@ -2,6 +2,8 @@ package meteoalarm
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -10,6 +12,38 @@ import (
 	"github.com/aurimasniekis/go-cirrus/internal/provider"
 	"github.com/aurimasniekis/go-cirrus/internal/provider/providertest"
 )
+
+// The Netherlands feed passed 16 MiB; a feed that size must be read whole.
+func TestFeedLargerThanTheDefaultLimit(t *testing.T) {
+	var feed struct {
+		Warnings []map[string]any `json:"warnings"`
+	}
+	if err := json.Unmarshal([]byte(providertest.Fixture(t, "feeds-lithuania.json")), &feed); err != nil || len(feed.Warnings) == 0 {
+		t.Fatal(err)
+	}
+	var sb strings.Builder
+	sb.WriteString(`{"warnings":[`)
+	n := 0
+	for ; sb.Len() < 17<<20; n++ {
+		w := feed.Warnings[n%len(feed.Warnings)]
+		w["alert"].(map[string]any)["identifier"] = fmt.Sprintf("urn:test:%d", n)
+		b, _ := json.Marshal(w)
+		if n > 0 {
+			sb.WriteByte(',')
+		}
+		sb.Write(b)
+	}
+	sb.WriteString("]}")
+	body := sb.String()
+	c := providertest.Open(t, Adapter{}, provider.Config{}, "", func(*http.Request) (int, string) { return 200, body })
+	alerts, err := c.(provider.AlertReader).Alerts(context.Background(), "nl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(alerts) == 0 || len(alerts) > n {
+		t.Fatalf("%d alerts of %d warnings", len(alerts), n)
+	}
+}
 
 func TestLithuanianFeed(t *testing.T) {
 	var path string
