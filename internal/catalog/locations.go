@@ -1,10 +1,12 @@
 package catalog
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"regexp"
 	"slices"
@@ -951,4 +953,61 @@ func (l Location) PublicCoordinates(level string) (lat, lon *float64) {
 	}
 	a, b := l.Latitude, l.Longitude
 	return &a, &b
+}
+
+// Temporary returns the temporary location of a point, creating it when
+// needed and extending its life when it exists. Points are snapped to
+// 0.01° (about 1 km) so nearby questions share one location and its
+// collected data. Temporary locations are approximate: their coordinates
+// are never disclosed more precisely than that.
+//
+// timezone is the point's IANA zone when the caller knows it (a geocoder
+// does); otherwise a fixed offset from the longitude is used, which has no
+// daylight saving time.
+func (c *Catalog) Temporary(ctx context.Context, lat, lon float64, name, timezone string) (Location, error) {
+	if !weather.ValidCoordinates(lat, lon) {
+		return Location{}, apperr.New(apperr.CodeInvalid, "coordinates out of range")
+	}
+	lat, lon = math.Round(lat*100)/100, math.Round(lon*100)/100
+	slug := tempSlug(lat, lon)
+	if l, err := c.Location(ctx, slug); err == nil && l.RemovedAt == nil {
+		col, err := settings.Get[settings.Collection](ctx, c.st.Read())
+		if err != nil {
+			return l, err
+		}
+		if l.Kind == KindTemporary {
+			_, err = c.st.Write().ExecContext(ctx, `UPDATE locations SET expires_at = ? WHERE id = ? AND kind = 'temporary'`,
+				time.Now().Add(time.Duration(col.TemporaryHours)*time.Hour).UnixMilli(), l.ID)
+		}
+		return l, err
+	}
+	if strings.TrimSpace(name) == "" {
+		name = fmt.Sprintf("%.2f, %.2f", lat, lon)
+	}
+	if len(name) > 100 {
+		name = name[:100]
+	}
+	return c.CreateLocation(ctx, LocationInput{Slug: slug, Name: name, Latitude: lat, Longitude: lon, Kind: KindTemporary,
+		Privacy: PrivacyApproximate, Timezone: cmp.Or(timezone, zoneGuess(lon))})
+}
+
+func tempSlug(lat, lon float64) string {
+	ns, ew := "n", "e"
+	if lat < 0 {
+		ns, lat = "s", -lat
+	}
+	if lon < 0 {
+		ew, lon = "w", -lon
+	}
+	return fmt.Sprintf("tmp-%04d%s-%05d%s", int(math.Round(lat*100)), ns, int(math.Round(lon*100)), ew)
+}
+
+// zoneGuess is the fixed UTC offset nearest a longitude, as an Etc zone.
+func zoneGuess(lon float64) string {
+	h := int(math.Round(lon / 15))
+	if h == 0 {
+		return "UTC"
+	}
+	// Etc zones have inverted signs.
+	return fmt.Sprintf("Etc/GMT%+d", -h)
 }

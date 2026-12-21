@@ -688,3 +688,57 @@ func (c *Collector) execute(ctx context.Context, j Job, p catalog.Provider) (out
 	}
 	return out, nil
 }
+
+// Ensure collects a location's data now and waits (up to wait) until each
+// of its jobs has run once since, for answers about a location that was
+// just made (a temporary one). It reports the jobs still pending when the
+// wait ended; their data is simply missing from the answer.
+func (c *Collector) Ensure(ctx context.Context, locationID string, wait time.Duration) (pending int, err error) {
+	if err := c.Plan(ctx); err != nil {
+		return 0, err
+	}
+	jobs, err := c.Jobs(ctx, locationID)
+	if err != nil {
+		return 0, err
+	}
+	// Jobs that ran recently enough are not repeated.
+	start := time.Now()
+	stale := false
+	for _, j := range jobs {
+		if j.LastRunAt == nil || j.NextRunAt != nil && !j.NextRunAt.After(start) {
+			stale = true
+		}
+	}
+	if !stale {
+		return 0, nil
+	}
+	if _, err := c.RunNow(ctx, locationID, ""); err != nil {
+		return 0, err
+	}
+	deadline := time.NewTimer(wait)
+	defer deadline.Stop()
+	tick := time.NewTicker(100 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		jobs, err := c.Jobs(ctx, locationID)
+		if err != nil {
+			return 0, err
+		}
+		pending = 0
+		for _, j := range jobs {
+			if j.LastRunAt == nil || j.LastRunAt.Before(start.Truncate(time.Millisecond)) {
+				pending++
+			}
+		}
+		if pending == 0 {
+			return 0, nil
+		}
+		select {
+		case <-ctx.Done():
+			return pending, ctx.Err()
+		case <-deadline.C:
+			return pending, nil
+		case <-tick.C:
+		}
+	}
+}

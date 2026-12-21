@@ -1,8 +1,9 @@
 // Package clients manages MCP clients: the agents that reach Cirrus's
-// tools with a bearer token. A client sees a calendar only through a grant,
-// and what it may do there is the lower of the grant and the calendar's
-// policy (package policy). Clients are not people: they never hold user
-// permissions and can never decide proposals.
+// weather tools with a bearer token. A client sees the locations it is
+// granted (or all saved ones, when allowed), may ask about arbitrary
+// coordinates only when allowed, and learns coordinates only as precisely
+// as its disclosure level says. Clients are not people: an MCP token never
+// reaches the management API.
 package clients
 
 import (
@@ -24,49 +25,49 @@ import (
 	"github.com/aurimasniekis/go-x/ulid"
 
 	"github.com/aurimasniekis/go-cirrus/internal/catalog"
-	"github.com/aurimasniekis/go-cirrus/internal/policy"
 	"github.com/aurimasniekis/go-cirrus/internal/store"
 )
 
-// Grant gives a client access to one calendar.
-type Grant struct {
-	CalendarID string       `json:"calendar_id"`
-	Calendar   string       `json:"calendar" doc:"Alias of the calendar"`
-	Access     policy.Grant `json:"access" enum:"none,availability,read,propose,write" doc:"none keeps the calendar from the client although its account is granted"`
-	// Effective is the access the client really has: the lower of the
-	// grant and the calendar's policy, read-only where Cirrus cannot
-	// write, hidden for calendars that are not synchronized.
-	Effective policy.Access `json:"effective" enum:"hidden,availability_only,read_only,approval_required,auto_approve"`
-}
+// Coordinate disclosure levels.
+const (
+	CoordinatesExact       = "exact"
+	CoordinatesApproximate = "approximate"
+	CoordinatesHidden      = "hidden"
+)
 
-// AccountGrant is what a client is given for every calendar of an account
-// that has no grant of its own.
-type AccountGrant struct {
-	AccountID string       `json:"account_id"`
-	Account   string       `json:"account" doc:"Slug of the account"`
-	Access    policy.Grant `json:"access" enum:"availability,read,propose,write"`
+// LocationGrant names a location a client may use.
+type LocationGrant struct {
+	LocationID string `json:"location_id"`
+	Location   string `json:"location" doc:"Slug of the location"`
+	Name       string `json:"name"`
 }
 
 // Client is an MCP client.
 type Client struct {
-	ID            string    `json:"id"`
-	Slug          string    `json:"slug"`
-	Name          string    `json:"name"`
-	Description   string    `json:"description"`
-	Enabled       bool      `json:"enabled"`
-	Tools         []string  `json:"tools" doc:"Tools the client may call; empty: all"`
-	RatePerMinute int       `json:"rate_per_minute"`
-	ExpiresAt     time.Time `json:"expires_at,omitzero"`
-	LastUsedAt    time.Time `json:"last_used_at,omitzero"`
-	RequestCount  int64     `json:"request_count"`
-	Grants        []Grant   `json:"grants" doc:"Grants of single calendars; they override the account grants"`
-	// AccountGrants apply to every calendar of an account without a grant
-	// of its own, those discovered later included.
-	AccountGrants []AccountGrant `json:"account_grants"`
-	Tokens        []Token        `json:"tokens"`
-	CreatedAt     time.Time      `json:"created_at"`
-	UpdatedAt     time.Time      `json:"updated_at"`
-	Version       int64          `json:"version"`
+	ID          string   `json:"id"`
+	Slug        string   `json:"slug"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Enabled     bool     `json:"enabled"`
+	Tools       []string `json:"tools" doc:"Tools the client may call; empty: all"`
+	// AllLocations grants every saved location, present and future.
+	AllLocations bool `json:"all_locations" doc:"Every saved location, including ones added later"`
+	// ArbitraryLocations allows weather of coordinates or place names that
+	// are not saved locations.
+	ArbitraryLocations bool `json:"arbitrary_locations" doc:"May ask about coordinates and places that are not saved locations"`
+	// Coordinates is how precisely the client learns where locations are.
+	Coordinates string `json:"coordinates" enum:"exact,approximate,hidden" doc:"exact; approximate (about 1 km); hidden. A location's own privacy still applies."`
+	// HistoryDays limits how far back the client may read history.
+	HistoryDays   int             `json:"history_days" doc:"How many days of history the client may read; 0: none"`
+	RatePerMinute int             `json:"rate_per_minute"`
+	ExpiresAt     time.Time       `json:"expires_at,omitzero"`
+	LastUsedAt    time.Time       `json:"last_used_at,omitzero"`
+	RequestCount  int64           `json:"request_count"`
+	Locations     []LocationGrant `json:"locations" doc:"Locations granted one by one"`
+	Tokens        []Token         `json:"tokens"`
+	CreatedAt     time.Time       `json:"created_at"`
+	UpdatedAt     time.Time       `json:"updated_at"`
+	Version       int64           `json:"version"`
 	// ETag is the tag to send as If-Match when changing this version.
 	humakit.ETagField
 }
@@ -74,7 +75,7 @@ type Client struct {
 // VersionOf is the ETag source.
 func (c Client) VersionOf() any { return c.Version }
 
-// Token is an issued client token, never its secret.
+// Token is one bearer token of a client; the secret is never stored.
 type Token struct {
 	ID         string    `json:"id"`
 	Name       string    `json:"name"`
@@ -86,16 +87,21 @@ type Token struct {
 
 // Input creates or changes a client.
 type Input struct {
-	Name          string    `json:"name" minLength:"1" maxLength:"100"`
-	Slug          string    `json:"slug,omitempty" maxLength:"63" doc:"Default: from the name"`
-	Description   string    `json:"description,omitempty" maxLength:"1000"`
-	Enabled       bool      `json:"enabled"`
-	Tools         []string  `json:"tools,omitempty" doc:"Tool names; empty: all"`
-	RatePerMinute *int      `json:"rate_per_minute,omitempty" minimum:"0" maximum:"10000" doc:"Calls a minute; left out: 120; 0: no limit"`
-	ExpiresAt     time.Time `json:"expires_at,omitzero" doc:"The client stops working then; empty: never"`
+	Name               string    `json:"name" minLength:"1" maxLength:"100"`
+	Slug               string    `json:"slug,omitempty" maxLength:"63" doc:"Default: from the name"`
+	Description        string    `json:"description,omitempty" maxLength:"1000"`
+	Enabled            bool      `json:"enabled"`
+	Tools              []string  `json:"tools,omitempty" doc:"Tool names; empty: all"`
+	AllLocations       bool      `json:"all_locations,omitempty"`
+	ArbitraryLocations bool      `json:"arbitrary_locations,omitempty"`
+	Coordinates        string    `json:"coordinates,omitempty" enum:"exact,approximate,hidden" doc:"Default approximate"`
+	HistoryDays        *int      `json:"history_days,omitempty" minimum:"0" maximum:"36600" doc:"Default 30"`
+	Locations          *[]string `json:"locations,omitempty" doc:"Slugs of granted locations; left out: unchanged (none for a new client)"`
+	RatePerMinute      *int      `json:"rate_per_minute,omitempty" minimum:"0" maximum:"10000" doc:"Calls a minute; left out: 120; 0: no limit"`
+	ExpiresAt          time.Time `json:"expires_at,omitzero" doc:"The client stops working then; empty: never"`
 }
 
-// DefaultRate is the rate limit of a client that sets none, in calls a minute.
+// DefaultRate is the default calls a minute of a client.
 const DefaultRate = 120
 
 func ptr[T any](v T) *T { return &v }
@@ -126,13 +132,15 @@ func New(st *store.Store, cat *catalog.Catalog) (*Service, error) {
 	return &Service{st: st, cat: cat, tokens: tm, buckets: map[string]*bucket{}}, nil
 }
 
-const cols = `id, slug, name, description, enabled, tools, rate_per_minute, expires_at, last_used_at, request_count, created_at, updated_at, version`
+const cols = `id, slug, name, description, enabled, tools, all_locations, arbitrary_locations, coordinates, history_days, rate_per_minute, expires_at,
+	last_used_at, request_count, created_at, updated_at, version`
 
 func scan(r interface{ Scan(...any) error }) (Client, error) {
 	var c Client
 	var tools string
 	var exp, used, created, updated int64
-	err := r.Scan(&c.ID, &c.Slug, &c.Name, &c.Description, &c.Enabled, &tools, &c.RatePerMinute, &exp, &used, &c.RequestCount, &created, &updated, &c.Version)
+	err := r.Scan(&c.ID, &c.Slug, &c.Name, &c.Description, &c.Enabled, &tools, &c.AllLocations, &c.ArbitraryLocations, &c.Coordinates, &c.HistoryDays,
+		&c.RatePerMinute, &exp, &used, &c.RequestCount, &created, &updated, &c.Version)
 	if err != nil {
 		return c, err
 	}
@@ -157,58 +165,26 @@ func (s *Service) List(ctx context.Context) ([]Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	cals, err := s.calendars(ctx)
-	if err != nil {
-		return nil, err
-	}
 	for i := range list {
-		if err := s.fill(ctx, &list[i], cals); err != nil {
+		if err := s.fill(ctx, &list[i]); err != nil {
 			return nil, err
 		}
 	}
 	return list, nil
 }
 
-func (s *Service) calendars(ctx context.Context) (map[string]catalog.Calendar, error) {
-	all, err := s.cat.Calendars(ctx, catalog.CalendarFilter{})
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]catalog.Calendar, len(all))
-	for _, c := range all {
-		out[c.ID] = c
-	}
-	return out, nil
-}
-
-func (s *Service) fill(ctx context.Context, c *Client, cals map[string]catalog.Calendar) error {
-	rows, err := s.st.Read().QueryContext(ctx, `SELECT calendar_id, access FROM mcp_grants WHERE client_id = ?`, c.ID)
-	grants, err := store.Collect(rows, err, func(r *sql.Rows) (Grant, error) {
-		var g Grant
-		return g, r.Scan(&g.CalendarID, &g.Access)
+func (s *Service) fill(ctx context.Context, c *Client) error {
+	rows, err := s.st.Read().QueryContext(ctx, `SELECT l.id, l.slug, l.name FROM mcp_location_grants g JOIN locations l ON l.id = g.location_id
+		WHERE g.client_id = ? AND l.removed_at = 0 ORDER BY l.position, l.name`, c.ID)
+	c.Locations, err = store.Collect(rows, err, func(r *sql.Rows) (LocationGrant, error) {
+		var g LocationGrant
+		return g, r.Scan(&g.LocationID, &g.Location, &g.Name)
 	})
 	if err != nil {
 		return err
 	}
-	for i := range grants {
-		cal, ok := cals[grants[i].CalendarID]
-		if !ok {
-			continue
-		}
-		grants[i].Calendar = cal.Alias
-		g := grants[i].Access
-		grants[i].Effective = policy.Effective(cal.PolicyView(), &g)
-	}
-	slices.SortFunc(grants, func(a, b Grant) int { return strings.Compare(a.Calendar, b.Calendar) })
-	c.Grants = grants
-	rows, err = s.st.Read().QueryContext(ctx, `SELECT g.account_id, a.slug, g.access FROM mcp_account_grants g JOIN accounts a ON a.id = g.account_id
-		WHERE g.client_id = ? ORDER BY a.slug`, c.ID)
-	c.AccountGrants, err = store.Collect(rows, err, func(r *sql.Rows) (AccountGrant, error) {
-		var g AccountGrant
-		return g, r.Scan(&g.AccountID, &g.Account, &g.Access)
-	})
-	if err != nil {
-		return err
+	if c.Locations == nil {
+		c.Locations = []LocationGrant{}
 	}
 	recs, err := s.tokens.List(ctx, token.Filter{OwnerID: c.ID})
 	if err != nil {
@@ -233,14 +209,11 @@ func (s *Service) Get(ctx context.Context, ref string) (Client, error) {
 	if err != nil {
 		return c, err
 	}
-	cals, err := s.calendars(ctx)
-	if err != nil {
-		return c, err
-	}
-	return c, s.fill(ctx, &c, cals)
+	return c, s.fill(ctx, &c)
 }
 
-func (s *Service) validate(in *Input) error {
+// validate checks an input and resolves its locations (nil: unchanged).
+func (s *Service) validate(ctx context.Context, in *Input) ([]string, error) {
 	var v apperr.Validation
 	in.Name = strings.TrimSpace(in.Name)
 	v.Check(in.Name != "", "name", "must not be empty")
@@ -258,7 +231,30 @@ func (s *Service) validate(in *Input) error {
 		in.RatePerMinute = ptr(DefaultRate)
 	}
 	v.Check(*in.RatePerMinute >= 0 && *in.RatePerMinute <= 10000, "rate_per_minute", "must be 0 (no limit) to 10000")
-	return v.Err()
+	if in.Coordinates == "" {
+		in.Coordinates = CoordinatesApproximate
+	}
+	v.Check(slices.Contains([]string{CoordinatesExact, CoordinatesApproximate, CoordinatesHidden}, in.Coordinates), "coordinates",
+		"exact, approximate or hidden")
+	if in.HistoryDays == nil {
+		in.HistoryDays = ptr(30)
+	}
+	v.Check(*in.HistoryDays >= 0 && *in.HistoryDays <= 36600, "history_days", "0 to 36600")
+	var ids []string
+	if in.Locations != nil {
+		ids = []string{}
+		for _, ref := range *in.Locations {
+			l, err := s.cat.ActiveLocation(ctx, ref)
+			if err != nil {
+				v.Check(false, "locations", "location %q not found", ref)
+				continue
+			}
+			if !slices.Contains(ids, l.ID) {
+				ids = append(ids, l.ID)
+			}
+		}
+	}
+	return ids, v.Err()
 }
 
 func expires(t time.Time) int64 {
@@ -266,6 +262,32 @@ func expires(t time.Time) int64 {
 		return 0
 	}
 	return t.UnixMilli()
+}
+
+func setLocations(ctx context.Context, tx *sqlitedb.Tx, clientID string, ids []string) error {
+	if ids == nil {
+		return nil
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM mcp_location_grants WHERE client_id = ?`, clientID); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO mcp_location_grants (client_id, location_id, created_at) VALUES (?, ?, ?)`,
+			clientID, id, tx.NowMillis()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func details(in Input) map[string]any {
+	d := map[string]any{"enabled": in.Enabled, "tools": in.Tools, "all_locations": in.AllLocations,
+		"arbitrary_locations": in.ArbitraryLocations, "coordinates": in.Coordinates, "history_days": *in.HistoryDays,
+		"rate_per_minute": *in.RatePerMinute}
+	if in.Locations != nil {
+		d["locations"] = *in.Locations
+	}
+	return d
 }
 
 // Created is a new client with its first token.
@@ -276,7 +298,8 @@ type Created struct {
 
 // Create adds a client and issues its first token.
 func (s *Service) Create(ctx context.Context, in Input) (Created, error) {
-	if err := s.validate(&in); err != nil {
+	ids, err := s.validate(ctx, &in)
+	if err != nil {
 		return Created{}, err
 	}
 	id, err := ulid.NewPrefixed("mcp")
@@ -286,20 +309,23 @@ func (s *Service) Create(ctx context.Context, in Input) (Created, error) {
 	tools, _ := json.Marshal(in.Tools)
 	var raw string
 	err = s.st.Tx(ctx, "mcp_client.create", func(tx *sqlitedb.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO mcp_clients (id, slug, name, description, enabled, tools, rate_per_minute, expires_at, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, in.Slug, in.Name, in.Description, in.Enabled, string(tools), *in.RatePerMinute, expires(in.ExpiresAt),
-			tx.NowMillis(), tx.NowMillis())
+		_, err := tx.ExecContext(ctx, `INSERT INTO mcp_clients (id, slug, name, description, enabled, tools, all_locations, arbitrary_locations,
+			coordinates, history_days, rate_per_minute, expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, in.Slug, in.Name, in.Description, in.Enabled, string(tools), in.AllLocations, in.ArbitraryLocations, in.Coordinates, *in.HistoryDays,
+			*in.RatePerMinute, expires(in.ExpiresAt), tx.NowMillis(), tx.NowMillis())
 		if err != nil {
 			if strings.Contains(err.Error(), "UNIQUE") {
 				return apperr.New(apperr.CodeConflict, "the slug %q is taken", in.Slug)
 			}
 			return err
 		}
+		if err := setLocations(ctx, tx, id, ids); err != nil {
+			return err
+		}
 		if raw, _, err = s.tokens.IssueTx(ctx, tx, token.IssueInput[Scope]{OwnerID: id, Name: "initial", NeverExpires: true}); err != nil {
 			return err
 		}
-		return s.st.Record(ctx, tx, store.Change{Kind: "mcp_client", Action: "create", ID: id, Name: in.Name, Version: 1,
-			Details: map[string]any{"tools": in.Tools, "rate_per_minute": *in.RatePerMinute}})
+		return s.st.Record(ctx, tx, store.Change{Kind: "mcp_client", Action: "create", ID: id, Name: in.Name, Version: 1, Details: details(in)})
 	})
 	if err != nil {
 		return Created{}, err
@@ -319,14 +345,16 @@ func (s *Service) Update(ctx context.Context, ref string, in Input, check func(C
 			return cur, err
 		}
 	}
-	if err := s.validate(&in); err != nil {
+	ids, err := s.validate(ctx, &in)
+	if err != nil {
 		return cur, err
 	}
 	tools, _ := json.Marshal(in.Tools)
 	err = s.st.Tx(ctx, "mcp_client.update", func(tx *sqlitedb.Tx) error {
-		ok, err := store.Changed(ctx, tx, `UPDATE mcp_clients SET slug = ?, name = ?, description = ?, enabled = ?, tools = ?, rate_per_minute = ?, expires_at = ?,
-			updated_at = ?, version = version + 1 WHERE id = ? AND version = ?`, in.Slug, in.Name, in.Description, in.Enabled, string(tools), *in.RatePerMinute,
-			expires(in.ExpiresAt), tx.NowMillis(), cur.ID, cur.Version)
+		ok, err := store.Changed(ctx, tx, `UPDATE mcp_clients SET slug = ?, name = ?, description = ?, enabled = ?, tools = ?, all_locations = ?,
+			arbitrary_locations = ?, coordinates = ?, history_days = ?, rate_per_minute = ?, expires_at = ?, updated_at = ?, version = version + 1
+			WHERE id = ? AND version = ?`, in.Slug, in.Name, in.Description, in.Enabled, string(tools), in.AllLocations, in.ArbitraryLocations,
+			in.Coordinates, *in.HistoryDays, *in.RatePerMinute, expires(in.ExpiresAt), tx.NowMillis(), cur.ID, cur.Version)
 		if err != nil {
 			if strings.Contains(err.Error(), "UNIQUE") {
 				return apperr.New(apperr.CodeConflict, "the slug %q is taken", in.Slug)
@@ -336,8 +364,11 @@ func (s *Service) Update(ctx context.Context, ref string, in Input, check func(C
 		if !ok {
 			return apperr.New(apperr.CodeConflict, "the client changed meanwhile; reload and try again")
 		}
+		if err := setLocations(ctx, tx, cur.ID, ids); err != nil {
+			return err
+		}
 		return s.st.Record(ctx, tx, store.Change{Kind: "mcp_client", Action: "update", ID: cur.ID, Name: in.Name, Version: cur.Version + 1,
-			Details: map[string]any{"enabled": in.Enabled, "tools": in.Tools, "rate_per_minute": *in.RatePerMinute}})
+			Details: details(in)})
 	})
 	if err != nil {
 		return cur, err
@@ -345,8 +376,7 @@ func (s *Service) Update(ctx context.Context, ref string, in Input, check func(C
 	return s.Get(ctx, cur.ID)
 }
 
-// Delete removes a client, its grants and tokens. Its pending proposals
-// are withdrawn.
+// Delete removes a client, its grants and tokens.
 func (s *Service) Delete(ctx context.Context, ref string) error {
 	cur, err := s.Get(ctx, ref)
 	if err != nil {
@@ -358,106 +388,11 @@ func (s *Service) Delete(ctx context.Context, ref string) error {
 		}
 	}
 	return s.st.Tx(ctx, "mcp_client.delete", func(tx *sqlitedb.Tx) error {
-		if _, err := tx.ExecContext(ctx, `UPDATE proposals SET status = 'withdrawn', decision_reason = 'the client was removed', updated_at = ?,
-			version = version + 1 WHERE client_id = ? AND status = 'pending'`, tx.NowMillis(), cur.ID); err != nil {
-			return err
-		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM mcp_clients WHERE id = ?`, cur.ID); err != nil {
 			return err
 		}
 		return s.st.Record(ctx, tx, store.Change{Kind: "mcp_client", Action: "delete", ID: cur.ID, Name: cur.Name})
 	})
-}
-
-// GrantInput sets the grants of a client.
-type GrantInput struct {
-	Calendar string       `json:"calendar" doc:"Calendar ID or alias"`
-	Access   policy.Grant `json:"access" enum:"none,availability,read,propose,write" doc:"none keeps the calendar from the client although its account is granted"`
-}
-
-// AccountGrantInput grants every calendar of an account.
-type AccountGrantInput struct {
-	Account string       `json:"account" doc:"Account ID or slug"`
-	Access  policy.Grant `json:"access" enum:"availability,read,propose,write"`
-}
-
-// SetGrants replaces every calendar grant of a client and, when accounts is
-// not nil, every account grant. check, when set, sees the client as stored
-// (for If-Match).
-func (s *Service) SetGrants(ctx context.Context, ref string, grants []GrantInput, accounts *[]AccountGrantInput, check func(Client) error) (Client, error) {
-	cur, err := s.Get(ctx, ref)
-	if err != nil {
-		return cur, err
-	}
-	if check != nil {
-		if err := check(cur); err != nil {
-			return cur, err
-		}
-	}
-	var v apperr.Validation
-	ids := map[string]policy.Grant{}
-	for _, g := range grants {
-		cal, err := s.cat.Calendar(ctx, g.Calendar)
-		if err != nil {
-			v.Check(false, "grants", "calendar %q not found", g.Calendar)
-			continue
-		}
-		v.Check(g.Access.ValidForCalendar(), "grants", "access must be none, availability, read, propose or write")
-		ids[cal.ID] = g.Access
-	}
-	accIDs := map[string]policy.Grant{}
-	if accounts != nil {
-		for _, g := range *accounts {
-			acc, err := s.cat.Account(ctx, g.Account)
-			if err != nil {
-				v.Check(false, "account_grants", "account %q not found", g.Account)
-				continue
-			}
-			v.Check(g.Access.Valid(), "account_grants", "access must be availability, read, propose or write")
-			accIDs[acc.ID] = g.Access
-		}
-	}
-	if err := v.Err(); err != nil {
-		return cur, err
-	}
-	err = s.st.Tx(ctx, "mcp_client.grants", func(tx *sqlitedb.Tx) error {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM mcp_grants WHERE client_id = ?`, cur.ID); err != nil {
-			return err
-		}
-		details := map[string]any{}
-		for id, access := range ids {
-			if _, err := tx.ExecContext(ctx, `INSERT INTO mcp_grants (client_id, calendar_id, access, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
-				cur.ID, id, string(access), tx.NowMillis(), tx.NowMillis()); err != nil {
-				return err
-			}
-			details[id] = access
-		}
-		if accounts != nil {
-			if _, err := tx.ExecContext(ctx, `DELETE FROM mcp_account_grants WHERE client_id = ?`, cur.ID); err != nil {
-				return err
-			}
-			for id, access := range accIDs {
-				if _, err := tx.ExecContext(ctx, `INSERT INTO mcp_account_grants (client_id, account_id, access, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
-					cur.ID, id, string(access), tx.NowMillis(), tx.NowMillis()); err != nil {
-					return err
-				}
-				details[id] = access
-			}
-		}
-		ok, err := store.Changed(ctx, tx, `UPDATE mcp_clients SET version = version + 1, updated_at = ? WHERE id = ? AND version = ?`,
-			tx.NowMillis(), cur.ID, cur.Version)
-		if err != nil {
-			return err
-		}
-		if !ok {
-			return apperr.New(apperr.CodeConflict, "the client changed meanwhile; reload and try again")
-		}
-		return s.st.Record(ctx, tx, store.Change{Kind: "mcp_client", Action: "grants", ID: cur.ID, Name: cur.Name, Details: map[string]any{"grants": details}})
-	})
-	if err != nil {
-		return cur, err
-	}
-	return s.Get(ctx, cur.ID)
 }
 
 // IssueToken issues another token for a client.
@@ -574,66 +509,51 @@ func (s *Service) Authenticate(ctx context.Context, raw string, ip netip.Addr) (
 	return c, nil
 }
 
-// Access is what a client may do on a calendar.
-type Access struct {
-	Calendar catalog.Calendar
-	Grant    *policy.Grant
-	// Effective is the intersection of grant and policy.
-	Effective policy.Access
+// Granted reports whether the client may use a location.
+func (c Client) Granted(l catalog.Location) bool {
+	if l.RemovedAt != nil {
+		return false
+	}
+	if c.AllLocations && l.Kind == catalog.KindSaved {
+		return true
+	}
+	return slices.ContainsFunc(c.Locations, func(g LocationGrant) bool { return g.LocationID == l.ID })
 }
 
-// GrantFor returns what the client is granted for a calendar: its own grant,
-// else its account's. A grant of none, or no grant, gives false.
-func (c Client) GrantFor(cal catalog.Calendar) (policy.Grant, bool) {
-	for _, g := range c.Grants {
-		if g.CalendarID == cal.ID {
-			return g.Access, g.Access != policy.GrantNone
-		}
-	}
-	for _, g := range c.AccountGrants {
-		if g.AccountID == cal.AccountID {
-			return g.Access, true
-		}
-	}
-	return "", false
-}
-
-// Accesses returns the client's effective access to every calendar it can
-// at least see busy time of.
-func (s *Service) Accesses(ctx context.Context, c Client) ([]Access, error) {
-	cals, err := s.calendars(ctx)
+// Locations returns the locations the client may use.
+func (s *Service) Locations(ctx context.Context, c Client) ([]catalog.Location, error) {
+	all, err := s.cat.Locations(ctx, catalog.LocationFilter{})
 	if err != nil {
 		return nil, err
 	}
-	var out []Access
-	for _, cal := range cals {
-		grant, ok := c.GrantFor(cal)
-		if !ok {
-			continue
-		}
-		eff := policy.Effective(cal.PolicyView(), &grant)
-		if eff.CanSeeBusy() {
-			out = append(out, Access{Calendar: cal, Grant: &grant, Effective: eff})
+	var out []catalog.Location
+	for _, l := range all {
+		if c.Granted(l) {
+			out = append(out, l)
 		}
 	}
-	slices.SortFunc(out, func(a, b Access) int { return strings.Compare(a.Calendar.Alias, b.Calendar.Alias) })
 	return out, nil
 }
 
-// AccessTo returns the client's access to one calendar by ID or alias. A
-// calendar the client may not see is reported as hidden, never as missing
-// or present.
-func (s *Service) AccessTo(ctx context.Context, c Client, ref string) (Access, error) {
-	all, err := s.Accesses(ctx, c)
-	if err != nil {
-		return Access{}, err
+// ErrNoLocation is the one answer for a location that does not exist and
+// one the client may not use, so locations cannot be probed.
+var ErrNoLocation = apperr.New(apperr.CodeNotFound, "no such location is available to this client")
+
+// Location resolves a location reference (slug, alias or ID) the client
+// may use.
+func (s *Service) Location(ctx context.Context, c Client, ref string) (catalog.Location, error) {
+	l, err := s.cat.ActiveLocation(ctx, ref)
+	if err != nil || !c.Granted(l) {
+		return catalog.Location{}, ErrNoLocation
 	}
-	for _, a := range all {
-		if a.Calendar.ID == ref || a.Calendar.Alias == ref {
-			return a, nil
-		}
-	}
-	return Access{Effective: policy.Hidden}, nil
+	return l, nil
+}
+
+// Disclose returns a location's coordinates as the client may see them: the
+// coarser of the client's level and the location's own privacy.
+func (c Client) Disclose(l catalog.Location) (lat, lon *float64) {
+	// PublicCoordinates takes the coarser of the level and the privacy.
+	return l.PublicCoordinates(c.Coordinates)
 }
 
 // Touch counts a request of a client.
