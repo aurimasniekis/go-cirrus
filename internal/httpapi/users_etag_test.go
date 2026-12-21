@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/aurimasniekis/go-x/humakit"
@@ -15,6 +16,24 @@ func TestMatchesAcceptsATagAProxyMadeWeak(t *testing.T) {
 	for name, header := range map[string]string{"strong": tag, "weak": "W/" + tag, "list": `"other", W/` + tag, "any": "*"} {
 		if err := matches[doc](humakit.IfMatchInput{IfMatch: header})(cur); err != nil {
 			t.Errorf("%s: %v", name, err)
+		}
+	}
+	hex := strings.Trim(tag, `"`)
+	for name, header := range map[string]string{
+		"caddy gzip": `"` + hex + `-gzip"`, "caddy zstd": `"` + hex + `-zstd"`, "caddy br": `"` + hex + `-br"`,
+		"weak caddy": `W/"` + hex + `-gzip"`,
+	} {
+		if err := matches[doc](humakit.IfMatchInput{IfMatch: header})(cur); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	stale := strings.Repeat("a", 32)
+	for name, header := range map[string]string{
+		"other suffix": `"` + hex + `-foo"`, "stale coded": `"` + stale + `-gzip"`, "double": `"` + hex + `-gzip-gzip"`,
+		"upper": `"` + strings.ToUpper(hex) + `-gzip"`, "short": `"abc-gzip"`,
+	} {
+		if err := matches[doc](humakit.IfMatchInput{IfMatch: header})(cur); err == nil {
+			t.Errorf("%s: accepted", name)
 		}
 	}
 	if err := matches[doc](humakit.IfMatchInput{IfMatch: `W/"stale"`})(cur); err == nil {

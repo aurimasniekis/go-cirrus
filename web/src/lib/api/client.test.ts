@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, apiURL, errorMessage, expand, request, setCSRFToken } from './client'
+import { api, ApiError, apiURL, errorMessage, expand, request, setCSRFToken, strongTag } from './client'
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers })
 
@@ -65,6 +65,16 @@ describe('request', () => {
     await expect(api.putVersioned('/settings/general', { ifMatch: second.etag, body: {} as never })).resolves.toMatchObject({ etag: '"v3"' })
     // A tag that was kept as the proxy made it is cleaned on the way out too.
     await expect(api.put('/settings/general', { ifMatch: 'W/"v3"', body: {} as never })).resolves.toBeDefined()
+  })
+
+  it('undoes the coding suffix Caddy adds, only on a tag Cirrus issues', () => {
+    const hex = 'a'.repeat(31) + '1'
+    expect(strongTag(`"${hex}-gzip"`)).toBe(`"${hex}"`)
+    expect(strongTag(`W/"${hex}-zstd"`)).toBe(`"${hex}"`)
+    expect(strongTag(`"${hex}-br"`)).toBe(`"${hex}"`)
+    expect(strongTag(`"${hex}-foo"`)).toBe(`"${hex}-foo"`)
+    expect(strongTag('"abc-gzip"')).toBe('"abc-gzip"')
+    expect(strongTag(`"${hex.toUpperCase()}-gzip"`)).toBe(`"${hex.toUpperCase()}-gzip"`)
   })
 
   it('reads the entity tag and sends it back', async () => {

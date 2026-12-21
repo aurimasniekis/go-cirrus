@@ -200,12 +200,16 @@ const call =
     decode(await raw(method, template, o))
 
 /**
- * strongTag undoes what a compressing reverse proxy (nginx gzip, Caddy encode,
- * Traefik compress) does to an ETag: it turns "abc" into W/"abc", which an
- * If-Match never matches. Cirrus only issues strong tags, so a W/ prefix on
- * one that came back through a proxy can be dropped.
+ * strongTag undoes what a compressing reverse proxy does to an ETag. nginx
+ * gzip turns "abc" into W/"abc"; Caddy encode keeps it strong but appends the
+ * coding ("abc-gzip", -br, -zstd); Traefik compress leaves it alone. None of
+ * the first two matches an If-Match. Cirrus issues strong tags of 32 lowercase
+ * hex digits, so the suffix is only dropped when exactly that remains.
  */
-export const strongTag = (tag: string): string => tag.replace(/^\s*W\//, '').trim()
+export const strongTag = (tag: string): string => {
+  const t = tag.replace(/^\s*W\//, '').trim()
+  return t.replace(/^"([0-9a-f]{32})-(?:gzip|br|zstd|deflate)"$/, '"$1"')
+}
 
 /** A resource with the entity tag to send as `ifMatch` with an update. */
 export interface Versioned<T> {
