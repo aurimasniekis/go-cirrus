@@ -221,6 +221,13 @@ type CurrentReader interface {
 	Current(ctx context.Context, t weather.Target) (weather.Observation, error)
 }
 
+// RecentReader is implemented by clients whose latest-conditions request
+// returns several recent observations (Meteo.lt returns 24 hours): the
+// collector stores them all, so short outages leave no gaps.
+type RecentReader interface {
+	Recent(ctx context.Context, t weather.Target) ([]weather.Observation, error)
+}
+
 // ForecastReader reports hourly and daily forecasts.
 type ForecastReader interface {
 	Forecast(ctx context.Context, t weather.Target) (weather.ForecastSet, error)

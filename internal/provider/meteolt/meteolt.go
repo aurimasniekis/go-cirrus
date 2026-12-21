@@ -218,6 +218,25 @@ func (c *Client) Current(ctx context.Context, t weather.Target) (weather.Observa
 	return weather.Observation{}, &fetch.Error{Kind: fetch.ErrBadResponse, Msg: "the station reported no measurements in the last 24 hours"}
 }
 
+// Recent implements provider.RecentReader: the last 24 hours of the bound
+// station.
+func (c *Client) Recent(ctx context.Context, t weather.Target) ([]weather.Observation, error) {
+	if err := needStation(t); err != nil {
+		return nil, err
+	}
+	var r observations
+	if err := c.get(ctx, "/stations/"+url.PathEscape(t.Station)+"/observations/latest", false, &r); err != nil {
+		return nil, err
+	}
+	var out []weather.Observation
+	for _, raw := range r.Observations {
+		if o, ok := raw.convert(t.Station); ok && len(o.Values) > 0 {
+			out = append(out, o)
+		}
+	}
+	return out, nil
+}
+
 // ObservationHistory implements provider.ObservationReader.
 func (c *Client) ObservationHistory() time.Duration { return 10*365*24*time.Hour - 48*time.Hour }
 

@@ -251,17 +251,23 @@ func (c *Client) Forget(provider string) {
 	delete(c.cooldown, provider)
 }
 
-func (c *Client) allow(provider string, l Limits) (time.Duration, bool) {
+// maxQueue is the longest a request waits for Cirrus's own rate limit
+// before it fails as rate limited.
+const maxQueue = 5 * time.Second
+
+// allow takes a request slot. cooled reports a provider-imposed cooldown
+// (after a 429), which is never waited out.
+func (c *Client) allow(provider string, l Limits) (wait time.Duration, ok, cooled bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if until, ok := c.cooldown[provider]; ok {
+	if until, found := c.cooldown[provider]; found {
 		if wait := until.Sub(c.now()); wait > 0 {
-			return wait, false
+			return wait, false, true
 		}
 		delete(c.cooldown, provider)
 	}
 	if l.PerSecond <= 0 {
-		return 0, true
+		return 0, true, false
 	}
 	b := c.buckets[provider]
 	if b == nil || c.limits[provider] != l {
@@ -273,7 +279,7 @@ func (c *Client) allow(provider string, l Limits) (time.Duration, bool) {
 		c.buckets[provider], c.limits[provider] = b, l
 	}
 	ok, retry := b.Allow(provider)
-	return retry, ok
+	return retry, ok, false
 }
 
 // Cool makes a provider wait (after a 429 or repeated failures).
@@ -320,9 +326,25 @@ func (c *Client) fetch(ctx context.Context, key string, r Request) (*Response, e
 	if err := c.Check(r.URL); err != nil {
 		return nil, &Error{Kind: ErrBlocked, Msg: err.Error()}
 	}
-	if wait, ok := c.allow(r.Provider, r.Limits); !ok {
-		c.stat(r.Provider, func(s *Stats) { s.RateLimited++ })
-		return nil, &Error{Kind: ErrRateLimited, RetryAfter: wait, Msg: "Cirrus's own limit for this provider; retry in " + wait.Round(time.Second).String()}
+	deadline := c.now().Add(maxQueue)
+	for {
+		wait, ok, cooled := c.allow(r.Provider, r.Limits)
+		if ok {
+			break
+		}
+		if cooled || c.now().Add(wait).After(deadline) {
+			c.stat(r.Provider, func(s *Stats) { s.RateLimited++ })
+			msg := "Cirrus's own limit for this provider; retry in " + wait.Round(time.Second).String()
+			if cooled {
+				msg = "the provider asked Cirrus to wait; retry in " + wait.Round(time.Second).String()
+			}
+			return nil, &Error{Kind: ErrRateLimited, RetryAfter: wait, Msg: msg}
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(wait):
+		}
 	}
 	timeout := r.Timeout
 	if timeout <= 0 {
