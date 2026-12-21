@@ -92,6 +92,8 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 	}
 }
 
+// grouped reports one gauge per row of q, whose columns are the metric's
+// labels, in order, then the value.
 func (c *Collector) grouped(ctx context.Context, ch chan<- prometheus.Metric, d *prometheus.Desc, q string, args ...any) {
 	rows, err := c.st.Read().QueryContext(ctx, q, args...)
 	if err != nil {
@@ -99,14 +101,24 @@ func (c *Collector) grouped(ctx context.Context, ch chan<- prometheus.Metric, d 
 		return
 	}
 	defer rows.Close()
+	cols, err := rows.Columns()
+	if err != nil || len(cols) < 1 {
+		c.log.Warn("metrics query failed", "metric", d.String(), "err", err)
+		return
+	}
+	labels := make([]string, len(cols)-1)
+	var n float64
+	dst := make([]any, 0, len(cols))
+	for i := range labels {
+		dst = append(dst, &labels[i])
+	}
+	dst = append(dst, &n)
 	for rows.Next() {
-		var label string
-		var n int64
-		if err := rows.Scan(&label, &n); err != nil {
+		if err := rows.Scan(dst...); err != nil {
 			c.log.Warn("metrics query failed", "metric", d.String(), "err", err)
 			return
 		}
-		ch <- prometheus.MustNewConstMetric(d, prometheus.GaugeValue, float64(n), label)
+		ch <- prometheus.MustNewConstMetric(d, prometheus.GaugeValue, n, labels...)
 	}
 	if err := rows.Err(); err != nil {
 		c.log.Warn("metrics query failed", "metric", d.String(), "err", err)

@@ -60,7 +60,7 @@ Each metric has:
 | Quantity | Canonical | Metric preset | Imperial preset |
 |---|---|---|---|
 | Temperature | °C | °C | °F |
-| Speed | m/s | km/h | mph |
+| Speed | m/s | m/s (km/h selectable) | mph |
 | Precipitation | mm | mm | in |
 | Snow | cm | cm | in |
 | Pressure | hPa | hPa | inHg |

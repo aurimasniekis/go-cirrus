@@ -445,9 +445,11 @@ type Windows struct {
 func (s *Service) FindWindows(ctx context.Context, l catalog.Location, q WindowQuery, units weather.UnitPrefs) (Windows, error) {
 	now := s.now()
 	out := Windows{Location: refOf(l), Windows: []Window{}, Units: map[weather.Metric]string{}, Limitations: []string{}}
+	// The past is no window: the current step counts from now on.
 	if q.From.Before(now) {
-		q.From = now.Truncate(time.Hour)
+		q.From = now.Truncate(time.Minute)
 	}
+	q.To = q.To.Truncate(time.Minute)
 	hours := int(math.Ceil(q.To.Sub(now).Hours())) + 1
 	fc, err := s.Forecast(ctx, l, ForecastOptions{Provider: q.Provider, Hours: max(hours, 1), Days: 1, Canonical: true})
 	if err != nil {

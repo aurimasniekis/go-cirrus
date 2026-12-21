@@ -61,6 +61,13 @@ func TestFindWindows(t *testing.T) {
 	if w, _ = f.view.FindWindows(f.ctx, f.loc, q, weather.MetricUnits); starts(w) != "16:00/240" || w.Windows[0].Ranges[weather.Temperature] != [2]float64{2, 2} {
 		t.Fatalf("4h %s", starts(w))
 	}
+	// Later, in the middle of an hour, the past is no window: the first run
+	// starts now and is shorter by the minutes gone.
+	f.now = start.Add(46*time.Minute + 30*time.Second)
+	q.Duration = 2 * time.Hour
+	if w, _ = f.view.FindWindows(f.ctx, f.loc, q, weather.MetricUnits); starts(w) != "08:46/134 12:00/180 16:00/240" {
+		t.Fatalf("mid-hour %s", starts(w))
+	}
 }
 
 func TestForecastChangesAndAt(t *testing.T) {
