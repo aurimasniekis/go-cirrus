@@ -38,6 +38,8 @@ export interface City {
   /** Mean temperature, daily swing, wind and pressure of the invented December. */
   base: number
   swing: number
+  /** How far the temperature drifts from day to day, on top of the swing. */
+  drift: number
   wind: number
   pressure: number
   wet: number
@@ -47,10 +49,10 @@ export interface City {
 }
 
 export const CITIES: City[] = [
-  { slug: 'vilnius', name: 'Vilnius', country: 'LT', admin: 'Vilnius County', latitude: 54.687, longitude: 25.283, timezone: 'Europe/Vilnius', offset: 2, base: -2.5, swing: 2.2, wind: 5, pressure: 1006, wet: 0.5, phase: 0.4, sunrise: 8.7, sunset: 15.8 },
-  { slug: 'oslo', name: 'Oslo', country: 'NO', admin: 'Oslo', latitude: 59.913, longitude: 10.752, timezone: 'Europe/Oslo', offset: 1, base: -4.5, swing: 2, wind: 3.5, pressure: 1012, wet: 0.35, phase: 1.9, sunrise: 9.1, sunset: 15.3 },
-  { slug: 'reykjavik', name: 'Reykjavik', country: 'IS', admin: 'Capital Region', latitude: 64.147, longitude: -21.942, timezone: 'Atlantic/Reykjavik', offset: 0, base: 1.5, swing: 1.2, wind: 9, pressure: 998, wet: 0.7, phase: 3.1, sunrise: 11.2, sunset: 15.5 },
-  { slug: 'lisbon', name: 'Lisbon', country: 'PT', admin: 'Lisbon', latitude: 38.722, longitude: -9.139, timezone: 'Europe/Lisbon', offset: 0, base: 11, swing: 3.2, wind: 4, pressure: 1018, wet: 0.2, phase: 5.2, sunrise: 7.7, sunset: 17.4 },
+  { slug: 'vilnius', name: 'Vilnius', country: 'LT', admin: 'Vilnius County', latitude: 54.687, longitude: 25.283, timezone: 'Europe/Vilnius', offset: 2, base: -2.5, swing: 2.2, drift: 3.2, wind: 5, pressure: 1006, wet: 0.5, phase: 0.4, sunrise: 8.7, sunset: 15.8 },
+  { slug: 'oslo', name: 'Oslo', country: 'NO', admin: 'Oslo', latitude: 59.913, longitude: 10.752, timezone: 'Europe/Oslo', offset: 1, base: -4.5, swing: 2, drift: 3.2, wind: 3.5, pressure: 1012, wet: 0.35, phase: 1.9, sunrise: 9.1, sunset: 15.3 },
+  { slug: 'reykjavik', name: 'Reykjavik', country: 'IS', admin: 'Capital Region', latitude: 64.147, longitude: -21.942, timezone: 'Atlantic/Reykjavik', offset: 0, base: 1.5, swing: 1.2, drift: 3.2, wind: 9, pressure: 998, wet: 0.7, phase: 3.1, sunrise: 11.2, sunset: 15.5 },
+  { slug: 'lisbon', name: 'Lisbon', country: 'PT', admin: 'Lisbon', latitude: 38.722, longitude: -9.139, timezone: 'Europe/Lisbon', offset: 0, base: 12.5, swing: 2.8, drift: 1, wind: 4, pressure: 1018, wet: 0.2, phase: 5.2, sunrise: 7.7, sunset: 17.4 },
 ]
 
 const r1 = (x: number) => Math.round(x * 10) / 10
@@ -62,12 +64,12 @@ function truth(c: City, ts: number) {
   const local = (((ts / H + c.offset) % 24) + 24) % 24
   const slow = Math.sin(days * 1.9 + c.phase)
   const mid = Math.sin(days * 4.3 + c.phase * 2)
-  const temperature = c.base + c.swing * Math.sin(((local - 9) / 24) * 2 * Math.PI) + 3.2 * slow + 0.8 * mid
+  const temperature = c.base + c.swing * Math.sin(((local - 9) / 24) * 2 * Math.PI) + c.drift * slow + 0.8 * mid
   const cloud = clamp(55 + 38 * Math.sin(days * 2.6 + c.phase * 1.7) + 12 * mid, 0, 100)
   const wetness = Math.sin(days * 2.6 + c.phase * 1.7 + 0.9) + 2 * c.wet - 1.1
   const precipitation = wetness > 0.55 ? r1((wetness - 0.55) * 1.8 * (0.6 + c.wet)) : 0
   // A gale builds over Vilnius around the time of its yellow wind warning, so the warning and the gust rule agree.
-  const gale = c.slug === 'vilnius' ? 7 * Math.exp(-(((ts - (Date.now() + 4 * H)) / (8 * H)) ** 2)) : 0
+  const gale = c.slug === 'vilnius' ? 7 * Math.exp(-(((ts - (Date.now() + 1 * H)) / (8 * H)) ** 2)) : 0
   const wind = clamp(c.wind * (1 + 0.5 * Math.sin(days * 3.1 + c.phase) + 0.2 * mid) + gale, 0.4, 25)
   const day = local >= c.sunrise && local <= c.sunset ? 1 : 0
   const pressure = c.pressure + 7 * Math.sin(days * 1.5 + c.phase * 0.8)
@@ -371,7 +373,7 @@ function fill(db: DatabaseSync, pid: Record<string, string>, loc: Record<string,
     if (o.status !== 'upcoming') insert(db, 'weather_alert_history', { alert_id: id, at: o.onset, from_status: 'upcoming', to_status: o.status, note: '' })
   }
   alert(1, { loc: ['vilnius'], country: 'LT', status: 'active', event: 'Wind', level: 'yellow', severity: 'moderate', type: 'wind', head: 'Yellow wind warning for Vilnius County',
-    text: 'Gusts of 15 to 20 m/s are expected, strongest in the afternoon. Branches may fall and travel may be disrupted.', instruction: 'Secure loose objects outdoors and take care when driving.',
+    text: 'Gusts of 15 to 20 m/s are expected, strongest in the next few hours. Branches may fall and travel may be disrupted.', instruction: 'Secure loose objects outdoors and take care when driving.',
     onset: now - 2 * H, expires: now + 10 * H, area: 'Vilnius County' })
   alert(2, { loc: ['oslo'], country: 'NO', status: 'ended', event: 'Snow and ice', level: 'yellow', severity: 'moderate', type: 'snow-ice', head: 'Yellow snow and ice warning for Oslo',
     text: 'Snow showers will give slippery roads from tomorrow morning. Expect 3 to 6 cm of new snow.', instruction: 'Allow extra time for journeys.',
