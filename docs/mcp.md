@@ -86,6 +86,7 @@ arbitrary locations allowed, `latitude` and `longitude` replace
 | `get_weather_summary` | A short overview: now, the rest of today, tomorrow, warnings |
 | `get_air_quality` | Air quality indices, pollutants and pollen |
 | `get_sun_times` | Sunrise, sunset, twilight and daylight for dates |
+| `get_nearby_readings` | Road weather stations and river gauges near a location: road surface, friction, visibility; water level and its change. Extra local numbers, not the location's weather. Distances and directions are only as precise as the client's coordinates: rounded up to whole km when approximate, left out when hidden |
 | **History** | |
 | `get_weather_history` | Hourly observations or daily summaries of a period, measured vs. modeled marked |
 | `get_weather_statistics` | Extremes, means, totals and day counts (wet, frost, hot…) of a period, with missing dates |

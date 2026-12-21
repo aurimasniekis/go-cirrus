@@ -71,6 +71,7 @@ const TOOL_GROUPS: { label: string; tools: [string, string][] }[] = [
       ['get_weather_summary', 'A short overview: now, the rest of today, tomorrow, warnings'],
       ['get_air_quality', 'Air quality indices, pollutants and pollen'],
       ['get_sun_times', 'Sunrise, sunset, twilight and daylight for dates'],
+      ['get_nearby_readings', 'Road weather stations and river gauges near a location: extra local numbers, not its weather'],
     ],
   },
   {

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -29,6 +30,7 @@ import (
 
 type env struct {
 	ctx     context.Context
+	st      *store.Store
 	srv     *httptest.Server
 	cl      *clients.Service
 	cat     *catalog.Catalog
@@ -48,7 +50,7 @@ func (f *fakeCollector) Ensure(context.Context, string, time.Duration) (int, err
 
 func setup(t *testing.T) *env {
 	st := storetest.Open(t)
-	e := &env{ctx: store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"}), collect: &fakeCollector{}}
+	e := &env{st: st, ctx: store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"}), collect: &fakeCollector{}}
 	e.cat = catalog.New(st, builtin.Registry(), fetch.New(fetch.Options{}), slog.New(slog.DiscardHandler))
 	wx := wxstore.New(st)
 	view := wxview.New(st, e.cat, wx)
@@ -121,7 +123,7 @@ func TestToolsAreReadOnlyMCPTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(tools) != 19 || len(e.tools) != 19 {
+	if len(tools) != 20 || len(e.tools) != 20 {
 		t.Fatalf("%d tools from the document, %d registered", len(tools), len(e.tools))
 	}
 	for _, tl := range tools {
@@ -211,5 +213,60 @@ func TestArbitraryAndToolLimits(t *testing.T) {
 	temps, _ := e.cat.Locations(e.ctx, catalog.LocationFilter{Kind: catalog.KindTemporary})
 	if len(temps) != 1 {
 		t.Fatalf("%d temporary locations", len(temps))
+	}
+}
+
+// TestNearbyReadingsKeepCoordinatesPrivate: a sensor's position is public,
+// so its exact distance and direction would give away the location's. Each
+// client learns them only as precisely as it may know the location.
+func TestNearbyReadingsKeepCoordinatesPrivate(t *testing.T) {
+	e := setup(t)
+	road, err := e.cat.CreateProvider(e.ctx, catalog.ProviderInput{Type: "via_lietuva"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = e.cat.CreateLocation(e.ctx, catalog.LocationInput{Name: "Office", Latitude: 54.6872, Longitude: 25.2797, Timezone: "Europe/Vilnius",
+		Privacy: catalog.PrivacyExact})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wx := wxstore.New(e.st)
+	now := time.Now().Truncate(time.Minute)
+	galve := weather.Sensor{Code: "511", Kind: weather.RoadSensor, Name: "Galvė", Detail: "A19, km 2.78", Latitude: 54.632776, Longitude: 25.152007}
+	if _, err := wx.PutSensors(e.ctx, road.ID, []weather.Sensor{galve}, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := wx.PutReadings(e.ctx, road.ID, []weather.Reading{{Sensor: galve.Code, Time: now.Add(-5 * time.Minute),
+		Values:  weather.Values{weather.RoadSurfaceTemperature: -1.2, weather.Temperature: 0.4},
+		States:  map[string]weather.State{"road_surface": {Code: weather.SurfaceIce, Text: "Ledas"}},
+		Notices: []weather.Notice{{Code: "KR001", Text: "Slippery"}}}}, now); err != nil {
+		t.Fatal(err)
+	}
+	all := []string{"office"}
+	sensor := func(level string) map[string]any {
+		t.Helper()
+		tok := e.client(t, clients.Input{Name: "C " + level, Locations: &all, Coordinates: level})
+		code, out := e.call(t, tok, "/weather/nearby", map[string]any{"location": "office", "radius_km": 15})
+		list, _ := out["sensors"].([]any)
+		if code != 200 || len(list) != 1 {
+			t.Fatalf("%s: %d %v", level, code, out)
+		}
+		return list[0].(map[string]any)
+	}
+	exact := sensor(clients.CoordinatesExact)
+	if d := exact["distance_m"].(float64); d < 9000 || d > 11000 || exact["latitude"] == nil || exact["direction"] != "SW" {
+		t.Errorf("exact %v", exact)
+	}
+	if exact["values"].(map[string]any)["road_surface_temperature"] != -1.2 ||
+		exact["states"].(map[string]any)["road_surface"].(map[string]any)["code"] != "ice" {
+		t.Errorf("reading %v", exact)
+	}
+	approx := sensor(clients.CoordinatesApproximate)
+	if d := approx["distance_m"].(float64); math.Mod(d, 1000) != 0 || d < exact["distance_m"].(float64) || approx["latitude"] != nil || approx["direction"] != "SW" {
+		t.Errorf("approximate %v", approx)
+	}
+	hidden := sensor(clients.CoordinatesHidden)
+	if _, ok := hidden["distance_m"]; ok || hidden["direction"] != nil || hidden["latitude"] != nil || hidden["name"] != "Galvė" {
+		t.Errorf("hidden %v", hidden)
 	}
 }

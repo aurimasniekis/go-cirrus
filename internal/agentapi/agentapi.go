@@ -155,6 +155,7 @@ func Mount(mux *http.ServeMux, d Deps, version string) (huma.API, []string) {
 	a := &api{Deps: d}
 	a.discovery()
 	a.weather()
+	a.nearbyTools("Weather")
 	a.history()
 	a.warnings()
 	inner := http.NewServeMux()
