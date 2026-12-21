@@ -341,9 +341,6 @@ func noSpaces(attr, v string) error {
 	return nil
 }
 
-// pointerEscape escapes a key for a JSON Pointer.
-func pointerEscape(k string) string { return strings.NewReplacer("~", "~0", "/", "~1").Replace(k) }
-
 // locationIndex finds locations by ID, slug or former slug (alias),
 // removed ones included.
 type locationIndex map[string]catalog.Location
