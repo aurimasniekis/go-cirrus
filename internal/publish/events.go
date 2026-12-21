@@ -62,13 +62,19 @@ type AlertData struct {
 // AlertChanged publishes a warning's status change to each location it
 // covers.
 func (p *Publisher) AlertChanged(ctx context.Context, tx *sqlitedb.Tx, c alerts.Change) error {
+	// Only what a consumer could have seen in force is updated or ended: a
+	// warning first read when it was already over (an ended or superseded
+	// one still in the feed) publishes nothing.
 	action := ""
 	switch {
 	case alerts.InForce(c.To) && (c.From == "" || c.From == alerts.Withdrawn):
 		action = "issued"
-	case alerts.InForce(c.To), c.To == alerts.Superseded:
+	case alerts.InForce(c.To):
 		action = "updated"
-	case c.From != "" || c.To == alerts.Ended || c.To == alerts.Cancelled:
+	case !alerts.InForce(c.From):
+	case c.To == alerts.Superseded:
+		action = "updated"
+	default:
 		action = "ended"
 	}
 	if action == "" {

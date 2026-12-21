@@ -108,6 +108,11 @@ func TestAlertsToPulseAndWebhooks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The feed as it was on 17 December at noon (local), when fog warnings
+	// were in force for Vilnius (LT010) and Kaunas (LT004) counties.
+	// Warnings already over when first read publish nothing.
+	e.now = time.Date(2026, 12, 17, 10, 0, 0, 0, time.UTC)
+	list = slices.DeleteFunc(list, func(a weather.Alert) bool { return a.Sent.After(e.now) })
 	if _, err := svc.Ingest(e.ctx, alarm, "LT", list); err != nil {
 		t.Fatal(err)
 	}
@@ -252,5 +257,30 @@ func TestWebhookDeliverySigned(t *testing.T) {
 	}
 	if publish.Verify(secret, gotSig, []byte(gotBody+" "), time.Now(), time.Minute) {
 		t.Fatal("a changed body verified")
+	}
+}
+
+// TestAlertsAlreadyOverPublishNothing reads a feed whose warnings ended
+// days ago: none was ever seen in force, so nothing ends or updates.
+func TestAlertsAlreadyOverPublishNothing(t *testing.T) {
+	e := setup(t)
+	if _, _, err := e.hooks.Create(e.ctx, publish.WebhookInput{Name: "All", URL: "https://hooks.example.com/a", Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	svc := alerts.New(e.st, e.cat)
+	e.now = time.Date(2026, 12, 25, 9, 0, 0, 0, time.UTC)
+	svc.SetClock(func() time.Time { return e.now })
+	svc.Changed = e.pub.AlertChanged
+	alarm, _ := e.cat.CreateProvider(e.ctx, catalog.ProviderInput{Type: "meteoalarm"})
+	cl, _ := e.cat.Client(e.ctx, alarm)
+	list, err := cl.(provider.AlertReader).Alerts(e.ctx, "LT")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Ingest(e.ctx, alarm, "LT", list); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range e.outbox(t) {
+		t.Errorf("published %s %s for a warning over before it was read", m.typ, m.subject)
 	}
 }
