@@ -6,6 +6,24 @@ generated from Conventional Commits by the release workflow.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
+### Added
+
+- Users can link a single sign-on identity to their existing account (Settings → Authentication) and unlink it again.
+- Home shows warnings as a summary box with the count; only severe and extreme warnings are expanded, the rest open on
+  demand. Home remembers the last location viewed in the browser.
+
+### Fixed
+
+- Saving settings or a user no longer fails with "ETag no longer matches" behind a reverse proxy that compresses
+  responses (weak or suffixed ETags in `If-Match` are accepted).
+- Home showed warnings of every location instead of only the chosen one.
+- MeteoAlarm warnings from Belgium, Bulgaria, France, Hungary and Ireland, which name their areas by NUTS or FIPS codes,
+  now reach their locations, also for regions bound by hand and while MeteoAlarm is disabled. The Sources tab lists
+  each warning area once.
+- Screenshots on the documentation site render instead of showing as raw tags.
+
 ## [0.1.0] - 2026-12-21
 
 The first release.
@@ -37,5 +55,6 @@ The first release.
 - Documentation: installation, configuration, architecture, weather model, providers, data licensing, events, Pulse,
   integrations, MCP, TerraLink and backup and restore.
 
-[Unreleased]: https://github.com/aurimasniekis/go-cirrus/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/aurimasniekis/go-cirrus/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/aurimasniekis/go-cirrus/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/aurimasniekis/go-cirrus/releases/tag/v0.1.0
