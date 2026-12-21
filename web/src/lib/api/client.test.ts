@@ -48,6 +48,25 @@ describe('request', () => {
     await expect(request('/a')).rejects.toMatchObject({ code: 'network_error' })
   })
 
+  it('saves twice in a row behind a proxy that makes ETags weak', async () => {
+    // What a compressing proxy does to the tag of every answer.
+    const weak = (tag: string) => ({ ETag: 'W/' + tag })
+    const stored = { tag: '"v1"' }
+    fetchMock.mockImplementation(async (_url, init) => {
+      if (!init?.method || init.method === 'GET') return json(200, { contact: '' }, weak(stored.tag))
+      // The server's rule: a strong tag that is the current one.
+      const sent = (init.headers as Record<string, string>)['If-Match']
+      if (sent !== stored.tag) return json(412, { code: 'precondition_failed' })
+      stored.tag = `"v${Number(stored.tag.slice(2, -1)) + 1}"`
+      return json(200, { contact: 'x' }, weak(stored.tag))
+    })
+    const first = await api.getVersioned('/settings/general')
+    const second = await api.putVersioned('/settings/general', { ifMatch: first.etag, body: {} as never })
+    await expect(api.putVersioned('/settings/general', { ifMatch: second.etag, body: {} as never })).resolves.toMatchObject({ etag: '"v3"' })
+    // A tag that was kept as the proxy made it is cleaned on the way out too.
+    await expect(api.put('/settings/general', { ifMatch: 'W/"v3"', body: {} as never })).resolves.toBeDefined()
+  })
+
   it('reads the entity tag and sends it back', async () => {
     fetchMock.mockResolvedValueOnce(json(200, { id: 'u/1' }, { ETag: '"v1"' })).mockResolvedValueOnce(json(200, {}))
     const u = await api.getVersioned('/users/{id}', { path: { id: 'u/1' } })

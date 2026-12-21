@@ -105,7 +105,7 @@ async function sendNow(path: string, method: string, o: RequestOptions): Promise
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (o.body !== undefined) headers['Content-Type'] = 'application/json'
   if (method !== 'GET' && csrf) headers['X-CSRF-Token'] = csrf
-  if (o.ifMatch) headers['If-Match'] = o.ifMatch
+  if (o.ifMatch) headers['If-Match'] = strongTag(o.ifMatch)
   try {
     return await fetch(apiURL(path, o.query), {
       method,
@@ -199,6 +199,14 @@ const call =
   async <P extends PathsWith<M>>(template: P, ...[o]: Args<P, M>): Promise<ResponseOf<P, M>> =>
     decode(await raw(method, template, o))
 
+/**
+ * strongTag undoes what a compressing reverse proxy (nginx gzip, Caddy encode,
+ * Traefik compress) does to an ETag: it turns "abc" into W/"abc", which an
+ * If-Match never matches. Cirrus only issues strong tags, so a W/ prefix on
+ * one that came back through a proxy can be dropped.
+ */
+export const strongTag = (tag: string): string => tag.replace(/^\s*W\//, '').trim()
+
 /** A resource with the entity tag to send as `ifMatch` with an update. */
 export interface Versioned<T> {
   data: T
@@ -209,7 +217,7 @@ const callVersioned =
   <M extends Method>(method: M) =>
   async <P extends PathsWith<M>>(template: P, ...[o]: Args<P, M>): Promise<Versioned<ResponseOf<P, M>>> => {
     const res = await raw(method, template, o)
-    return { etag: res.headers.get('ETag') ?? '', data: await decode<ResponseOf<P, M>>(res) }
+    return { etag: strongTag(res.headers.get('ETag') ?? ''), data: await decode<ResponseOf<P, M>>(res) }
   }
 
 export const api = {

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -61,10 +62,22 @@ func etagOf(v any) string {
 	return humakit.ETag(v)
 }
 
+// strongTags drops the W/ of the tags in an If-Match header. Cirrus only
+// issues strong tags, but a reverse proxy that compresses responses (nginx
+// gzip, Caddy encode, Traefik compress) turns them into weak ones, and the
+// browser sends back what it was given; humakit.IfMatch never accepts those.
+func strongTags(header string) string {
+	parts := strings.Split(header, ",")
+	for i, p := range parts {
+		parts[i] = strings.TrimPrefix(strings.TrimSpace(p), "W/")
+	}
+	return strings.Join(parts, ",")
+}
+
 // matches returns the check that the stored resource is the one the caller
 // based its update on.
 func matches[T any](in humakit.IfMatchInput) func(T) error {
-	return func(cur T) error { return humakit.IfMatch(in.IfMatch, etagOf(cur)) }
+	return func(cur T) error { return humakit.IfMatch(strongTags(in.IfMatch), etagOf(cur)) }
 }
 
 type ByID struct {
