@@ -108,5 +108,10 @@ var aliasIndex = sync.OnceValue(func() map[string][]string {
 // MeteoAlarm's own data, so a warning for one of them reaches the whole area.
 func (c *Client) RegionAliases(code string) []string { return aliasIndex()[code] }
 
+// RegionAliases implements provider.RegionAliaser on the adapter too: the
+// codes are embedded data, so they are known without an open client (a
+// disabled instance, or one whose terms are not accepted).
+func (Adapter) RegionAliases(code string) []string { return aliasIndex()[code] }
+
 // Locate implements provider.RegionLocator.
 func (c *Client) Locate(lat, lon float64) []provider.Region { return Locate(lat, lon) }

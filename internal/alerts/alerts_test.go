@@ -266,3 +266,41 @@ func TestLifecycle(t *testing.T) {
 		t.Fatalf("swept %d", n)
 	}
 }
+
+// Alias codes are static adapter data: disabling the provider (which
+// triggers a rematch) must not drop the matches that depend on them.
+func TestRematchKeepsAliasMatchesOfDisabledProvider(t *testing.T) {
+	e := setup(t)
+	l, err := e.cat.CreateLocation(e.ctx, catalog.LocationInput{Name: "Elsewhere", Latitude: 50.9, Longitude: 5.0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.cat.Bind(e.ctx, l.ID, catalog.BindInput{Provider: e.alarm.Slug, Kind: "region", Code: "BE004"}); err != nil {
+		t.Fatal(err)
+	}
+	w := warning("w-be", e.now.Add(-time.Hour), "Alert")
+	w.Areas = []weather.AlertArea{{Description: "Brussels", Geocodes: map[string]string{"NUTS2": "BE10"}}}
+	if _, err := e.svc.Ingest(e.ctx, e.alarm, "BE", []weather.Alert{w}); err != nil {
+		t.Fatal(err)
+	}
+	count := func() int {
+		list, err := e.svc.List(e.ctx, alerts.Filter{InForce: true, LocationIDs: []string{l.ID}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(list)
+	}
+	if count() != 1 {
+		t.Fatalf("before: %d in force at the location, want 1", count())
+	}
+	off := false
+	if _, err := e.cat.UpdateProvider(e.ctx, e.alarm.Slug, catalog.ProviderInput{Enabled: &off}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.svc.Rematch(e.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(); n != 1 {
+		t.Errorf("after disabling and rematching: %d, want 1", n)
+	}
+}

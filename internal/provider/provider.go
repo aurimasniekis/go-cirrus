@@ -316,9 +316,10 @@ type Region struct {
 // bindings store its codes bare.
 const PrimaryRegionType = "EMMA_ID"
 
-// RegionKey is how a binding stores a warning area: the bare code for the
+// RegionKey writes a warning area as one string: the bare code for the
 // primary type and "TYPE:code" for any other, so codes of different types
-// never meet (a NUTS3 code is not an EMMA_ID).
+// never meet (a NUTS3 code is not an EMMA_ID). Bindings store only the
+// primary form; the others are matched through RegionAliaser.
 func RegionKey(typ, code string) string {
 	if typ == "" || typ == PrimaryRegionType {
 		return code
