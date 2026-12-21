@@ -1,13 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { House, MapPin, Plus } from 'lucide-react'
+import { Columns3, House, MapPin, Plus, Square } from 'lucide-react'
 import { PageContainer, PageHeader } from '@/components/shell/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback'
+import { Segmented } from '@/components/ui/segmented'
 import { activeAlertsQuery, airQuery, currentQuery, forecastQuery, sunQuery } from '@/lib/api/queries'
 import type { Forecast, Location } from '@/lib/api/types'
 import { useCan } from '@/lib/session'
+import { setHomeView, useUI, type HomeView } from '@/lib/ui-store'
 import { cn } from '@/lib/utils'
 import { AlertCard, sortAlerts } from '@/features/weather/AlertCard'
 import { ConditionIcon, conditionLabel, currentIsDay } from '@/features/weather/conditions'
@@ -21,6 +23,8 @@ import { HourlyForecast } from '@/features/forecast/HourlyForecast'
 import { CollectionHealth } from '@/features/locations/LocationsList'
 import { useLocationStatus } from '@/features/locations/model'
 import { OpsHealth } from './OpsHealth'
+import { homeSelection } from './side'
+import { SideBySide } from './SideBySide'
 
 /**
  * HomePage is the weather at a glance: the chosen location now, its next two
@@ -31,6 +35,8 @@ export function HomePage({ location, onLocation }: { location?: string; onLocati
   const locations = useLocations()
   const canAdd = useCan('locations:manage')
   const alerts = useQuery(activeAlertsQuery)
+  const view = useUI((s) => s.homeView)
+  const picked = useUI((s) => s.homeLocations)
 
   if (locations.isPending)
     return (
@@ -71,6 +77,43 @@ export function HomePage({ location, onLocation }: { location?: string; onLocati
   const chosen = list.find((l) => l.slug === location) ?? locations.primary!
   const names = Object.fromEntries(list.map((l) => [l.slug, l.name]))
   const warnings = sortAlerts(alerts.data ?? [])
+  const side = view === 'side' && list.length > 1
+  const viewSwitch = list.length > 1 && (
+    <Segmented<HomeView>
+      label="Layout"
+      size="sm"
+      value={side ? 'side' : 'single'}
+      onValueChange={setHomeView}
+      options={[
+        { value: 'single', label: 'One location', icon: <Square aria-hidden="true" />, iconOnly: true },
+        { value: 'side', label: 'Side by side', icon: <Columns3 aria-hidden="true" />, iconOnly: true },
+      ]}
+    />
+  )
+
+  if (side) {
+    const shown = homeSelection(list, picked)
+    const here = warnings.filter((a) => (a.locations ?? []).some((x) => shown.some((l) => l.slug === x.location)))
+    return (
+      <PageContainer>
+        <PageHeader title="Home" icon={House} description={`${shown.length} of ${list.length} locations side by side`} actions={viewSwitch} />
+        <div className="flex flex-col gap-4 pb-8">
+          {here.length > 0 && (
+            <section aria-labelledby="home-warnings" className="flex flex-col gap-2">
+              <h2 id="home-warnings" className="text-section text-primary">
+                Warnings in force
+              </h2>
+              {here.map((a) => (
+                <AlertCard key={a.id} alert={a} locationNames={names} compact />
+              ))}
+            </section>
+          )}
+          <SideBySide all={list} shown={shown} prefs={locations.prefs} warnings={warnings} />
+          <OpsHealth />
+        </div>
+      </PageContainer>
+    )
+  }
   const mine = warnings.filter((a) => (a.locations ?? []).some((x) => x.location === chosen.slug))
   const others = warnings.filter((a) => !mine.includes(a))
 
@@ -87,13 +130,16 @@ export function HomePage({ location, onLocation }: { location?: string; onLocati
         }
         actions={
           list.length > 1 && (
-            <LocationSelect
-              aria-label="Location"
-              className="w-44"
-              locations={list}
-              value={chosen.slug}
-              onChange={(slug) => onLocation(slug === locations.primary?.slug ? undefined : slug)}
-            />
+            <div className="flex items-center gap-2">
+              <LocationSelect
+                aria-label="Location"
+                className="w-44"
+                locations={list}
+                value={chosen.slug}
+                onChange={(slug) => onLocation(slug === locations.primary?.slug ? undefined : slug)}
+              />
+              {viewSwitch}
+            </div>
           )
         }
       />

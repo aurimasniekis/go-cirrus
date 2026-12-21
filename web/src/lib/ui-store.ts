@@ -6,10 +6,16 @@ export type Theme = 'dark' | 'light' | 'system'
 export interface UIState {
   sidebarCollapsed: boolean
   theme: Theme
+  /** Home shows one location in full, or several side by side. */
+  homeView: HomeView
+  /** The locations (slugs) Home sets side by side; empty: the first few. */
+  homeLocations: string[]
 }
 
+export type HomeView = 'single' | 'side'
+
 const KEY = 'cirrus.ui.v1'
-const defaults: UIState = { sidebarCollapsed: false, theme: 'dark' }
+const defaults: UIState = { sidebarCollapsed: false, theme: 'dark', homeView: 'single', homeLocations: [] }
 
 function load(): UIState {
   try {
@@ -32,6 +38,8 @@ uiStore.subscribe(() => {
 export const useUI = <T>(select: (s: UIState) => T): T => useSelector(uiStore, select)
 export const toggleSidebar = () => uiStore.setState((s) => ({ ...s, sidebarCollapsed: !s.sidebarCollapsed }))
 export const setTheme = (theme: Theme) => uiStore.setState((s) => ({ ...s, theme }))
+export const setHomeView = (homeView: HomeView) => uiStore.setState((s) => ({ ...s, homeView }))
+export const setHomeLocations = (homeLocations: string[]) => uiStore.setState((s) => ({ ...s, homeLocations }))
 
 /** installTheme applies the chosen theme to the document and follows the system when asked to. */
 export function installTheme() {
