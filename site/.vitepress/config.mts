@@ -47,6 +47,11 @@ export function githubSlug(text: string): string {
     .replace(/\s/g, '-');
 }
 
+// The Vue components the theme registers (site/.vitepress/theme/index.ts): real markup, so their tags pass through.
+// Any other PascalCase tag outside code is a placeholder such as <Name> and stays escaped.
+const components = ['Shot'];
+const componentTag = new RegExp(`^<\\/?(${components.join('|')})\\b`);
+
 const inlineTags = new Set([
   'a', 'abbr', 'b', 'badge', 'br', 'code', 'del', 'em', 'i', 'img', 'ins', 'kbd', 'mark', 's', 'small', 'span',
   'strong', 'sub', 'sup', 'u', 'wbr',
@@ -77,8 +82,8 @@ export default defineConfig({
       md.renderer.rules.html_inline = (tokens, idx) => {
         const content = tokens[idx].content;
         const tag = content.match(/^<\/?([A-Za-z][\w-]*)/)?.[1].toLowerCase();
-        // A Vue component (PascalCase, such as <Shot />) is real markup and passes through.
-        if (/^<\/?[A-Z]/.test(content)) return content;
+        // A registered Vue component (such as <Shot />) is real markup and passes through.
+        if (componentTag.test(content)) return content;
         return tag && !inlineTags.has(tag) ? md.utils.escapeHtml(content) : content;
       };
       // Inline code may wrap after _ . / and : so a long key or path does not force a table wider than the page.
