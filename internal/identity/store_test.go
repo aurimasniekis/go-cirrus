@@ -197,3 +197,12 @@ func TestDeletedUserLosesTokens(t *testing.T) {
 		t.Error("the token of a deleted user still works")
 	}
 }
+
+// An unknown user holds no identity, so unlinking one is a no-op, as the
+// IdentityLinker contract says.
+func TestUnlinkIdentityOfUnknownUser(t *testing.T) {
+	st := identity.NewStore(storetest.Open(t))
+	if err := st.UnlinkIdentity(t.Context(), "no-such-user", "https://idp.example.com", "sub"); err != nil {
+		t.Fatalf("unlink for an unknown user: %v", err)
+	}
+}

@@ -126,17 +126,18 @@ func (st *Store) LinkIdentity(ctx context.Context, userID, issuer, subject strin
 // share one write transaction, which SQLite runs one at a time.
 func (st *Store) UnlinkIdentity(ctx context.Context, userID, issuer, subject string) error {
 	return st.db.Tx(ctx, "user.unlink_identity", func(tx *sqlitedb.Tx) error {
-		var held, hash int
-		err := tx.QueryRowContext(ctx, `SELECT count(*), (SELECT password_hash <> '' FROM users WHERE id = ?)
-			FROM user_identities WHERE user_id = ?`, userID, userID).Scan(&held, &hash)
-		if err != nil {
-			return err
-		}
+		// Check the identity first: a user who holds nothing, an unknown one included, has nothing to remove.
 		var one int
-		err = tx.QueryRowContext(ctx, `SELECT 1 FROM user_identities WHERE user_id = ? AND issuer = ? AND subject = ?`, userID, issuer, subject).Scan(&one)
+		err := tx.QueryRowContext(ctx, `SELECT 1 FROM user_identities WHERE user_id = ? AND issuer = ? AND subject = ?`, userID, issuer, subject).Scan(&one)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil // not held: nothing to remove
 		}
+		if err != nil {
+			return err
+		}
+		var held, hash int
+		err = tx.QueryRowContext(ctx, `SELECT count(*), (SELECT password_hash <> '' FROM users WHERE id = ?)
+			FROM user_identities WHERE user_id = ?`, userID, userID).Scan(&held, &hash)
 		if err != nil {
 			return err
 		}
