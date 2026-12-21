@@ -2,12 +2,10 @@ package terralink
 
 import (
 	"context"
-	"strings"
 
 	"github.com/aurimasniekis/terraform-provider-terralink/sdk/link"
 	"github.com/aurimasniekis/terraform-provider-terralink/sdk/schema"
 
-	"github.com/aurimasniekis/go-cirrus/internal/catalog"
 	"github.com/aurimasniekis/go-cirrus/internal/identity"
 	"github.com/aurimasniekis/go-cirrus/internal/publish"
 )
@@ -16,17 +14,18 @@ func webhookSchema() schema.Resource {
 	rotated := &schema.KeepPrior{UnlessChanged: []string{"secret_version"}}
 	return schema.Resource{
 		Docs: schema.Docs{
-			Summary:  "A webhook: an HTTP endpoint Cirrus posts calendar and proposal events to, signed with a secret.",
+			Summary:  "A webhook: an HTTP endpoint Cirrus posts weather, warning, rule and provider events to, signed with a secret.",
 			Category: "Publishing",
-			DescriptionMD: "Cirrus delivers the events of calendars that publish (see the calendar's `publishing`), and of proposals, " +
-				"retrying failed deliveries. Each delivery is signed with the webhook's secret. A destination on a private network " +
-				"must be allowed in the `webhooks` settings section first.",
-			Examples: []schema.Example{{Title: "Event changes of the work calendar", HCL: `resource "tl_cirrus_webhook" "automation" {
-  name        = "Automation"
+			DescriptionMD: "Cirrus delivers the events whose names match `event_types`, such as `alert.*`, `rule.triggered` or " +
+				"`weather.precipitation_started`, of the locations in `locations`, retrying failed deliveries. Provider events " +
+				"(`provider.failing`, `provider.recovered`) concern no location and reach only webhooks without `locations`. " +
+				"Each delivery is signed with the webhook's secret (the `Cirrus-Signature` header, HMAC-SHA256). A destination on " +
+				"a private network must be allowed in the `network` settings section first.",
+			Examples: []schema.Example{{Title: "Warnings and rules at home", HCL: `resource "tl_cirrus_webhook" "automation" {
+  name        = "Home automation"
   url         = "https://hooks.example.com/cirrus"
-  calendars   = [tl_cirrus_calendar.work.alias]
-  event_types = ["event.*"]
-  privacy     = "basic"
+  locations   = [tl_cirrus_location.home.slug]
+  event_types = ["alert.*", "rule.triggered", "weather.precipitation_started"]
 }
 
 output "webhook_secret" {
@@ -44,13 +43,10 @@ output "webhook_secret" {
 			"name":    {Type: schema.TypeString, Required: true, Validators: &schema.Validators{MinLength: ptr(int64(1)), MaxLength: ptr(int64(100))}, Description: "A name for people."},
 			"url":     {Type: schema.TypeString, Required: true, Validators: &schema.Validators{MaxLength: ptr(int64(2000))}, Description: "The http(s) address deliveries are posted to."},
 			"enabled": {Type: schema.TypeBool, Optional: true, Computed: true, Default: true, Description: "A disabled webhook receives nothing."},
-			"calendars": {Type: schema.TypeSet, Element: &schema.TypeSpec{Type: schema.TypeString}, Optional: true,
-				Description: "Aliases or IDs of the calendars whose events are delivered; unset: every calendar that publishes."},
+			"locations": {Type: schema.TypeSet, Element: &schema.TypeSpec{Type: schema.TypeString}, Optional: true,
+				Description: "Slugs of the locations whose events are delivered (a former slug works too); unset: every location, and events of no location."},
 			"event_types": {Type: schema.TypeSet, Element: &schema.TypeSpec{Type: schema.TypeString}, Optional: true,
-				Description: "Event names or patterns, such as event.* or proposal.applied; unset: all."},
-			"privacy": {Type: schema.TypeString, Optional: true, Computed: true, Default: catalog.PrivacyBasic,
-				Validators:  &schema.Validators{OneOf: []string{catalog.PrivacyBusy, catalog.PrivacyBasic, catalog.PrivacyFull}},
-				Description: "The most a delivery reveals: busy, basic or full. The calendar's own level still applies."},
+				Description: "Event names or patterns, such as alert.*, rule.triggered or weather.precipitation_started; unset: all."},
 			"timeout_s":      {Type: schema.TypeInt64, Optional: true, Computed: true, Default: int64(10), Validators: &schema.Validators{Min: ptr(int64(1)), Max: ptr(int64(60))}, Description: "Seconds to wait for the endpoint."},
 			"max_attempts":   {Type: schema.TypeInt64, Optional: true, Computed: true, Default: int64(8), Validators: &schema.Validators{Min: ptr(int64(1)), Max: ptr(int64(20))}, Description: "Attempts before a delivery is given up."},
 			"secret":         {Type: schema.TypeString, Computed: true, Sensitive: true, KeepPrior: rotated, Description: "The signing secret. Null after an import."},
@@ -66,9 +62,8 @@ type webhookState struct {
 	Name          string   `json:"name"`
 	URL           string   `json:"url"`
 	Enabled       bool     `json:"enabled"`
-	Calendars     []string `json:"calendars"`
+	Locations     []string `json:"locations"`
 	EventTypes    []string `json:"event_types"`
-	Privacy       string   `json:"privacy"`
 	TimeoutS      int64    `json:"timeout_s"`
 	MaxAttempts   int64    `json:"max_attempts"`
 	Secret        *string  `json:"secret"`
@@ -76,38 +71,22 @@ type webhookState struct {
 	SecretHint    string   `json:"secret_hint"`
 }
 
-func webhookOf(w publish.Webhook, prior webhookState, secret *string, cals map[string]catalog.Calendar) webhookState {
-	s := webhookState{ID: w.ID, Slug: ptr(w.Slug), Name: w.Name, URL: w.URL, Enabled: w.Enabled,
-		EventTypes: optionalList(w.EventTypes, prior.EventTypes), Privacy: w.Privacy, TimeoutS: int64(w.TimeoutS), MaxAttempts: int64(w.MaxAttempts),
-		Secret: secret, SecretVersion: prior.SecretVersion, SecretHint: w.SecretHint}
-	if len(w.Calendars) > 0 || prior.Calendars != nil {
-		s.Calendars = []string{}
-		for _, id := range w.Calendars {
-			s.Calendars = append(s.Calendars, calendarRef(id, cals, prior.Calendars))
-		}
-	}
-	return s
+func webhookOf(w publish.Webhook, prior webhookState, secret *string) webhookState {
+	return webhookState{ID: w.ID, Slug: ptr(w.Slug), Name: w.Name, URL: w.URL, Enabled: w.Enabled,
+		Locations: optionalList(w.Locations, prior.Locations), EventTypes: optionalList(w.EventTypes, prior.EventTypes),
+		TimeoutS: int64(w.TimeoutS), MaxAttempts: int64(w.MaxAttempts), Secret: secret, SecretVersion: prior.SecretVersion, SecretHint: w.SecretHint}
 }
 
-func webhookInput(c webhookState, cals map[string]catalog.Calendar) (publish.WebhookInput, error) {
-	if strings.TrimSpace(c.Name) != c.Name {
-		return publish.WebhookInput{}, link.InvalidArgument("/name", "name starts or ends with spaces", "Cirrus would store it without them.")
+func webhookInput(c webhookState, idx locationIndex) (publish.WebhookInput, error) {
+	if err := noSpaces("name", c.Name); err != nil {
+		return publish.WebhookInput{}, err
 	}
-	in := publish.WebhookInput{Name: c.Name, Slug: deref(c.Slug), URL: c.URL, Enabled: c.Enabled, Calendars: []string{},
-		EventTypes: c.EventTypes, Privacy: c.Privacy, TimeoutS: int(c.TimeoutS), MaxAttempts: int(c.MaxAttempts)}
-	named := map[string]string{}
-	for _, ref := range c.Calendars {
-		cal, ok := resolveCalendar(cals, ref)
-		if !ok {
-			return in, link.InvalidArgument("/calendars", "no calendar "+ref, "Name calendars by their alias or ID.")
-		}
-		if other, dup := named[cal.ID]; dup {
-			return in, link.InvalidArgument("/calendars", ref+" and "+other+" are the same calendar", "")
-		}
-		named[cal.ID] = ref
-		in.Calendars = append(in.Calendars, cal.ID)
+	// Webhooks keep location names as written: check that each names one.
+	if _, err := idx.resolveAll("locations", c.Locations); err != nil {
+		return publish.WebhookInput{}, err
 	}
-	return in, nil
+	return publish.WebhookInput{Name: c.Name, Slug: deref(c.Slug), URL: c.URL, Enabled: c.Enabled, Locations: c.Locations,
+		EventTypes: c.EventTypes, TimeoutS: int(c.TimeoutS), MaxAttempts: int(c.MaxAttempts)}, nil
 }
 
 type webhookHandler struct{ *handlers }
@@ -120,11 +99,11 @@ func (h *webhookHandler) Create(ctx context.Context, req *link.CreateRequest) (*
 	if err := req.Planned.Decode(&cfg); err != nil {
 		return nil, err
 	}
-	cals, err := h.calendarIndex(ctx)
+	idx, err := h.locationIndex(ctx)
 	if err != nil {
-		return nil, h.fail(ctx, "list calendars", err, nil)
+		return nil, h.fail(ctx, "list locations", err, nil)
 	}
-	in, err := webhookInput(cfg, cals)
+	in, err := webhookInput(cfg, idx)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +111,7 @@ func (h *webhookHandler) Create(ctx context.Context, req *link.CreateRequest) (*
 	if err != nil {
 		return nil, h.fail(ctx, "create a webhook", err, webhookSchema().Attributes)
 	}
-	return &link.CreateResponse{State: webhookOf(w, cfg, str(secret), cals)}, nil
+	return &link.CreateResponse{State: webhookOf(w, cfg, str(secret))}, nil
 }
 
 func (h *webhookHandler) Read(ctx context.Context, req *link.ReadRequest) (*link.ReadResponse, error) {
@@ -151,11 +130,7 @@ func (h *webhookHandler) Read(ctx context.Context, req *link.ReadRequest) (*link
 	if err != nil {
 		return nil, h.fail(ctx, "read a webhook", err, nil)
 	}
-	cals, err := h.calendarIndex(ctx)
-	if err != nil {
-		return nil, h.fail(ctx, "list calendars", err, nil)
-	}
-	return &link.ReadResponse{State: webhookOf(w, prior, prior.Secret, cals)}, nil
+	return &link.ReadResponse{State: webhookOf(w, prior, prior.Secret)}, nil
 }
 
 func (h *webhookHandler) Update(ctx context.Context, req *link.UpdateRequest) (*link.UpdateResponse, error) {
@@ -169,11 +144,11 @@ func (h *webhookHandler) Update(ctx context.Context, req *link.UpdateRequest) (*
 	if err := req.Prior.Decode(&prior); err != nil {
 		return nil, err
 	}
-	cals, err := h.calendarIndex(ctx)
+	idx, err := h.locationIndex(ctx)
 	if err != nil {
-		return nil, h.fail(ctx, "list calendars", err, nil)
+		return nil, h.fail(ctx, "list locations", err, nil)
 	}
-	in, err := webhookInput(cfg, cals)
+	in, err := webhookInput(cfg, idx)
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +170,7 @@ func (h *webhookHandler) Update(ctx context.Context, req *link.UpdateRequest) (*
 		}
 		secret = &s
 	}
-	return &link.UpdateResponse{State: webhookOf(w, cfg, secret, cals)}, nil
+	return &link.UpdateResponse{State: webhookOf(w, cfg, secret)}, nil
 }
 
 func (h *webhookHandler) Delete(ctx context.Context, req *link.DeleteRequest) error {
@@ -214,9 +189,5 @@ func (h *webhookHandler) Import(ctx context.Context, req *link.ImportRequest) (*
 	if err != nil {
 		return nil, h.fail(ctx, "import a webhook", err, nil)
 	}
-	cals, err := h.calendarIndex(ctx)
-	if err != nil {
-		return nil, h.fail(ctx, "list calendars", err, nil)
-	}
-	return &link.ImportResponse{State: webhookOf(w, webhookState{}, nil, cals)}, nil
+	return &link.ImportResponse{State: webhookOf(w, webhookState{}, nil)}, nil
 }

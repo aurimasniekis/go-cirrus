@@ -1,11 +1,12 @@
-// Package terralink is Cirrus's TerraLink Link: Terraform manages calendar
-// policies, MCP clients, webhooks and settings through the same services as
-// the API, with the caller's API token and permissions.
+// Package terralink is Cirrus's TerraLink Link: Terraform manages locations,
+// provider instances, weather rules, MCP clients, webhooks and settings
+// through the same services as the API, with the caller's API token and
+// permissions, and the same audit log.
 //
-// Accounts (the OAuth or CalDAV connections calendars come from) are not
-// managed here: connecting one needs a person at a consent screen. Calendars
-// are discovered from accounts, so Terraform adopts and configures them; it
-// never creates or removes one.
+// Removing a location through Terraform only removes it (as the web app's
+// Remove does): its collected weather history stays, and creating a location
+// with the same slug again brings it back with that history. Deleting the
+// history for good is left to a person in the web app.
 package terralink
 
 import (
@@ -29,6 +30,7 @@ import (
 	"github.com/aurimasniekis/go-cirrus/internal/clients"
 	"github.com/aurimasniekis/go-cirrus/internal/identity"
 	"github.com/aurimasniekis/go-cirrus/internal/publish"
+	"github.com/aurimasniekis/go-cirrus/internal/rules"
 	"github.com/aurimasniekis/go-cirrus/internal/store"
 )
 
@@ -44,26 +46,26 @@ const Version = "1.0.0"
 
 // Hooks run after a change, as the API's do.
 type Hooks struct {
-	// Calendars runs after a calendar's configuration changed (the
-	// syncer's wake-up).
-	Calendars func()
-	// Providers runs after the Google or CalDAV settings changed.
-	Providers func()
+	// Locations runs after a location or provider changed (wakes the
+	// collector).
+	Locations func()
+	// Collection runs after the collection settings changed.
+	Collection func()
 	// Pulse runs after the Pulse settings changed.
 	Pulse func()
-	// Sync runs after the synchronization settings changed.
-	Sync func()
+	// Network runs after the network settings changed.
+	Network func()
 }
 
 // Services are what the Link's handlers call.
 type Services struct {
-	Store     *store.Store
-	Catalog   *catalog.Catalog
-	Clients   *clients.Service
-	Webhooks  *publish.Webhooks
-	Publisher *publish.Publisher
-	Hooks     Hooks
-	Log       *slog.Logger
+	Store    *store.Store
+	Catalog  *catalog.Catalog
+	Rules    *rules.Service
+	Clients  *clients.Service
+	Webhooks *publish.Webhooks
+	Hooks    Hooks
+	Log      *slog.Logger
 	// Allow checks the caller's permission; nil: the signed-in principal's,
 	// who also needs terralink:manage.
 	Allow func(ctx context.Context, perm rbac.Permission) error
@@ -78,14 +80,17 @@ func New(s Services) (*link.Frozen, error) {
 		ID:      "cirrus",
 		Name:    "Cirrus",
 		Version: Version,
-		Summary: "Manages Cirrus's calendar policies, MCP clients, webhooks and settings.",
-		DescriptionMD: "Cirrus connects calendar accounts and lets AI agents reach them through MCP, within the policies its owner sets. " +
-			"This Link manages what the web app's Calendars, MCP Clients, Webhooks and Settings pages manage, with the same checks, " +
-			"permissions and audit log. Accounts are connected in the web app: Terraform configures the calendars they bring.",
+		Summary: "Manages Cirrus's weather locations, providers, rules, MCP clients, webhooks and settings.",
+		DescriptionMD: "Cirrus collects weather for saved locations from several providers, keeps its history, evaluates rules on it, " +
+			"publishes events to Pulse and webhooks, and lets AI agents read it through MCP. This Link manages what the web app's " +
+			"Locations, Providers, Rules, MCP Clients, Webhooks and Settings pages manage, with the same checks, permissions and " +
+			"audit log. Destroying a location keeps its weather history: only a person deletes history, in the web app.",
 		AuthNotesMD: "Create an API token in Cirrus under Settings → API Tokens and send it as " +
 			"`Authorization: Bearer <token>` in the provider block's `headers`. The token needs `terralink:manage`, and the " +
-			"permission of what it changes: calendars `calendars:manage`, MCP clients `clients:manage`, webhooks and the Pulse " +
-			"settings `publishing:manage`, other settings `settings:manage` (and the matching `:read` permissions to refresh).",
+			"permission of what it changes: locations `locations:manage`, providers `providers:manage`, rules `rules:manage`, " +
+			"MCP clients `clients:manage`, webhooks and the Pulse settings `publishing:manage`, other settings `settings:manage`. " +
+			"Refreshing needs the matching read permission: `weather:read` for locations and providers (and `locations:manage` " +
+			"for the exact coordinates of private locations), `rules:read`, `clients:read`, `publishing:read` and `settings:read`.",
 	})
 	h := &handlers{s: s}
 	for _, r := range []struct {
@@ -93,8 +98,9 @@ func New(s Services) (*link.Frozen, error) {
 		def  schema.Resource
 		impl resource
 	}{
-		{"account", accountSchema(), &accountHandler{h}},
-		{"calendar", calendarSchema(), &calendarHandler{h}},
+		{"location", locationSchema(), &locationHandler{h}},
+		{"provider", providerSchema(), &providerHandler{h}},
+		{"rule", ruleSchema(), &ruleHandler{h}},
 		{"mcp_client", clientSchema(), &clientHandler{h}},
 		{"webhook", webhookSchema(), &webhookHandler{h}},
 		{"settings", settingsSchema(), &settingsHandler{h}},
@@ -108,8 +114,9 @@ func New(s Services) (*link.Frozen, error) {
 		def  schema.DataSource
 		impl link.DataSourceHandler
 	}{
-		{"calendars", calendarsSchema(), &calendarsSource{h}},
-		{"accounts", accountsSchema(), &accountsSource{h}},
+		{"locations", locationsSchema(), &locationsSource{h}},
+		{"providers", providersSchema(), &providersSource{h}},
+		{"provider_types", providerTypesSchema(), &providerTypesSource{h}},
 	} {
 		if err := l.DataSource(d.name, d.def, d.impl); err != nil {
 			return nil, err
@@ -227,7 +234,7 @@ func (h *handlers) fail(ctx context.Context, what string, err error, attrs map[s
 }
 
 // path is the attribute a service's field name concerns, such as
-// /publishing for publishing.privacy, or none when the Link has no such
+// /config for config.endpoint, or none when the Link has no such
 // attribute.
 func path(field string, attrs map[string]*schema.Attribute) string {
 	top := field
@@ -305,3 +312,104 @@ func optionalList[T any](server []T, prior []T) []T {
 
 // configDecoder is the configuration of a request, for write-only values.
 type configDecoder interface{ Decode(any) error }
+
+// optStr is an optional string in the prior's form: "" stays "" when it was
+// configured so, else empty is null.
+func optStr(server string, prior *string) *string {
+	if prior != nil && *prior == server {
+		return prior
+	}
+	return str(server)
+}
+
+// run calls a hook when it is set.
+func run(hook func()) {
+	if hook != nil {
+		hook()
+	}
+}
+
+// noSpaces refuses a value Cirrus would store trimmed: Terraform needs back
+// exactly what it sent.
+func noSpaces(attr, v string) error {
+	if strings.TrimSpace(v) != v {
+		return link.InvalidArgument("/"+attr, attr+" starts or ends with spaces", "Cirrus would store it without them.")
+	}
+	return nil
+}
+
+// pointerEscape escapes a key for a JSON Pointer.
+func pointerEscape(k string) string { return strings.NewReplacer("~", "~0", "/", "~1").Replace(k) }
+
+// locationIndex finds locations by ID, slug or former slug (alias),
+// removed ones included.
+type locationIndex map[string]catalog.Location
+
+func (h *handlers) locationIndex(ctx context.Context) (locationIndex, error) {
+	all, err := h.s.Catalog.Locations(ctx, catalog.LocationFilter{IncludeRemoved: true})
+	if err != nil {
+		return nil, err
+	}
+	idx := locationIndex{}
+	// Slugs win over aliases and IDs over both, should one equal another.
+	for _, l := range all {
+		for _, a := range l.Aliases {
+			idx[a] = l
+		}
+	}
+	for _, l := range all {
+		idx[l.Slug] = l
+	}
+	for _, l := range all {
+		idx[l.ID] = l
+	}
+	return idx, nil
+}
+
+// resolve finds the active location a configuration names.
+func (idx locationIndex) resolve(ref string) (catalog.Location, bool) {
+	l, ok := idx[ref]
+	return l, ok && l.RemovedAt == nil
+}
+
+// refs names locations as the configuration did (by slug, former slug or
+// ID) while that still names the same location, else by slug. names are how
+// the service gives them: slugs or IDs.
+func (idx locationIndex) refs(names, prior []string) []string {
+	out := make([]string, 0, len(names))
+	for _, n := range names {
+		l, ok := idx[n]
+		ref := n
+		if ok {
+			ref = l.Slug
+			for _, p := range prior {
+				if pl, found := idx[p]; found && pl.ID == l.ID {
+					ref = p
+					break
+				}
+			}
+		}
+		out = append(out, ref)
+	}
+	return out
+}
+
+// resolveAll resolves the configured location names, refusing unknown ones
+// and two names of one location, and returns them as configured.
+func (idx locationIndex) resolveAll(attr string, refs []string) ([]catalog.Location, error) {
+	seen := map[string]string{}
+	out := make([]catalog.Location, 0, len(refs))
+	for _, ref := range refs {
+		l, ok := idx.resolve(ref)
+		if !ok {
+			return nil, link.InvalidArgument("/"+attr, "no location "+ref,
+				"Name saved locations by their slug; the tl_cirrus_locations data source lists them.")
+		}
+		if other, dup := seen[l.ID]; dup {
+			return nil, link.InvalidArgument("/"+attr, ref+" and "+other+" are the same location", "Name each location once.")
+		}
+		seen[l.ID] = ref
+		out = append(out, l)
+	}
+	return out, nil
+}
