@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, apiURL, errorMessage, expand, request, setCSRFToken } from './client'
+import { api, ApiError, apiURL, errorMessage, expand, request, setCSRFToken, strongTag } from './client'
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers })
 
@@ -46,6 +46,35 @@ describe('request', () => {
     await expect(request('/a')).rejects.toMatchObject({ status: 502, code: 'error', message: 'The request failed (HTTP 502).' })
     fetchMock.mockRejectedValueOnce(new TypeError('failed to fetch'))
     await expect(request('/a')).rejects.toMatchObject({ code: 'network_error' })
+  })
+
+  it('saves twice in a row behind a proxy that makes ETags weak', async () => {
+    // What a compressing proxy does to the tag of every answer.
+    const weak = (tag: string) => ({ ETag: 'W/' + tag })
+    const stored = { tag: '"v1"' }
+    fetchMock.mockImplementation(async (_url, init) => {
+      if (!init?.method || init.method === 'GET') return json(200, { contact: '' }, weak(stored.tag))
+      // The server's rule: a strong tag that is the current one.
+      const sent = (init.headers as Record<string, string>)['If-Match']
+      if (sent !== stored.tag) return json(412, { code: 'precondition_failed' })
+      stored.tag = `"v${Number(stored.tag.slice(2, -1)) + 1}"`
+      return json(200, { contact: 'x' }, weak(stored.tag))
+    })
+    const first = await api.getVersioned('/settings/general')
+    const second = await api.putVersioned('/settings/general', { ifMatch: first.etag, body: {} as never })
+    await expect(api.putVersioned('/settings/general', { ifMatch: second.etag, body: {} as never })).resolves.toMatchObject({ etag: '"v3"' })
+    // A tag that was kept as the proxy made it is cleaned on the way out too.
+    await expect(api.put('/settings/general', { ifMatch: 'W/"v3"', body: {} as never })).resolves.toBeDefined()
+  })
+
+  it('undoes the coding suffix Caddy adds, only on a tag Cirrus issues', () => {
+    const hex = 'a'.repeat(31) + '1'
+    expect(strongTag(`"${hex}-gzip"`)).toBe(`"${hex}"`)
+    expect(strongTag(`W/"${hex}-zstd"`)).toBe(`"${hex}"`)
+    expect(strongTag(`"${hex}-br"`)).toBe(`"${hex}"`)
+    expect(strongTag(`"${hex}-foo"`)).toBe(`"${hex}-foo"`)
+    expect(strongTag('"abc-gzip"')).toBe('"abc-gzip"')
+    expect(strongTag(`"${hex.toUpperCase()}-gzip"`)).toBe(`"${hex.toUpperCase()}-gzip"`)
   })
 
   it('reads the entity tag and sends it back', async () => {

@@ -164,6 +164,14 @@ Terminate TLS at the proxy and forward to port 8090. Then:
   address in logs, rate limits and the audit log comes from
   `X-Forwarded-For`.
 - Serve Cirrus at the root of its host name. Paths are not rewritten.
+- A proxy that compresses responses can change the strong `ETag` of an answer:
+  nginx `gzip` (it compresses JSON only when `gzip_types` includes
+  `application/json`) makes it weak, `W/"…"`; Caddy `encode` appends the
+  coding inside the quotes, `"…-gzip"` (or `-zstd`, `-br`); Traefik
+  `compress` leaves it alone. Cirrus accepts all of these in `If-Match`
+  (a suffix only when what remains is a tag it issued) and the web interface
+  cleans them too, so saving works either way. Other API clients can send the
+  tag as they received it.
 - Do not buffer responses of `/api/v1/changes`: it is a Server-Sent Events
   stream. The MCP endpoint `/mcp` also streams.
 

@@ -105,7 +105,7 @@ async function sendNow(path: string, method: string, o: RequestOptions): Promise
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (o.body !== undefined) headers['Content-Type'] = 'application/json'
   if (method !== 'GET' && csrf) headers['X-CSRF-Token'] = csrf
-  if (o.ifMatch) headers['If-Match'] = o.ifMatch
+  if (o.ifMatch) headers['If-Match'] = strongTag(o.ifMatch)
   try {
     return await fetch(apiURL(path, o.query), {
       method,
@@ -199,6 +199,18 @@ const call =
   async <P extends PathsWith<M>>(template: P, ...[o]: Args<P, M>): Promise<ResponseOf<P, M>> =>
     decode(await raw(method, template, o))
 
+/**
+ * strongTag undoes what a compressing reverse proxy does to an ETag. nginx
+ * gzip turns "abc" into W/"abc"; Caddy encode keeps it strong but appends the
+ * coding ("abc-gzip", -br, -zstd); Traefik compress leaves it alone. None of
+ * the first two matches an If-Match. Cirrus issues strong tags of 32 lowercase
+ * hex digits, so the suffix is only dropped when exactly that remains.
+ */
+export const strongTag = (tag: string): string => {
+  const t = tag.replace(/^\s*W\//, '').trim()
+  return t.replace(/^"([0-9a-f]{32})-(?:gzip|br|zstd|deflate)"$/, '"$1"')
+}
+
 /** A resource with the entity tag to send as `ifMatch` with an update. */
 export interface Versioned<T> {
   data: T
@@ -209,7 +221,7 @@ const callVersioned =
   <M extends Method>(method: M) =>
   async <P extends PathsWith<M>>(template: P, ...[o]: Args<P, M>): Promise<Versioned<ResponseOf<P, M>>> => {
     const res = await raw(method, template, o)
-    return { etag: res.headers.get('ETag') ?? '', data: await decode<ResponseOf<P, M>>(res) }
+    return { etag: strongTag(res.headers.get('ETag') ?? ''), data: await decode<ResponseOf<P, M>>(res) }
   }
 
 export const api = {

@@ -3,6 +3,8 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"regexp"
+	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -61,10 +63,31 @@ func etagOf(v any) string {
 	return humakit.ETag(v)
 }
 
+// codedTag is a tag Cirrus issues (a quoted 32-digit lowercase hex string)
+// with the coding suffix Caddy appends. A proxy's coding suffix is undone only when what remains is exactly that.
+var codedTag = regexp.MustCompile(`^"([0-9a-f]{32})-(?:gzip|br|zstd|deflate)"$`)
+
+// strongTags undoes what a compressing reverse proxy did to the tags in an
+// If-Match header. Cirrus only issues strong tags; nginx gzip turns them into
+// weak W/"…" ones, Caddy encode keeps them strong but appends the coding
+// ("<hex>-gzip", -br, -zstd), and Traefik compress leaves them alone.
+// humakit.IfMatch accepts none of the first two.
+func strongTags(header string) string {
+	parts := strings.Split(header, ",")
+	for i, p := range parts {
+		p = strings.TrimPrefix(strings.TrimSpace(p), "W/")
+		if m := codedTag.FindStringSubmatch(p); m != nil {
+			p = `"` + m[1] + `"`
+		}
+		parts[i] = p
+	}
+	return strings.Join(parts, ",")
+}
+
 // matches returns the check that the stored resource is the one the caller
 // based its update on.
 func matches[T any](in humakit.IfMatchInput) func(T) error {
-	return func(cur T) error { return humakit.IfMatch(in.IfMatch, etagOf(cur)) }
+	return func(cur T) error { return humakit.IfMatch(strongTags(in.IfMatch), etagOf(cur)) }
 }
 
 type ByID struct {
