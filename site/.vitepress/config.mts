@@ -77,6 +77,8 @@ export default defineConfig({
       md.renderer.rules.html_inline = (tokens, idx) => {
         const content = tokens[idx].content;
         const tag = content.match(/^<\/?([A-Za-z][\w-]*)/)?.[1].toLowerCase();
+        // A Vue component (PascalCase, such as <Shot />) is real markup and passes through.
+        if (/^<\/?[A-Z]/.test(content)) return content;
         return tag && !inlineTags.has(tag) ? md.utils.escapeHtml(content) : content;
       };
       // Inline code may wrap after _ . / and : so a long key or path does not force a table wider than the page.

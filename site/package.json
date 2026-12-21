@@ -9,10 +9,11 @@
   },
   "scripts": {
     "dev": "node scripts/gen-api.mjs && vitepress dev",
-    "build": "node scripts/gen-api.mjs && node scripts/check-shots.mjs && vitepress build",
+    "build": "node scripts/gen-api.mjs && node scripts/check-shots.mjs && vitepress build && node scripts/check-built.mjs",
     "preview": "vitepress preview",
     "gen:api": "node scripts/gen-api.mjs",
-    "check:shots": "node scripts/check-shots.mjs"
+    "check:shots": "node scripts/check-shots.mjs",
+    "check:built": "node scripts/check-built.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "5.3.1",
