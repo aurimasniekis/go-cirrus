@@ -59,6 +59,7 @@ func (Adapter) Info() provider.Info {
 		Website: "https://meteoalarm.org", DocsURL: "https://feeds.meteoalarm.org", TermsURL: "https://meteoalarm.org/en/live/page/terms-and-conditions",
 		Attribution: "Warnings: EUMETNET – MeteoAlarm (meteoalarm.org) and the issuing national weather service",
 		License:     "CC BY 4.0 equivalent, with redistribution requirements",
+		Notice:      Disclaimer,
 		Coverage:    "Europe (" + strconv.Itoa(len(Countries)) + " countries)",
 		Credentials: provider.CredentialsNone,
 		Usage: "Public feeds, no key. Show the issuing service, the time of issue and a link to meteoalarm.org; keep the original text " +

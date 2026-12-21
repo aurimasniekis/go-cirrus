@@ -1,0 +1,157 @@
+package alerts_test
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/aurimasniekis/go-x/audit"
+	"github.com/aurimasniekis/go-x/sqlitedb"
+
+	"github.com/aurimasniekis/go-cirrus/internal/alerts"
+	"github.com/aurimasniekis/go-cirrus/internal/catalog"
+	"github.com/aurimasniekis/go-cirrus/internal/fetch"
+	"github.com/aurimasniekis/go-cirrus/internal/provider"
+	"github.com/aurimasniekis/go-cirrus/internal/provider/builtin"
+	"github.com/aurimasniekis/go-cirrus/internal/provider/providertest"
+	"github.com/aurimasniekis/go-cirrus/internal/store"
+	"github.com/aurimasniekis/go-cirrus/internal/storetest"
+	"github.com/aurimasniekis/go-cirrus/internal/weather"
+)
+
+type env struct {
+	ctx     context.Context
+	cat     *catalog.Catalog
+	svc     *alerts.Service
+	alarm   catalog.Provider
+	vilnius catalog.Location
+	now     time.Time
+	changes []alerts.Change
+}
+
+func setup(t *testing.T) *env {
+	st := storetest.Open(t)
+	feed, err := os.ReadFile("../provider/meteoalarm/testdata/feeds-lithuania.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fc := fetch.New(fetch.Options{Transport: providertest.Transport(func(*http.Request) (int, string) { return 200, string(feed) })})
+	e := &env{ctx: store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"})}
+	e.cat = catalog.New(st, builtin.Registry(), fc, slog.New(slog.DiscardHandler))
+	e.svc = alerts.New(st, e.cat)
+	e.now = time.Date(2026, 12, 21, 9, 0, 0, 0, time.UTC)
+	e.svc.SetClock(func() time.Time { return e.now })
+	e.svc.Changed = func(_ context.Context, _ *sqlitedb.Tx, c alerts.Change) error { e.changes = append(e.changes, c); return nil }
+	e.alarm, _ = e.cat.CreateProvider(e.ctx, catalog.ProviderInput{Type: "meteoalarm"})
+	e.vilnius, err = e.cat.CreateLocation(e.ctx, catalog.LocationInput{Name: "Vilnius", Latitude: 54.6872, Longitude: 25.2797, Timezone: "Europe/Vilnius"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+func TestRecordedFeed(t *testing.T) {
+	e := setup(t)
+	cl, _ := e.cat.Client(e.ctx, e.alarm)
+	list, err := cl.(provider.AlertReader).Alerts(e.ctx, "LT")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.Ingest(e.ctx, e.alarm, "LT", list); err != nil {
+		t.Fatal(err)
+	}
+	all, _ := e.svc.List(e.ctx, alerts.Filter{})
+	if len(all) != 18 {
+		t.Fatalf("%d stored", len(all))
+	}
+	inForce, _ := e.svc.List(e.ctx, alerts.Filter{InForce: true})
+	for _, a := range inForce {
+		if a.Expires != nil && !a.Expires.After(e.now) {
+			t.Errorf("expired warning in force: %s %v", a.Identifier, a.Expires)
+		}
+		if a.Notice == "" || a.Attribution == "" || a.Authority == "" {
+			t.Errorf("warning without the required attribution: %+v", a)
+		}
+	}
+	// Every warning stored says how it covers Vilnius, when it does.
+	mine, _ := e.svc.List(e.ctx, alerts.Filter{LocationIDs: []string{e.vilnius.ID}})
+	for _, a := range mine {
+		if len(a.Locations) == 0 || a.Locations[0].Match != "region" {
+			t.Errorf("%s: %+v", a.Identifier, a.Locations)
+		}
+	}
+	if len(mine) == 0 {
+		t.Error("no recorded warning covers Vilnius (county LT010)")
+	}
+	// Repeating the same feed changes nothing.
+	n, _ := e.svc.Ingest(e.ctx, e.alarm, "LT", list)
+	if n != 0 {
+		t.Errorf("%d changes on an identical feed", n)
+	}
+}
+
+func warning(id string, sent time.Time, msg string, refs ...string) weather.Alert {
+	return weather.Alert{ProviderID: id, MsgType: msg, References: refs, Event: "Wind", Severity: "moderate", Level: "yellow", Sent: sent,
+		Onset: sent, Expires: sent.Add(12 * time.Hour), Authority: "LHMT", Instruction: "Secure loose objects.",
+		Areas: []weather.AlertArea{{Description: "Vilniaus apskritis", Geocodes: map[string]string{"EMMA_ID": "LT010"}}}}
+}
+
+func TestLifecycle(t *testing.T) {
+	e := setup(t)
+	t0 := e.now.Add(-time.Hour)
+	if _, err := e.svc.Ingest(e.ctx, e.alarm, "LT", []weather.Alert{warning("w1", t0, "Alert")}); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.changes) != 1 || e.changes[0].To != alerts.Active || len(e.changes[0].Locations) != 1 {
+		t.Fatalf("issued: %+v", e.changes)
+	}
+	w1 := e.changes[0].Alert
+	if w1.Instruction != "Secure loose objects." {
+		t.Error("instruction changed")
+	}
+
+	// An update supersedes w1 and continues its thread.
+	_, _ = e.svc.Ingest(e.ctx, e.alarm, "LT", []weather.Alert{warning("w1", t0, "Alert"), warning("w2", t0.Add(30*time.Minute), "Update", "w1")})
+	got, _ := e.svc.Get(e.ctx, w1.ID)
+	if got.Status != alerts.Superseded {
+		t.Fatalf("w1 %s", got.Status)
+	}
+	w2, _ := e.svc.List(e.ctx, alerts.Filter{InForce: true})
+	if len(w2) != 1 || w2[0].ThreadID != "w1" {
+		t.Fatalf("%+v", w2)
+	}
+
+	// The feed drops w2: missing, not cancelled; withdrawn after the grace.
+	_, _ = e.svc.Ingest(e.ctx, e.alarm, "LT", nil)
+	got, _ = e.svc.Get(e.ctx, w2[0].ID)
+	if got.Status != alerts.Active || got.MissingSince == nil {
+		t.Fatalf("after one empty feed: %s %v", got.Status, got.MissingSince)
+	}
+	e.now = e.now.Add(31 * time.Minute)
+	_, _ = e.svc.Ingest(e.ctx, e.alarm, "LT", nil)
+	got, _ = e.svc.Get(e.ctx, w2[0].ID)
+	if got.Status != alerts.Withdrawn {
+		t.Fatalf("after the grace period: %s", got.Status)
+	}
+	hist, _ := e.svc.History(e.ctx, got.ID)
+	if last := hist[len(hist)-1]; last.To != alerts.Withdrawn || last.Note == "" {
+		t.Errorf("history %+v", hist)
+	}
+
+	// An all-clear ends what it references.
+	_, _ = e.svc.Ingest(e.ctx, e.alarm, "LT", []weather.Alert{warning("w3", e.now, "Alert")})
+	_, _ = e.svc.Ingest(e.ctx, e.alarm, "LT", []weather.Alert{warning("w3", e.now, "Alert"), warning("w4", e.now.Add(time.Minute), "AllClear", "w3")})
+	if inForce, _ := e.svc.List(e.ctx, alerts.Filter{InForce: true}); len(inForce) != 0 {
+		t.Fatalf("in force after the all-clear: %+v", inForce)
+	}
+
+	// Time passes: sweep expires.
+	_, _ = e.svc.Ingest(e.ctx, e.alarm, "LT", []weather.Alert{warning("w5", e.now, "Alert")})
+	e.now = e.now.Add(13 * time.Hour)
+	if n, _ := e.svc.Sweep(e.ctx); n != 1 {
+		t.Fatalf("swept %d", n)
+	}
+}

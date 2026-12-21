@@ -98,6 +98,9 @@ type Info struct {
 	Attribution string `json:"attribution"`
 	License     string `json:"license"`
 	LicenseURL  string `json:"license_url,omitempty"`
+	// Notice is text the provider's terms require next to its data (such as
+	// MeteoAlarm's disclaimer), shown with warnings in the UI and tools.
+	Notice string `json:"notice,omitempty"`
 	// Coverage describes where the provider has data.
 	Coverage     string           `json:"coverage"`
 	Credentials  Credentials      `json:"credentials" enum:"none,optional,required"`
