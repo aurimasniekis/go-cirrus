@@ -1,0 +1,152 @@
+# Backup and restore
+
+Everything Cirrus keeps is in its data directory, apart from the
+configuration you give it. A complete backup has three parts.
+
+| What | Where | Why |
+|---|---|---|
+| The database | `<data.dir>/cirrus.db` (or `data.database`), with `cirrus.db-wal` | Locations, providers, weather history, forecast snapshots, warnings, rules, MCP clients, webhooks, users, settings, the audit log. |
+| The master key | `<data.dir>/master.key`, or wherever `secrets.master_key` comes from | Opens the database's encryption keys. Without it, Cirrus does not start on the database. |
+| The configuration | `cirrus.yaml`, environment variables, `deploy/cirrus.env`, the Compose file, TLS files | How Cirrus is started: listener, external URL, OIDC. |
+
+Not needed:
+
+- `cirrus.db-shm` and `cirrus.db.lock` are recreated at start.
+- `snapshots/` holds copies taken before migrations (see
+  [below](#pre-migration-snapshots)). Keep them if you like, but they are
+  not a backup schedule.
+
+Keep the master key apart from the database backups. Together they open
+every stored secret (provider API keys, webhook secrets, Pulse
+credentials); apart, a stolen database backup does not reveal them.
+
+## Taking a backup
+
+Cirrus has no backup command or endpoint. The database is SQLite in WAL
+mode, so a consistent copy needs one of the methods below. **Do not copy
+`cirrus.db` alone while Cirrus runs**: recent changes may still be in
+`cirrus.db-wal`, and a copy of the two files taken at different moments
+can be inconsistent.
+
+### Online, with the sqlite3 tool
+
+SQLite's `VACUUM INTO` writes a consistent, compacted copy while Cirrus
+keeps running. Run it with the `sqlite3` command line tool on a machine
+that can read and write the data directory (the container image has no
+shell or `sqlite3`):
+
+```sh
+sqlite3 /srv/cirrus/data/cirrus.db "VACUUM INTO '/backups/cirrus-$(date +%Y%m%d-%H%M).db'"
+```
+
+The target file must not exist yet. The copy is a single file with no
+`-wal`; restore it as `cirrus.db`.
+
+With Docker Compose and the named volume, find the volume's directory on
+the host with:
+
+```sh
+docker volume inspect cirrus_cirrus-data --format '{{ .Mountpoint }}'
+```
+
+Cirrus's lock file only keeps a second Cirrus process away; `sqlite3`
+reading the database alongside it is fine.
+
+### Offline
+
+Stop Cirrus, copy the data directory, start Cirrus:
+
+```sh
+docker compose -f deploy/docker-compose.yml stop cirrus
+tar -C /var/lib/docker/volumes/cirrus_cirrus-data/_data -czf /backups/cirrus-data.tar.gz .
+docker compose -f deploy/docker-compose.yml start cirrus
+```
+
+(Use the `Mountpoint` from `docker volume inspect` above.) Copy
+`cirrus.db` together with `cirrus.db-wal` if it exists.
+
+### Filesystem snapshots
+
+An atomic snapshot of the whole data directory (ZFS, Btrfs, LVM) also
+works while Cirrus runs: SQLite recovers from the WAL as after a power
+cut. The database, its `-wal` file and `master.key` must be in the same
+snapshot.
+
+### Pre-migration snapshots
+
+Before Cirrus applies database migrations (on the first start and after an
+upgrade that brings new ones), it writes a consistent copy to
+`snapshots/` next to the database:
+
+```
+snapshots/pre-migrate-20261221T100209.715968Z-v0-to-v2.db
+```
+
+The name says when and from which schema version to which. The newest 3
+are kept. Such a copy is a way back after a failed upgrade, used with the
+previous version of Cirrus. It is not a replacement for regular backups:
+it is only taken when the schema changes.
+
+## Restoring
+
+1. **Stop Cirrus.**
+2. **Move the current files away:** `cirrus.db`, `cirrus.db-wal` and
+   `cirrus.db-shm`.
+3. **Put the backup in place** as `cirrus.db` (with its `cirrus.db-wal`
+   if the backup has one).
+4. **Check the master key.** The data directory must hold the
+   `master.key` that belongs to this database, or `secrets.master_key`
+   must be that key.
+5. **Check ownership.** In the container the files must belong to UID
+   65532 (`chown 65532:65532 cirrus.db*`).
+6. **Start Cirrus** with the same version that made the backup, or a newer
+   one. A newer version migrates the database, taking a pre-migration
+   snapshot first. An older version refuses a database whose schema is
+   newer than it knows.
+7. **Check it:** `/readyz` answers 200, you can sign in, and
+   `POST /api/v1/audit-events/verify` reports an intact audit log.
+
+After a restore:
+
+- Everything changed after the backup is gone: weather collected since,
+  new users, API tokens and MCP client tokens issued since, and sessions
+  started since. Collection catches up where providers keep history
+  (backfills can be started from the web interface or `/api/v1/backfills`);
+  forecasts from the gap are not recoverable.
+- Clients of the [change feed](integrations.md#change-feed) receive a
+  `gap` event and re-read what they cache.
+- Events still waiting in the restored outbox and in pending webhook
+  deliveries are sent again. They keep their event IDs, so consumers that
+  deduplicate by ID ignore repeats.
+
+## Retention
+
+Cirrus deletes old data by itself, as **Settings → Retention** says (see
+[configuration](configuration.md#retention)). By default it keeps
+observations forever, forecast snapshots for 180 days and ended warnings
+for a year. A backup only holds what was still there when it was taken,
+so if you need longer history, keep observations longer or keep old
+backups.
+
+How long to keep backups is up to you. A daily online copy, kept for a few
+weeks, plus the master key stored once in a password manager or secret
+store, covers most homes and small installations.
+
+## Without the master key
+
+Cirrus refuses to start on a database whose keys were made with another
+master key (`load encryption keys: keyring: keys are not wrapped by this
+key wrapper`). There is no way around this.
+
+- **Gone for good:** provider API keys, webhook signing secrets, Pulse
+  credentials and two-factor secrets, which are sealed with keys only the
+  master key opens.
+- **Unusable:** every session, API token, MCP client token and recovery
+  code, because they are checked with keyed digests.
+- **Not encrypted, but unreachable through Cirrus:** weather history,
+  locations, rules and settings are plain SQLite rows. Tools such as
+  `sqlite3` can still read them, but Cirrus cannot open the database.
+
+To run Cirrus again without the key, start with an empty data directory
+and set it up anew: new provider keys, new webhook secrets (receivers must
+be given them), new MCP client tokens, new API tokens.

@@ -1,0 +1,57 @@
+# Cirrus with Docker Compose. See docs/installation.md.
+#
+#   cp deploy/cirrus.env.example deploy/cirrus.env   # then edit it
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#
+# The database, the generated master key and pre-migration snapshots live in the
+# cirrus-data volume. Back up the database and the master key: see
+# docs/backup-restore.md.
+
+name: cirrus
+
+services:
+  cirrus:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: cirrus:local
+    # Or a released image (v* tags are pushed with their version):
+    # image: ghcr.io/aurimasniekis/cirrus:<version>
+    restart: unless-stopped
+    env_file:
+      - path: cirrus.env
+        required: true
+    environment:
+      # Already the image's defaults; repeated here because the health check
+      # and the volume depend on them.
+      CIRRUS_HTTP_LISTEN: 0.0.0.0:8090
+      CIRRUS_DATA_DIR: /data
+    ports:
+      # Behind a reverse proxy on the same host, publish on loopback only:
+      # - "127.0.0.1:8090:8090"
+      - "8090:8090"
+    volumes:
+      - cirrus-data:/data
+    healthcheck:
+      # The same check as the Dockerfile's: GET /readyz on the listen port.
+      test: ["CMD", "/usr/local/bin/cirrus", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  # Pulse (optional). Cirrus publishes events to Pulse, the NATS JetStream
+  # event bus, only with a .creds file that Pulse issued for it (its user JWT
+  # carries a pulse-client tag), so a bare NATS server is not enough. Run Pulse
+  # from its own deployment, then fill in Settings → Pulse in Cirrus (URL,
+  # prefix, the .creds file); see docs/pulse.md. If Pulse runs in Compose on
+  # this host, add `networks: [default, pulse]` to the cirrus service and
+  # uncomment the network at the end, so Cirrus reaches Pulse by name.
+
+volumes:
+  cirrus-data:
+
+# networks:
+#   pulse:
+#     external: true
+#     name: <the Compose network of your Pulse deployment>
