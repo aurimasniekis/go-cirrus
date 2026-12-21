@@ -180,11 +180,17 @@ MeteoAlarm's redistribution terms carry specific obligations.
 | Redistribute with an average delay under 5 minutes | The feed is polled every 3 minutes. Events go out in the same transaction that stores a change, so the delay is the poll interval plus delivery. Keep Pulse and webhook receivers healthy: a backlog in the outbox adds to the delay. |
 
 - **Embedded warning areas.** Cirrus embeds MeteoAlarm's EMMA_ID geocodes
-  (release `MeteoAlarm_Geocodes_2026_11_13.json`, published by EUMETNET –
-  MeteoAlarm) to tell which warning areas contain a location.
+  (release `MeteoAlarm_Geocodes_2026_11_13.json` and its aliases file
+  `MeteoAlarm_Geocodes-Aliases_2026_11_13.csv`, published by EUMETNET –
+  MeteoAlarm) to tell which warning areas contain a location. The aliases
+  give each area's NUTS2, NUTS3 and FIPS codes too, because warnings of
+  several countries (such as BE, BG, FR, HU, IE) carry only those. A
+  warning matches by (type, code): a NUTS3 code never matches an EMMA_ID.
   - The polygons are simplified to about 300 m with `scripts/geocodes`
     and stored in `internal/provider/meteoalarm/geocodes.json.gz`
-    (about 600 KB). Regenerate it from a newer release the same way.
+    (about 600 KB). Regenerate it from a newer release the same way (the
+    command is in the header of `scripts/geocodes/main.go`); the same
+    inputs give the same bytes.
   - The areas are matching data only. Warnings still come from the feed.
 - **What counts as cancelled.** Only the issuer can cancel a warning,
   with a Cancel message or an all-clear update.

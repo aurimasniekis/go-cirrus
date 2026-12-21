@@ -304,10 +304,30 @@ type ReadingReader interface {
 
 // Region is a provider's warning area.
 type Region struct {
+	// Type is the kind of code ("EMMA_ID", "NUTS3", "FIPS", ...); empty
+	// means the provider's primary kind.
+	Type    string `json:"type,omitempty"`
 	Code    string `json:"code"`
 	Name    string `json:"name"`
 	Country string `json:"country"`
 }
+
+// PrimaryRegionType is the code type of a provider's own warning areas;
+// bindings store its codes bare.
+const PrimaryRegionType = "EMMA_ID"
+
+// RegionKey is how a binding stores a warning area: the bare code for the
+// primary type and "TYPE:code" for any other, so codes of different types
+// never meet (a NUTS3 code is not an EMMA_ID).
+func RegionKey(typ, code string) string {
+	if typ == "" || typ == PrimaryRegionType {
+		return code
+	}
+	return typ + ":" + code
+}
+
+// Key is the region's RegionKey.
+func (r Region) Key() string { return RegionKey(r.Type, r.Code) }
 
 // Registry holds the adapters.
 type Registry struct {

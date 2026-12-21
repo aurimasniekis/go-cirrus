@@ -524,6 +524,11 @@ func (c *Catalog) Seed(ctx context.Context, types []string) error {
 	return err
 }
 
+// Rebind binds every active location to the sites and warning areas of the
+// providers as they now are (see rebindAll). The app calls it at start so
+// that locations bound before a release added warning-area codes get them.
+func (c *Catalog) Rebind(ctx context.Context) { c.rebindAll(ctx) }
+
 // rebindAll binds every active location to the sites and warning areas of
 // the providers as they now are: a provider added (or enabled, or given a
 // new endpoint) after the locations would otherwise know none of them. It

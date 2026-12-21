@@ -24,6 +24,7 @@ type area struct {
 	Code    string       `json:"c"`
 	Country string       `json:"k"`
 	Name    string       `json:"n"`
+	Aliases [][2]string  `json:"a,omitempty"` // [type, code]: NUTS2, NUTS3, FIPS
 	BBox    [4]int32     `json:"b"`
 	Rings   [][][2]int32 `json:"r"`
 }
@@ -50,8 +51,10 @@ func GeocodesSource() string {
 	return s
 }
 
-// Locate returns the warning areas (EMMA_ID) that contain a point, smallest
-// last as listed by MeteoAlarm (counties before municipalities).
+// Locate returns the warning areas that contain a point, smallest last as
+// listed by MeteoAlarm (counties before municipalities). Each area comes as
+// its EMMA_ID and then once per NUTS2, NUTS3 or FIPS code it is also known
+// by, because warnings of many countries carry only those.
 func Locate(lat, lon float64) []provider.Region {
 	list, _ := areas()
 	la, lo := int32(lat*1e4), int32(lon*1e4)
@@ -66,7 +69,10 @@ func Locate(lat, lon float64) []provider.Region {
 				ring[i] = [2]float64{float64(p[0]) / 1e4, float64(p[1]) / 1e4}
 			}
 			if weather.InPolygon(lat, lon, ring) {
-				out = append(out, provider.Region{Code: a.Code, Name: a.Name, Country: a.Country})
+				out = append(out, provider.Region{Type: provider.PrimaryRegionType, Code: a.Code, Name: a.Name, Country: a.Country})
+				for _, al := range a.Aliases {
+					out = append(out, provider.Region{Type: al[0], Code: al[1], Name: a.Name, Country: a.Country})
+				}
 				break
 			}
 		}
@@ -80,7 +86,7 @@ func (c *Client) Regions(_ context.Context, country string) ([]provider.Region, 
 	var out []provider.Region
 	for _, a := range list {
 		if strings.EqualFold(a.Country, country) {
-			out = append(out, provider.Region{Code: a.Code, Name: a.Name, Country: a.Country})
+			out = append(out, provider.Region{Type: provider.PrimaryRegionType, Code: a.Code, Name: a.Name, Country: a.Country})
 		}
 	}
 	slices.SortFunc(out, func(a, b provider.Region) int { return strings.Compare(a.Code, b.Code) })
