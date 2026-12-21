@@ -11,7 +11,7 @@ import (
 	"github.com/aurimasniekis/go-cirrus/internal/weather"
 )
 
-// The hydrological stations of Meteo.lt (about 95 river and lake gauges)
+// The hydrological stations of Meteo.lt (river and lake gauges)
 // report hourly water level and water temperature, the last 30 days of
 // them. Cirrus shows them as readings near locations: a gauge measures its
 // river, not a location's weather. A water level is in centimetres against

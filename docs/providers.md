@@ -32,7 +32,7 @@ Everything in this table was checked against each provider's API on 2026-12-21. 
 | Official warnings | — | — (use MeteoAlarm) | MetAlerts: Norway only, not implemented | **N** CAP, 38 countries | — |
 | Stations / forecast places | — | **N** 52 stations, 2,444 places | — | **N** warning areas (EMMA_ID) | — |
 | Location search | **N** | — | — | — | — |
-| Nearby readings | — | **N** 97 river and lake gauges: water level and temperature, hourly | — | — | **N** 166 road weather stations: road surface, friction, visibility, every 10 min |
+| Nearby readings | — | **N** river and lake gauges: water level and temperature, hourly | — | — | **N** 166 road weather stations: road surface, friction, visibility, every 10 min |
 | Credentials | none (free, non-commercial); optional key | none | none (terms must be accepted) | none | none |
 | Licence | CC BY 4.0 | CC BY-SA 4.0 | NLOD 2.0 / CC BY 4.0 | CC BY 4.0 equivalent + terms | CC BY 4.0 |
 
