@@ -21,7 +21,7 @@ hero:
 
 features:
   - title: Several providers, side by side
-    details: Open-Meteo, Meteo.lt, MET Norway and MeteoAlarm. Every value records its provider, how it was produced and when it was fetched. Forecasts are compared, never averaged.
+    details: Open-Meteo, Meteo.lt, MET Norway and MeteoAlarm, plus Via Lietuva for nearby road sensors and Meteo.lt for river and lake gauges. Every value records its provider, how it was produced and when it was fetched. Forecasts are compared, never averaged.
     link: /guide/providers
   - title: Per-location source order
     details: Each location lists its providers in order. Current conditions fall back metric by metric; a forecast fills metrics its source lacks from the next ones.

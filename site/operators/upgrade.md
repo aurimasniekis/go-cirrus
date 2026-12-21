@@ -21,7 +21,8 @@ To go back after a failed upgrade, stop Cirrus, restore the snapshot or your bac
 
 ## Settings that arrive with a new version
 
-A new version can add providers or settings. Existing installations keep their configuration; for example a provider
-added to new installations is added to an existing one under **Settings → Providers**
+A new version can add providers or settings. Existing installations keep their configuration, so a provider added to new
+installations is not added to an existing one automatically. Add it under **Settings → Providers**, as Via Lietuva needs
+for nearby road sensors. Meteo.lt instances pick up the river and lake gauges by themselves
 ([nearby readings](/guide/providers#nearby-readings)). Read the release notes ([Release notes](/development/changelog))
 before upgrading.

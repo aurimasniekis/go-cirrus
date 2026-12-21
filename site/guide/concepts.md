@@ -40,7 +40,7 @@ Rules publish events when they start and stop holding ([rules](/guide/weather-mo
 
 ## Nearby road and river sensors
 
-Road weather stations and river gauges near a location are shown and served as extra local readings. They are kept apart
+Road weather stations near a location (from Via Lietuva) and river and lake gauges (from Meteo.lt) are shown and served as extra local readings. They are kept apart
 from the location's weather: they never fill current conditions, history or forecast comparisons
 ([nearby readings](/guide/providers#nearby-readings)).
 

@@ -4,7 +4,7 @@ name: pages
 
 # Builds the documentation website in site/ (VitePress) and deploys it to GitHub Pages:
 # https://aurimasniekis.github.io/go-cirrus/. Requires Settings → Pages → Source: "GitHub Actions".
-# The site includes pages from docs/, README.md, CONTRIBUTING.md and SECURITY.md, and generates its API reference from
+# The site includes pages from docs/, CONTRIBUTING.md and SECURITY.md, and generates its API reference from
 # api/openapi.yaml, so a change to any of them rebuilds it. A pull request that touches them builds the site (a dead
 # link fails it) but does not deploy.
 
@@ -14,7 +14,6 @@ on:
     paths:
       - "site/**"
       - "docs/**"
-      - "README.md"
       - "CONTRIBUTING.md"
       - "SECURITY.md"
       - "api/openapi.yaml"
@@ -23,7 +22,6 @@ on:
     paths:
       - "site/**"
       - "docs/**"
-      - "README.md"
       - "CONTRIBUTING.md"
       - "SECURITY.md"
       - "api/openapi.yaml"
@@ -56,7 +54,7 @@ jobs:
           cache-dependency-path: site/pnpm-lock.yaml
       # Needs Pages enabled on the repository; a pull request's build does not depend on it.
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
       - name: install
         working-directory: site
         run: pnpm install --frozen-lockfile
@@ -70,7 +68,7 @@ jobs:
   deploy:
     name: deploy to GitHub Pages
     needs: build
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       pages: write

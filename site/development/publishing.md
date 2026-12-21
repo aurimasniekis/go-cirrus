@@ -34,6 +34,6 @@ in `.vitepress/config.mts`; a link to a file outside the documents goes to the r
 
 ## The workflow
 
-A pull request or push that touches `site/`, `docs/`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md`,
-`api/openapi.yaml` or the workflow builds the site. Only a push to `main` (or a manual run) deploys it. Actions are
+A pull request or push that touches `site/`, `docs/`, `CONTRIBUTING.md`, `SECURITY.md`,
+`api/openapi.yaml` or the workflow builds the site. Only a push to `main`, or a manual run on `main`, deploys it. Actions are
 pinned by commit SHA.

@@ -10,7 +10,7 @@ It is one Go binary with the web interface embedded. It is managed through the w
 ## What it does
 
 - **Several providers, side by side.** Open-Meteo, Meteo.lt, MET Norway and MeteoAlarm, plus Via Lietuva for nearby road
-  sensors. Every value records which provider supplied it, how it was produced and when it was fetched. Forecasts from
+  sensors and Meteo.lt for river and lake gauges. Every value records which provider supplied it, how it was produced and when it was fetched. Forecasts from
   different providers are compared, never averaged into one. See [Providers](/guide/providers).
 - **Per-location source order.** Each location lists its providers in order. Current conditions fall back metric by
   metric; a forecast comes from the first provider that answers, and metrics it lacks are filled from the next ones.
