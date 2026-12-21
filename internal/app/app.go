@@ -2,11 +2,10 @@
 package app
 
 import (
+	"cmp"
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
-	"github.com/aurimasniekis/go-x/sqlitedb"
 	"log/slog"
 	"net/http"
 	"net/netip"
@@ -18,6 +17,7 @@ import (
 
 	"github.com/aurimasniekis/go-x/apperr"
 	"github.com/aurimasniekis/go-x/audit"
+	"github.com/aurimasniekis/go-x/auth/oidc"
 	"github.com/aurimasniekis/go-x/auth/password"
 	"github.com/aurimasniekis/go-x/auth/rbac"
 	"github.com/aurimasniekis/go-x/auth/session"
@@ -34,24 +34,28 @@ import (
 	"github.com/aurimasniekis/go-x/metrics"
 	"github.com/aurimasniekis/go-x/outbox"
 	"github.com/aurimasniekis/go-x/ratelimit"
+	"github.com/aurimasniekis/go-x/sqlitedb"
 	"github.com/aurimasniekis/go-x/sse"
 
-	"github.com/aurimasniekis/go-cirrus/internal/agenda"
+	"github.com/aurimasniekis/go-cirrus/internal/alerts"
 	"github.com/aurimasniekis/go-cirrus/internal/catalog"
 	"github.com/aurimasniekis/go-cirrus/internal/clients"
+	"github.com/aurimasniekis/go-cirrus/internal/collector"
 	"github.com/aurimasniekis/go-cirrus/internal/config"
-	"github.com/aurimasniekis/go-cirrus/internal/connector"
-	"github.com/aurimasniekis/go-cirrus/internal/eventstore"
+	"github.com/aurimasniekis/go-cirrus/internal/fetch"
 	"github.com/aurimasniekis/go-cirrus/internal/httpapi"
 	"github.com/aurimasniekis/go-cirrus/internal/identity"
-	"github.com/aurimasniekis/go-cirrus/internal/proposals"
+	"github.com/aurimasniekis/go-cirrus/internal/provider"
+	"github.com/aurimasniekis/go-cirrus/internal/provider/builtin"
 	"github.com/aurimasniekis/go-cirrus/internal/publish"
-	"github.com/aurimasniekis/go-cirrus/internal/push"
+	"github.com/aurimasniekis/go-cirrus/internal/rules"
 	"github.com/aurimasniekis/go-cirrus/internal/settings"
 	"github.com/aurimasniekis/go-cirrus/internal/store"
-	"github.com/aurimasniekis/go-cirrus/internal/syncer"
 	"github.com/aurimasniekis/go-cirrus/internal/terralink"
+	"github.com/aurimasniekis/go-cirrus/internal/weather"
 	"github.com/aurimasniekis/go-cirrus/internal/webui"
+	"github.com/aurimasniekis/go-cirrus/internal/wxstore"
+	"github.com/aurimasniekis/go-cirrus/internal/wxview"
 )
 
 const (
@@ -62,6 +66,9 @@ const (
 	changesKept     = 50_000
 	sessionLifetime = 30 * 24 * time.Hour
 	sessionIdle     = 7 * 24 * time.Hour
+	// temporaryKeptDays is how long a removed temporary location's data
+	// stays before it is deleted.
+	temporaryKeptDays = 7
 )
 
 // App is the wired server.
@@ -69,18 +76,15 @@ type App struct {
 	Store     *store.Store
 	Users     *identity.Users
 	Catalog   *catalog.Catalog
-	Connector *connector.Connector
-	Events    *eventstore.Store
-	Agenda    *agenda.Agenda
+	Wx        *wxstore.Store
+	View      *wxview.Service
+	Collector *collector.Collector
+	Alerts    *alerts.Service
+	Rules     *rules.Service
 	Publisher *publish.Publisher
 	Pulse     *publish.Pulse
 	Relay     *outbox.Relay
 	Webhooks  *publish.Webhooks
-	Notifier  *publish.Notifier
-	Syncer    *syncer.Syncer
-	// Push keeps Google watch channels open (push notifications).
-	Push      *push.Service
-	Proposals *proposals.Service
 	Clients   *clients.Service
 	// API gives the OpenAPI document; AgentAPI the agent API's.
 	API      huma.API
@@ -93,6 +97,9 @@ type App struct {
 	health   *health.Checker
 	metrics  *metrics.Metrics
 	handler  http.Handler
+	// rematch asks the background loop to match warnings to locations
+	// again (after a location or provider changed).
+	rematch chan struct{}
 }
 
 // Options tune New for tests.
@@ -101,10 +108,17 @@ type Options struct {
 	Log  *slog.Logger
 	// PasswordParams replaces the cost of password hashing.
 	PasswordParams *password.Params
+	// Transport replaces the network providers are reached over (tests).
+	Transport http.RoundTripper
+	// NoSeed leaves a new installation without providers (tests).
+	NoSeed bool
 }
 
 // New opens the database and wires every service. Close releases it.
 func New(ctx context.Context, cfg config.Config, o Options) (*App, error) {
+	if o.Log == nil {
+		o.Log = slog.New(slog.DiscardHandler)
+	}
 	kek, err := masterKey(cfg, o.Log)
 	if err != nil {
 		return nil, err
@@ -113,12 +127,17 @@ func New(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &App{Store: st, cfg: cfg, log: o.Log}
-	a.Catalog = catalog.New(st)
-	a.Connector = connector.New(st, a.Catalog, cfg.PublicURL(), o.Log)
+	a := &App{Store: st, cfg: cfg, log: o.Log, rematch: make(chan struct{}, 1)}
+	product := "cirrus/" + cmp.Or(o.Info.Version, "dev")
+	fc := fetch.New(fetch.Options{UserAgent: collector.UserAgentFor(product, ""), Transport: o.Transport})
+	a.Catalog = catalog.New(st, builtin.Registry(), fc, o.Log)
+	a.Wx = wxstore.New(st)
+	a.View = wxview.New(st, a.Catalog, a.Wx)
+	a.Collector = collector.New(st, a.Catalog, a.Wx, o.Log)
+	a.Collector.UserAgent = product
+	a.Alerts = alerts.New(st, a.Catalog)
+	a.Rules = rules.New(st, a.Catalog, rules.ServiceInputs{View: a.View, Warnings: a.Alerts})
 	a.Publisher = publish.NewPublisher(st, o.Log)
-	a.Events = eventstore.New(st, a.Publisher, o.Log)
-	a.Agenda = agenda.New(st)
 	a.Pulse = publish.NewPulse(st, o.Log)
 	if a.Relay, err = outbox.NewRelay(st.Write(), a.Pulse, outbox.WithLogger(o.Log), outbox.WithMaxAge(7*24*time.Hour)); err != nil {
 		return nil, errors.Join(err, st.Close())
@@ -126,25 +145,103 @@ func New(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	a.Publisher.SetRelay(a.Relay)
 	a.Pulse.SetRelay(a.Relay)
 	a.Webhooks = publish.NewWebhooks(st, a.Publisher)
-	a.Notifier = publish.NewNotifier(st, a.Catalog, a.Publisher, o.Log)
-	a.Syncer = syncer.New(st, a.Catalog, a.Connector, a.Events, a.Publisher, o.Log)
-	a.Push = push.New(st, a.Catalog, cfg.PublicURL(), o.Log)
-	a.Push.Provider, a.Push.Synced = a.Connector.Provider, a.Syncer.Wake
-	a.Catalog.Changed = func(accountID string) { a.Connector.Invalidate(accountID); a.Syncer.Wake(); a.Push.Wake() }
-	a.Proposals = proposals.New(st, a.Catalog, a.Connector, a.Events, a.Agenda, a.Publisher, o.Log)
-	a.Proposals.Window = func() eventstore.Window {
-		cfg, _ := settings.Get[settings.Sync](context.Background(), st.Read())
-		return syncer.Window(cfg, time.Now())
+
+	// Warnings and rules publish in the transaction of their change.
+	a.Alerts.Changed = a.Publisher.AlertChanged
+	a.Rules.Changed = a.Publisher.RuleChanged
+	a.Catalog.Changed = func() { a.Collector.Wake(); a.kickRematch() }
+	a.Collector.Hooks = collector.Hooks{
+		Collected: a.collected,
+		Alerts:    a.Alerts.Ingest,
+		Health: func(ctx context.Context, p catalog.Provider, before, after string, cause error) {
+			if err := a.Publisher.ProviderHealth(ctx, p, before, after, cause); err != nil {
+				a.log.WarnContext(ctx, "publish provider health", "provider", p.Slug, "error", err)
+			}
+		},
 	}
-	public := strings.TrimSuffix(cfg.PublicURL(), "/")
-	a.Proposals.URL = func(id string) string { return public + "/?proposal=" + id }
 	if a.Clients, err = clients.New(st, a.Catalog); err != nil {
 		return nil, errors.Join(err, st.Close())
+	}
+	if !o.NoSeed {
+		if err := a.Catalog.Seed(System(ctx, "seed"), builtin.Seeded()); err != nil {
+			return nil, errors.Join(err, st.Close())
+		}
 	}
 	if err := a.wire(ctx, o); err != nil {
 		return nil, errors.Join(err, st.Close())
 	}
 	return a, nil
+}
+
+func (a *App) kickRematch() {
+	select {
+	case a.rematch <- struct{}{}:
+	default:
+	}
+}
+
+// collected follows a successful collection job: the change feed hears of
+// new weather, events are published for saved locations, and rules look
+// at the new data.
+func (a *App) collected(ctx context.Context, r collector.Result) {
+	if r.Location == nil || r.Outcome == "unchanged" {
+		return
+	}
+	l := *r.Location
+	if err := a.Store.Tx(ctx, "weather.changed", func(tx *sqlitedb.Tx) error {
+		return a.Store.Notify(ctx, tx, store.Change{Kind: "weather", Action: "update", ID: l.ID, Name: l.Slug})
+	}); err != nil {
+		a.log.WarnContext(ctx, "notify weather change", "error", err)
+	}
+	if l.Kind != catalog.KindSaved {
+		return // temporary locations publish nothing and have no rules
+	}
+	switch r.Capability {
+	case provider.HourlyForecast:
+		fc, err := a.View.Forecast(ctx, l, wxview.ForecastOptions{Provider: r.Provider.Slug, Hours: 48, Days: 4, Units: weather.CanonicalUnits})
+		if err == nil {
+			err = a.Publisher.ForecastUpdated(ctx, l, r.Provider, fc)
+		}
+		if err != nil {
+			a.log.WarnContext(ctx, "publish forecast", "location", l.Slug, "error", err)
+		}
+	case provider.CurrentObservation, provider.CurrentModeled:
+		cur, err := a.View.CurrentIn(ctx, l, weather.CanonicalUnits)
+		if err == nil {
+			err = a.Publisher.CurrentChanged(ctx, l, cur)
+		}
+		if err != nil {
+			a.log.WarnContext(ctx, "publish current conditions", "location", l.Slug, "error", err)
+		}
+	}
+	if err := a.Rules.Evaluate(ctx, l.ID); err != nil {
+		a.log.WarnContext(ctx, "evaluate rules", "location", l.Slug, "error", err)
+	}
+}
+
+// evaluateAll evaluates the rules of every saved location: a rule's
+// minimum duration, cooldown and data age pass with time, not only with
+// new data.
+func (a *App) evaluateAll(ctx context.Context) error {
+	locs, err := a.Catalog.Locations(ctx, catalog.LocationFilter{Kind: catalog.KindSaved})
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, l := range locs {
+		if err := a.Rules.Evaluate(ctx, l.ID); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", l.Slug, err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// sweep moves warnings along by time and removes expired temporary
+// locations.
+func (a *App) sweep(ctx context.Context) error {
+	ctx = System(ctx, "sweep")
+	_, err := a.Alerts.Sweep(ctx)
+	return errors.Join(err, a.Catalog.ExpireTemporary(ctx))
 }
 
 func masterKey(cfg config.Config, log *slog.Logger) (keyring.KeyWrapper, error) {
@@ -170,11 +267,11 @@ func masterKey(cfg config.Config, log *slog.Logger) (keyring.KeyWrapper, error) 
 }
 
 func (a *App) wire(ctx context.Context, o Options) error {
-	var opts []password.Option
+	var popts []password.Option
 	if o.PasswordParams != nil {
-		opts = append(opts, password.WithParams(*o.PasswordParams))
+		popts = append(popts, password.WithParams(*o.PasswordParams))
 	}
-	hasher, err := password.New(opts...)
+	hasher, err := password.New(popts...)
 	if err != nil {
 		return err
 	}
@@ -203,17 +300,28 @@ func (a *App) wire(ctx context.Context, o Options) error {
 	if err != nil {
 		return err
 	}
-	a.auth, err = webapi.New(webapi.Config{
-		PublicURL: a.cfg.PublicURL(), Users: users, Sessions: a.sessions, RBAC: engine, Domain: identity.Domain,
-		RecoveryKey: recovery, Hasher: hasher, Tokens: tokens,
-	},
-		webapi.WithPrefix(httpapi.Prefix+"/auth"), webapi.WithIssuer("Cirrus"), webapi.WithLogger(a.log),
+	opts := []webapi.Option{
+		webapi.WithPrefix(httpapi.Prefix + "/auth"), webapi.WithIssuer("Cirrus"), webapi.WithLogger(a.log),
 		webapi.WithRecorder(a.Store.Audit), webapi.WithSealer(a.Store.Keys.Sealer(store.KeyTOTP)),
 		webapi.WithThrottle(ratelimit.NewBackoff(sqlstore.Backoff(a.Store.DB))),
 		webapi.WithCookie(session.Cookie{Name: "cirrus_session", Secure: strings.HasPrefix(a.cfg.PublicURL(), "https://"), MaxAge: sessionLifetime}),
 		webapi.WithClientIP(func(r *http.Request) netip.Addr { return httpmw.ClientIPFrom(r.Context()) }),
 		webapi.WithLoopbackAlias(true),
-	)
+	}
+	if oc := a.cfg.OIDC; oc.Issuer != "" {
+		client := oidc.NewClient(sqlstore.OIDCStates(a.Store.DB), oidc.WithLogger(a.log), oidc.WithNamespace("cirrus"),
+			oidc.WithSealer(a.Store.Keys.Sealer(store.KeyTOTP)))
+		opts = append(opts, webapi.WithOIDC(client, webapi.SSOProvider{Label: oc.Label, Provider: oidc.Provider{
+			ID: "sso", Issuer: oc.Issuer, ClientID: oc.ClientID, ClientSecret: oc.ClientSecret.Value(), Scopes: oc.Scopes,
+		}}))
+		if oc.CreateUsers {
+			opts = append(opts, webapi.WithJIT(oidc.JITRules{EmailDomains: oc.EmailDomains, Groups: oc.Groups}))
+		}
+	}
+	a.auth, err = webapi.New(webapi.Config{
+		PublicURL: a.cfg.PublicURL(), Users: users, Sessions: a.sessions, RBAC: engine, Domain: identity.Domain,
+		RecoveryKey: recovery, Hasher: hasher, Tokens: tokens,
+	}, opts...)
 	if err != nil {
 		return err
 	}
@@ -222,7 +330,7 @@ func (a *App) wire(ctx context.Context, o Options) error {
 		health.Check{Name: "database", Required: true, Func: a.Store.Read().PingContext},
 		health.DirWritable("data", a.cfg.Data.Dir),
 		health.DiskSpace("disk", a.cfg.Data.Dir, minFreeBytes, 2),
-		// Optional: calendars work without Pulse; events wait in the outbox.
+		// Optional: weather works without Pulse; events wait in the outbox.
 		health.Check{Name: "pulse", Func: func(ctx context.Context) error {
 			if st := a.Pulse.Status(ctx); st.State == publish.PulseError {
 				return errors.New(st.State + ": " + st.Error)
@@ -281,14 +389,11 @@ func (a *App) routes(info buildinfo.Info) error {
 	}
 	ops := &httpapi.Operations{}
 	httpapi.AddUsers(ops, a.Users)
-	httpapi.AddSettings(ops, a.Store, httpapi.SettingsHooks{
-		Providers: func() { a.Connector.InvalidateAll(); a.Push.Wake() }, Pulse: a.Pulse.Reconfigured, Sync: a.Syncer.Wake,
-	})
-	httpapi.AddCalendars(ops, httpapi.Calendars{Store: a.Store, Catalog: a.Catalog, Connector: a.Connector, Syncer: a.Syncer,
-		Agenda: a.Agenda, Publisher: a.Publisher})
-	httpapi.AddPublishing(ops, httpapi.Publishing{Store: a.Store, Pulse: a.Pulse, Webhooks: a.Webhooks})
-	httpapi.AddProposals(ops, httpapi.Proposals{Proposals: a.Proposals, Clients: a.Clients})
-	httpapi.AddClients(ops, httpapi.Proposals{Proposals: a.Proposals, Clients: a.Clients})
+	httpapi.AddSettings(ops, a.Store, httpapi.SettingsHooks{Collection: a.Collector.Wake, Pulse: a.Pulse.Reconfigured, Network: a.Collector.Wake})
+	wx := httpapi.Weather{Store: a.Store, Catalog: a.Catalog, Collector: a.Collector, View: a.View, Wx: a.Wx, Alerts: a.Alerts, Rules: a.Rules}
+	httpapi.AddWeather(ops, wx)
+	httpapi.AddPublishing(ops, httpapi.Publishing{Store: a.Store, Catalog: a.Catalog, Pulse: a.Pulse, Webhooks: a.Webhooks, Publisher: a.Publisher})
+	httpapi.AddClients(ops, a.Clients)
 	httpapi.AddSystem(ops, info, a.health, a.Store.Chain)
 
 	api := http.NewServeMux()
@@ -296,14 +401,13 @@ func (a *App) routes(info buildinfo.Info) error {
 	api.Handle("GET "+httpapi.Prefix+"/changes", httpapi.SignedIn().Guard(changefeed.Handler(a.Store.Read(), a.Store.Changes,
 		changefeed.WithFilter(func(ctx context.Context, c changefeed.Change) bool { return httpapi.MaySee(ctx, c.Type) }),
 		changefeed.WithGuard(a.streamGuard))))
-	api.Handle("GET "+connector.CallbackPath, httpapi.GoogleCallback(a.Connector))
+	api.Handle("GET "+httpapi.ExportPath, httpapi.Export(wx))
 
 	authed := a.authenticate(api)
 
 	link, err := terralink.New(terralink.Services{
-		Store: a.Store, Catalog: a.Catalog, Clients: a.Clients, Webhooks: a.Webhooks, Publisher: a.Publisher, Log: a.log,
-		Hooks: terralink.Hooks{Calendars: func() { a.Syncer.Wake(); a.Push.Wake() }, Providers: func() { a.Connector.InvalidateAll(); a.Push.Wake() },
-			Pulse: a.Pulse.Reconfigured, Sync: a.Syncer.Wake},
+		Store: a.Store, Catalog: a.Catalog, Rules: a.Rules, Clients: a.Clients, Webhooks: a.Webhooks, Log: a.log,
+		Hooks: terralink.Hooks{Locations: a.Collector.Wake, Collection: a.Collector.Wake, Pulse: a.Pulse.Reconfigured, Network: a.Collector.Wake},
 	})
 	if err != nil {
 		return err
@@ -324,7 +428,7 @@ func (a *App) routes(info buildinfo.Info) error {
 		bearer.ServeHTTP(w, r)
 	})
 
-	ui, err := webui.Handler("/api", terralink.Prefix, "/.well-known", "/mcp", "/agent", "/hooks")
+	ui, err := webui.Handler("/api", terralink.Prefix, "/.well-known", "/mcp", "/agent")
 	if err != nil {
 		return err
 	}
@@ -333,8 +437,6 @@ func (a *App) routes(info buildinfo.Info) error {
 	mux.Handle(httpapi.Prefix+"/", authed)
 	mux.Handle(terralink.Prefix+"/", linkH)
 	mux.Handle("GET "+terralink.Discovery, linkH)
-	// Google's notifications carry no session: the channel token is checked.
-	mux.Handle(push.Path, a.Push.Handler())
 	mux.Handle("GET /healthz", a.health.Liveness())
 	mux.Handle("GET /readyz", a.health.Readiness())
 	mux.Handle("GET /metrics", a.authenticate(httpapi.Can(identity.SettingsRead).Guard(a.metrics.Handler())))
@@ -440,12 +542,12 @@ func (a *App) Run(ctx context.Context) error {
 	defer stop()
 	go func() { _ = jobs.Periodic(ctx, "housekeeping", housekeeping, a.housekeeping) }()
 	go func() { _ = jobs.Periodic(ctx, "retention", 10*time.Minute, a.Retain) }()
+	go func() { _ = jobs.Periodic(ctx, "sweep", time.Minute, a.sweep) }()
+	go func() { _ = jobs.Periodic(ctx, "rules", time.Minute, a.evaluateAll) }()
 	go func() { _ = a.Relay.Run(ctx) }()
 	go a.Webhooks.Run(ctx)
-	go a.Notifier.Run(ctx)
-	go a.Syncer.Run(ctx)
-	go a.Push.Run(ctx)
-	go func() { _ = a.Proposals.Run(ctx) }()
+	go a.Collector.Run(ctx)
+	go a.rematchLoop(ctx)
 	a.health.MarkReady()
 	a.log.Info("cirrus is ready", "url", a.cfg.PublicURL(), "listen", group.Addr("api").String())
 	context.AfterFunc(ctx, a.health.MarkStopping)
@@ -461,14 +563,33 @@ func (a *App) housekeeping(ctx context.Context) error {
 	return errors.Join(err, lerr)
 }
 
-// Retain removes what retention says is due (every 10 minutes).
+// rematchLoop matches stored warnings to locations again after a
+// location or provider changed.
+func (a *App) rematchLoop(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-a.rematch:
+			if err := a.Alerts.Rematch(System(ctx, "alerts")); err != nil && ctx.Err() == nil {
+				a.log.Warn("match warnings to locations", "error", err)
+			}
+		}
+	}
+}
+
+// Retain removes what retention says is due (every 10 minutes). Removed
+// locations keep their history until RemovedDays pass; then the location
+// and its history are deleted.
 func (a *App) Retain(ctx context.Context) error {
+	ctx = System(ctx, "retention")
 	keep, err := settings.Get[settings.Retention](ctx, a.Store.Read())
 	if err != nil {
 		return err
 	}
 	now := time.Now()
 	days := func(n int) int64 { return now.AddDate(0, 0, -n).UnixMilli() }
+	date := func(n int) string { return now.UTC().AddDate(0, 0, -n).Format(time.DateOnly) }
 	var errs []error
 	exec := func(cond bool, q string, args ...any) {
 		if cond {
@@ -477,12 +598,16 @@ func (a *App) Retain(ctx context.Context) error {
 			}
 		}
 	}
-	exec(keep.ProposalsDays > 0, `DELETE FROM proposals WHERE status NOT IN ('pending', 'approved', 'applying') AND updated_at < ?`, days(keep.ProposalsDays))
+	exec(keep.ObservationsDays > 0, `DELETE FROM observations WHERE observed_at < ?`, days(keep.ObservationsDays))
+	exec(keep.ObservationsDays > 0, `DELETE FROM daily_summaries WHERE date < ?`, date(keep.ObservationsDays))
+	exec(keep.SnapshotsDays > 0, `DELETE FROM forecast_snapshots WHERE retrieved_at < ?`, days(keep.SnapshotsDays))
+	exec(keep.AirQualityDays > 0, `DELETE FROM air_quality WHERE valid_at < ?`, days(keep.AirQualityDays))
+	exec(keep.AlertsDays > 0, `DELETE FROM weather_alerts WHERE status NOT IN ('upcoming', 'active') AND updated_at < ?`, days(keep.AlertsDays))
+	exec(keep.RuleHistoryDays > 0, `DELETE FROM weather_rule_history WHERE at < ?`, days(keep.RuleHistoryDays))
+	exec(keep.AttemptsDays > 0, `DELETE FROM collection_attempts WHERE started_at < ?`, days(keep.AttemptsDays))
 	exec(keep.DeliveriesDays > 0, `DELETE FROM webhook_deliveries WHERE status IN ('succeeded', 'dead') AND created_at < ?`, days(keep.DeliveriesDays))
 	exec(keep.DeliveriesDays > 0, `DELETE FROM published_events WHERE created_at < ?`, days(keep.DeliveriesDays))
 	exec(keep.RequestsDays > 0, `DELETE FROM mcp_requests WHERE at < ?`, days(keep.RequestsDays))
-	exec(true, `DELETE FROM notifications WHERE status != 'pending' AND created_at < ?`, days(7))
-	exec(true, `DELETE FROM idempotency_records WHERE created_at < ?`, days(7))
 	if keep.DeliveriesDays > 0 {
 		if _, err := a.Relay.Purge(ctx, time.Duration(keep.DeliveriesDays)*24*time.Hour); err != nil {
 			errs = append(errs, err)
@@ -494,33 +619,24 @@ func (a *App) Retain(ctx context.Context) error {
 			errs = append(errs, err)
 		}
 	}
-	if keep.DeletedDays > 0 {
-		// The copy of a calendar that is no longer synchronized goes; turned on
-		// again, it starts over with a first synchronization (which publishes nothing).
-		err := a.Store.Tx(ctx, "retention.unsynced", func(tx *sqlitedb.Tx) error {
-			rows, err := tx.QueryContext(ctx, `SELECT c.id FROM calendars c JOIN calendar_sync_state s ON s.calendar_id = c.id
-				WHERE (c.sync_enabled = 0 OR c.removed = 1) AND MAX(s.last_sync_at, s.last_attempt_at) < ?
-				AND EXISTS (SELECT 1 FROM calendar_objects o WHERE o.calendar_id = c.id)`, days(keep.DeletedDays))
-			ids, err := store.Collect(rows, err, func(r *sql.Rows) (string, error) {
-				var id string
-				return id, r.Scan(&id)
-			})
-			if err != nil {
-				return err
+	// A temporary location (made for an MCP client's question) is purged a
+	// week after it expired; a saved one when RemovedDays says so.
+	locs, err := a.Catalog.Locations(ctx, catalog.LocationFilter{IncludeRemoved: true})
+	if err != nil {
+		errs = append(errs, err)
+	}
+	for _, l := range locs {
+		if l.RemovedAt == nil {
+			continue
+		}
+		after := keep.RemovedDays
+		if l.Kind == catalog.KindTemporary {
+			after = temporaryKeptDays
+		}
+		if after > 0 && l.RemovedAt.Before(now.AddDate(0, 0, -after)) {
+			if err := a.Catalog.PurgeLocation(ctx, l.ID); err != nil {
+				errs = append(errs, fmt.Errorf("purge %s: %w", l.Slug, err))
 			}
-			for _, id := range ids {
-				if _, err := tx.ExecContext(ctx, `DELETE FROM calendar_objects WHERE calendar_id = ?`, id); err != nil {
-					return err
-				}
-				if _, err := tx.ExecContext(ctx, `UPDATE calendar_sync_state SET sync_token = '', ctag = '', initial_done = 0, events_count = 0,
-					last_full_sync_at = 0 WHERE calendar_id = ?`, id); err != nil {
-					return err
-				}
-			}
-			return nil
-		})
-		if err != nil {
-			errs = append(errs, err)
 		}
 	}
 	return errors.Join(errs...)

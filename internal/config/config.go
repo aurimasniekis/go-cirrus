@@ -23,6 +23,7 @@ type Config struct {
 	Secrets   Secrets   `yaml:"secrets"`
 	Log       Log       `yaml:"log"`
 	Bootstrap Bootstrap `yaml:"bootstrap"`
+	OIDC      OIDC      `yaml:"oidc"`
 }
 
 // HTTP configures the listener.
@@ -55,6 +56,20 @@ type Log struct {
 type Bootstrap struct {
 	Username string        `yaml:"username" default:"admin" desc:"Name of the first administrator."`
 	Password config.Secret `yaml:"password" desc:"Password of the first administrator. Used only while no user exists."`
+}
+
+// OIDC adds single sign-on with an OpenID Connect provider (Authentik,
+// Keycloak, Google, Entra…) next to passwords.
+type OIDC struct {
+	Issuer       string        `yaml:"issuer" desc:"Issuer URL of the identity provider; empty: no single sign-on."`
+	ClientID     string        `yaml:"client_id" desc:"Client ID registered at the identity provider."`
+	ClientSecret config.Secret `yaml:"client_secret" desc:"Client secret; empty for a public client."`
+	Label        string        `yaml:"label" default:"Single sign-on" desc:"Text of the sign-in button."`
+	Scopes       []string      `yaml:"scopes" desc:"Scopes to request besides openid. Default: email and profile."`
+	// CreateUsers turns on accounts made at the first sign-in, as viewers.
+	CreateUsers  bool     `yaml:"create_users" desc:"Create a viewer account at a first sign-in. Off: an administrator links identities to existing users."`
+	EmailDomains []string `yaml:"email_domains" desc:"With create_users: only verified addresses in these domains get an account."`
+	Groups       []string `yaml:"groups" desc:"With create_users: only members of one of these groups get an account."`
 }
 
 // DatabasePath returns the SQLite file.
@@ -93,6 +108,9 @@ func (c Config) Validate() error {
 		if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || strings.Trim(u.Path, "/") != "" {
 			errs = append(errs, fmt.Errorf("http.external_url: %q is not an http(s) origin", c.HTTP.ExternalURL))
 		}
+	}
+	if c.OIDC.Issuer != "" && c.OIDC.ClientID == "" {
+		errs = append(errs, errors.New("oidc.client_id is needed with oidc.issuer"))
 	}
 	if (c.HTTP.TLSCert == "") != (c.HTTP.TLSKey == "") {
 		errs = append(errs, errors.New("http.tls_cert and http.tls_key must be set together"))
