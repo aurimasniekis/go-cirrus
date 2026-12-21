@@ -95,12 +95,12 @@ function SummaryBox({ alerts, more, locationNames, prefs, showLocations }: { mor
             ))}
           </ul>
         )}
-        {open && notices.map((n) => (
-          <p key={n} className="border-t border-subtle px-3 py-1.5 text-micro leading-4 font-normal text-muted">
-            {n}
-          </p>
-        ))}
       </div>
+      {notices.map((n) => (
+        <p key={n} className="border-t border-subtle px-3 py-1.5 text-micro leading-4 font-normal text-muted">
+          {n}
+        </p>
+      ))}
       <div className="border-t border-subtle px-3 py-1.5">
         <Attribution attributions={alerts.map((a) => a.attribution)} />
       </div>
@@ -129,7 +129,7 @@ function WarningRow({ alert: a, locationNames, prefs, showLocations }: { alert: 
           {a.event || a.headline}
           {where && <span className="font-normal text-muted"> · {where}</span>}
         </span>
-        <span className="text-meta font-normal text-secondary tabular">
+        <span className="basis-full text-meta font-normal text-secondary tabular sm:basis-auto">
           {from ? formatDateTimeIn(from, tz, prefs) : 'Now'} – {a.expires ? formatDateTimeIn(a.expires, tz, prefs) : 'until further notice'}
         </span>
         <AlertStatusBadge status={a.status} />

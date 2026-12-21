@@ -72,7 +72,11 @@ const SEVERITY: Record<AlertSeverity, { label: string; tone: Tone; bar: string }
 /** SeverityBadge is the severity of an official warning, as issued. */
 export function SeverityBadge({ severity }: { severity: AlertSeverity }) {
   const s = SEVERITY[severity] ?? SEVERITY.unknown
-  return <Badge tone={s.tone}>{s.label}</Badge>
+  return (
+    <Badge tone={s.tone} className={severity === 'moderate' ? 'bg-ember-soft text-ember-fg' : undefined}>
+      {s.label}
+    </Badge>
+  )
 }
 
 /** severityLabel names a severity, as the badge does. */

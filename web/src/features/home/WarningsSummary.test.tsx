@@ -35,9 +35,8 @@ describe('WarningsSummary', () => {
     expect(screen.getByText('Headline a')).toBeInTheDocument()
     expect(screen.queryByText('Headline b')).not.toBeInTheDocument()
     const box = screen.getByRole('button', { name: /3 more warnings/ })
-    expect(screen.queryByText('MeteoAlarm disclaimer')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Show the full text/ }))
-    expect(screen.getByText('MeteoAlarm disclaimer')).toBeInTheDocument()
+    // The provider's notice stays visible on the compact card and in the box, open or not.
+    expect(screen.getAllByText('MeteoAlarm disclaimer')).toHaveLength(2)
     expect(box).toHaveAttribute('aria-expanded', 'false')
     expect(box).toHaveTextContent('1 moderate')
     expect(box).toHaveTextContent('2 minor')

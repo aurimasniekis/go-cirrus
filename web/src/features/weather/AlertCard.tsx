@@ -84,7 +84,7 @@ export function AlertCard({
           )}
         </dl>
 
-        {compact && (text.description || text.instruction || alert.notice) && (
+        {compact && (text.description || text.instruction) && (
           <Button variant="link" size="sm" className="self-start text-meta" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             {open ? 'Hide the full text' : 'Show the full text'}
             <ChevronDown className={cn('transition-transform', open && 'rotate-180')} aria-hidden="true" />
@@ -110,7 +110,7 @@ export function AlertCard({
             )}
           </div>
         )}
-        {alert.notice && open && <p className="rounded-sm bg-surface-hover px-2 py-1.5 text-micro leading-4 font-normal text-muted">{alert.notice}</p>}
+        {alert.notice && <p className="rounded-sm bg-surface-hover px-2 py-1.5 text-micro leading-4 font-normal text-muted">{alert.notice}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Attribution attributions={[alert.attribution]} />
           {alert.web && (
