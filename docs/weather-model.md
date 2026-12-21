@@ -245,22 +245,8 @@ Stored data:
 
 - **Source.** Official warnings come from MeteoAlarm's CAP feeds, per
   country. They are matched to locations by warning region (EMMA_ID) and,
-  where present, by polygon.
-  - **A warning covers a location only when one of its areas does.** Its
-    area's EMMA_ID must be one of the location's warning areas, or the
-    location must lie inside one of its polygons. Other geocodes (NUTS,
-    WARNCELLID) are not compared.
-  - **A warning of another country's feed never covers a location.** A
-    German warning cannot attach to Kaunas.
-  - **A warning with no EMMA_ID and no polygon matches nothing**, never "the
-    whole country"; Cirrus logs it. (`country` remains a possible match
-    value only for links stored by older versions, which are dropped when
-    Cirrus starts.)
-  - **Marine areas** (such as South Eastern Baltic or the Curonian Lagoon)
-    follow the same rule: they cover only locations inside their geometry,
-    not an inland city tens of kilometres away.
-  - The home page lists, for the chosen location, only the warnings that
-    cover it.
+  where present, by polygon. The home page lists, for the chosen location,
+  only the warnings that cover it, never those of other locations.
 - **Lifecycle.** A warning is `upcoming` before its onset, `active` until
   it expires, then `expired`. An issuer's message can also make it
   `ended`, `cancelled`, `superseded` or `withdrawn`.
