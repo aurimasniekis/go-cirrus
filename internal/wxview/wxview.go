@@ -127,8 +127,12 @@ func station(l catalog.Location, p catalog.Provider, src *Source) {
 // while they are not expired, then modeled current conditions; metrics the
 // primary source lacks are filled from the next sources, each labelled.
 func (s *Service) Current(ctx context.Context, l catalog.Location) (Current, error) {
+	return s.CurrentIn(ctx, l, s.Units(ctx))
+}
+
+// CurrentIn is Current in the given units (canonical units for rules).
+func (s *Service) CurrentIn(ctx context.Context, l catalog.Location, units weather.UnitPrefs) (Current, error) {
 	now := s.now()
-	units := s.Units(ctx)
 	provs, err := s.providers(ctx)
 	if err != nil {
 		return Current{}, err
