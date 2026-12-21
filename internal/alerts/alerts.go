@@ -17,6 +17,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -57,13 +58,15 @@ type Service struct {
 	st  *store.Store
 	cat *catalog.Catalog
 	now func() time.Time
+	// Log receives warnings Cirrus cannot match; it defaults to discarding.
+	Log *slog.Logger
 	// Changed is called in the transaction of each status change.
 	Changed func(ctx context.Context, tx *sqlitedb.Tx, c Change) error
 }
 
 // New returns a service.
 func New(st *store.Store, cat *catalog.Catalog) *Service {
-	return &Service{st: st, cat: cat, now: time.Now}
+	return &Service{st: st, cat: cat, now: time.Now, Log: slog.New(slog.DiscardHandler)}
 }
 
 // SetClock replaces the clock (tests).
@@ -294,34 +297,64 @@ func (s *Service) upsert(ctx context.Context, tx *sqlitedb.Tx, p catalog.Provide
 	return s.setStatus(ctx, tx, id, cur, next, "")
 }
 
+// resolvable reports whether a warning has an area Cirrus can test against a
+// location: an EMMA_ID code or a polygon. Other geocodes (NUTS, WARNCELLID,
+// FIPS, ...) are not compared.
+func resolvable(a weather.Alert) bool {
+	for _, ar := range a.Areas {
+		if len(ar.Polygons) > 0 || emmaID(ar) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func emmaID(ar weather.AlertArea) string {
+	for k, v := range ar.Geocodes {
+		if strings.EqualFold(k, "EMMA_ID") {
+			return v
+		}
+	}
+	return ""
+}
+
+// matchHow says how a warning covers a location: "region" when one of its
+// areas' EMMA_ID is a warning area of the location, "polygon" when the
+// location lies inside one of its polygons, else "". A warning without such
+// areas covers nothing; it never falls back to the whole country. Marine
+// areas follow the same rule, so they cover only locations inside them.
+func matchHow(l catalog.Location, providerID string, a weather.Alert) string {
+	regions := l.Regions(providerID)
+	for _, ar := range a.Areas {
+		if id := emmaID(ar); id != "" && slices.Contains(regions, id) {
+			return "region"
+		}
+	}
+	for _, ar := range a.Areas {
+		for _, ring := range ar.Polygons {
+			if weather.InPolygon(l.Latitude, l.Longitude, ring) {
+				return "polygon"
+			}
+		}
+	}
+	return ""
+}
+
 // match links a warning to the locations it covers: by the provider's
-// warning area of the location, by polygon, or (without areas) by country.
+// warning area of the location or by polygon (see matchHow).
 func (s *Service) match(ctx context.Context, tx *sqlitedb.Tx, alertID string, p catalog.Provider, country string, a weather.Alert,
 	locs []catalog.Location) ([]catalog.Location, error) {
 	var out []catalog.Location
+	if !resolvable(a) {
+		s.Log.Warn("warning has no area Cirrus can resolve; it matches no location", "provider", p.Slug, "country", country, "warning", a.ProviderID)
+	}
 	for _, l := range locs {
+		// A warning of one country's feed never covers a location known to
+		// be in another.
 		if l.Country != "" && country != "" && !strings.EqualFold(l.Country, country) {
 			continue
 		}
-		how := ""
-		regions := l.Regions(p.ID)
-		for _, ar := range a.Areas {
-			for _, code := range ar.Geocodes {
-				if slices.Contains(regions, code) {
-					how = "region"
-				}
-			}
-			if how == "" {
-				for _, ring := range ar.Polygons {
-					if weather.InPolygon(l.Latitude, l.Longitude, ring) {
-						how = "polygon"
-					}
-				}
-			}
-		}
-		if how == "" && len(a.Areas) == 0 && strings.EqualFold(l.Country, country) {
-			how = "country"
-		}
+		how := matchHow(l, p.ID, a)
 		if how == "" {
 			continue
 		}
@@ -434,8 +467,9 @@ func (s *Service) Sweep(ctx context.Context) (int, error) {
 	return n, err
 }
 
-// Rematch links the warnings in force to locations again (after a location
-// was added or moved).
+// Rematch links the stored warnings to locations again (after a location was
+// added or moved, and at start, which drops links made by older matching
+// rules).
 func (s *Service) Rematch(ctx context.Context) error {
 	locs, err := s.cat.Locations(ctx, catalog.LocationFilter{})
 	if err != nil {
@@ -450,7 +484,7 @@ func (s *Service) Rematch(ctx context.Context) error {
 		byID[p.ID] = p
 	}
 	return s.st.Tx(ctx, "alerts.rematch", func(tx *sqlitedb.Tx) error {
-		rows, err := tx.QueryContext(ctx, `SELECT id, provider_id, country, raw FROM weather_alerts WHERE status IN ('upcoming', 'active')`)
+		rows, err := tx.QueryContext(ctx, `SELECT id, provider_id, country, raw FROM weather_alerts`)
 		type row struct{ id, pid, country, raw string }
 		list, err := store.Collect(rows, err, func(r *sql.Rows) (row, error) {
 			var x row

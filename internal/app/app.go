@@ -141,6 +141,7 @@ func New(ctx context.Context, cfg config.Config, o Options) (*App, error) {
 	a.Collector = collector.New(st, a.Catalog, a.Wx, o.Log)
 	a.Collector.UserAgent = product
 	a.Alerts = alerts.New(st, a.Catalog)
+	a.Alerts.Log = o.Log
 	a.Rules = rules.New(st, a.Catalog, rules.ServiceInputs{View: a.View, Warnings: a.Alerts})
 	a.Publisher = publish.NewPublisher(st, o.Log)
 	a.Pulse = publish.NewPulse(st, o.Log)
@@ -562,6 +563,7 @@ func (a *App) Run(ctx context.Context) error {
 	go a.Webhooks.Run(ctx)
 	go a.Collector.Run(ctx)
 	go a.rematchLoop(ctx)
+	a.kickRematch() // drops links made by older matching rules
 	a.health.MarkReady()
 	a.log.Info("cirrus is ready", "url", a.cfg.PublicURL(), "listen", group.Addr("api").String())
 	context.AfterFunc(ctx, a.health.MarkStopping)

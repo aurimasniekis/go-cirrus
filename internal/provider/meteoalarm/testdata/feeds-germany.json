@@ -1,0 +1,153 @@
+{
+ "warnings": [
+  {
+   "alert": {
+    "identifier": "2.49.0.0.276.0.DWD.PVW.test.1",
+    "sender": "opendata.dwd.de",
+    "sent": "2026-12-21T06:00:00+00:00",
+    "status": "Actual",
+    "msgType": "Alert",
+    "scope": "Public",
+    "info": [
+     {
+      "language": "en-GB",
+      "category": [
+       "Met"
+      ],
+      "event": "FROST",
+      "urgency": "Immediate",
+      "severity": "Minor",
+      "certainty": "Likely",
+      "effective": "2026-12-21T06:00:00+00:00",
+      "onset": "2026-12-21T06:00:00+00:00",
+      "expires": "2026-12-22T09:00:00+00:00",
+      "senderName": "Deutscher Wetterdienst",
+      "headline": "Official WARNING of FROST",
+      "description": "Sample text.",
+      "web": "https://www.dwd.de",
+      "parameter": [
+       {
+        "valueName": "awareness_level",
+        "value": "2; yellow; Moderate"
+       },
+       {
+        "valueName": "awareness_type",
+        "value": "6; Low temperature"
+       }
+      ],
+      "area": [
+       {
+        "areaDesc": "Kreis Starnberg",
+        "geocode": [
+         {
+          "valueName": "EMMA_ID",
+          "value": "DE267"
+         },
+         {
+          "valueName": "NUTS3",
+          "value": "DE21D"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "alert": {
+    "identifier": "2.49.0.0.276.0.DWD.PVW.test.2",
+    "sender": "opendata.dwd.de",
+    "sent": "2026-12-21T06:00:00+00:00",
+    "status": "Actual",
+    "msgType": "Alert",
+    "scope": "Public",
+    "info": [
+     {
+      "language": "en-GB",
+      "category": [
+       "Met"
+      ],
+      "event": "FROST",
+      "urgency": "Immediate",
+      "severity": "Minor",
+      "certainty": "Likely",
+      "effective": "2026-12-21T06:00:00+00:00",
+      "onset": "2026-12-21T06:00:00+00:00",
+      "expires": "2026-12-22T09:00:00+00:00",
+      "senderName": "Deutscher Wetterdienst",
+      "headline": "Official WARNING of FROST",
+      "description": "Sample text.",
+      "web": "https://www.dwd.de",
+      "parameter": [
+       {
+        "valueName": "awareness_level",
+        "value": "2; yellow; Moderate"
+       },
+       {
+        "valueName": "awareness_type",
+        "value": "6; Low temperature"
+       }
+      ],
+      "area": [
+       {
+        "areaDesc": "Kreis Starnberg (WARNCELLID only)",
+        "geocode": [
+         {
+          "valueName": "WARNCELLID",
+          "value": "809188000"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "alert": {
+    "identifier": "2.49.0.0.276.0.DWD.PVW.test.3",
+    "sender": "opendata.dwd.de",
+    "sent": "2026-12-21T06:00:00+00:00",
+    "status": "Actual",
+    "msgType": "Alert",
+    "scope": "Public",
+    "info": [
+     {
+      "language": "en-GB",
+      "category": [
+       "Met"
+      ],
+      "event": "FROST",
+      "urgency": "Immediate",
+      "severity": "Minor",
+      "certainty": "Likely",
+      "effective": "2026-12-21T06:00:00+00:00",
+      "onset": "2026-12-21T06:00:00+00:00",
+      "expires": "2026-12-22T09:00:00+00:00",
+      "senderName": "Deutscher Wetterdienst",
+      "headline": "Official WARNING of FROST",
+      "description": "Sample text.",
+      "web": "https://www.dwd.de",
+      "parameter": [
+       {
+        "valueName": "awareness_level",
+        "value": "2; yellow; Moderate"
+       },
+       {
+        "valueName": "awareness_type",
+        "value": "6; Low temperature"
+       }
+      ],
+      "area": [
+       {
+        "areaDesc": "Area without codes",
+        "geocode": []
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
