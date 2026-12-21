@@ -106,10 +106,6 @@ type Network struct {
 	AllowHTTP       bool     `json:"allow_http" doc:"Allow plain http:// URLs (only on a trusted network)"`
 }
 
-// Webhooks is kept for the copied webhook code: the network rules of
-// webhooks are those of Network.
-type Webhooks = Network
-
 // Section is a settings section type.
 type Section interface {
 	General | Units | Collection | Retention | Pulse | Network

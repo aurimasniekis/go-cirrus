@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -306,7 +307,9 @@ func (a *App) wire(ctx context.Context, o Options) error {
 		webapi.WithThrottle(ratelimit.NewBackoff(sqlstore.Backoff(a.Store.DB))),
 		webapi.WithCookie(session.Cookie{Name: "cirrus_session", Secure: strings.HasPrefix(a.cfg.PublicURL(), "https://"), MaxAge: sessionLifetime}),
 		webapi.WithClientIP(func(r *http.Request) netip.Addr { return httpmw.ClientIPFrom(r.Context()) }),
-		webapi.WithLoopbackAlias(true),
+		// localhost and 127.0.0.1 stand for each other only on a development
+		// machine, whose public URL is a loopback one.
+		webapi.WithLoopbackAlias(loopbackURL(a.cfg.PublicURL())),
 	}
 	if oc := a.cfg.OIDC; oc.Issuer != "" {
 		client := oidc.NewClient(sqlstore.OIDCStates(a.Store.DB), oidc.WithLogger(a.log), oidc.WithNamespace("cirrus"),
@@ -650,3 +653,17 @@ func (a *App) Close() error {
 
 // ErrNoTerminal is returned when a password is needed but cannot be asked for.
 var ErrNoTerminal = apperr.New(apperr.CodeInvalid, "no password given")
+
+// loopbackURL reports whether u's host is localhost or a loopback address.
+func loopbackURL(u string) bool {
+	p, err := url.Parse(u)
+	if err != nil {
+		return false
+	}
+	if h := p.Hostname(); h == "localhost" {
+		return true
+	} else if ip, err := netip.ParseAddr(h); err == nil {
+		return ip.IsLoopback()
+	}
+	return false
+}

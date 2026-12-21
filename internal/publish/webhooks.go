@@ -153,7 +153,7 @@ func (w *Webhooks) Get(ctx context.Context, ref string) (Webhook, error) {
 
 // policy is the outbound network policy of webhooks.
 func (w *Webhooks) policy(ctx context.Context) (netpolicy.Policy, error) {
-	s, err := settings.Get[settings.Webhooks](ctx, w.st.Read())
+	s, err := settings.Get[settings.Network](ctx, w.st.Read())
 	if err != nil {
 		return netpolicy.Policy{}, err
 	}
