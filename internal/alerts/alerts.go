@@ -17,6 +17,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -26,6 +27,7 @@ import (
 	"github.com/aurimasniekis/go-x/ulid"
 
 	"github.com/aurimasniekis/go-cirrus/internal/catalog"
+	"github.com/aurimasniekis/go-cirrus/internal/provider"
 	"github.com/aurimasniekis/go-cirrus/internal/settings"
 	"github.com/aurimasniekis/go-cirrus/internal/store"
 	"github.com/aurimasniekis/go-cirrus/internal/weather"
@@ -57,6 +59,8 @@ type Service struct {
 	st  *store.Store
 	cat *catalog.Catalog
 	now func() time.Time
+	// Log receives debug lines (nil: none).
+	Log *slog.Logger
 	// Changed is called in the transaction of each status change.
 	Changed func(ctx context.Context, tx *sqlitedb.Tx, c Change) error
 }
@@ -263,6 +267,11 @@ func (s *Service) upsert(ctx context.Context, tx *sqlitedb.Tx, p catalog.Provide
 		if err != nil {
 			return 0, err
 		}
+		if len(matched) == 0 && InForce(status) && s.Log != nil {
+			// Once per warning (at its first sight), never per poll.
+			s.Log.DebugContext(ctx, "warning matches no location", "provider", p.Slug, "warning", a.ProviderID, "country", country,
+				"areas", areaCodes(a))
+		}
 		if err := s.history(ctx, tx, id, "", status, "first seen"); err != nil {
 			return 0, err
 		}
@@ -294,6 +303,18 @@ func (s *Service) upsert(ctx context.Context, tx *sqlitedb.Tx, p catalog.Provide
 	return s.setStatus(ctx, tx, id, cur, next, "")
 }
 
+// areaCodes lists a warning's area geocodes as TYPE:code (for logs).
+func areaCodes(a weather.Alert) []string {
+	var out []string
+	for _, ar := range a.Areas {
+		for typ, code := range ar.Geocodes {
+			out = append(out, typ+":"+code)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
 // match links a warning to the locations it covers: by the provider's
 // warning area of the location, by polygon, or (without areas) by country.
 func (s *Service) match(ctx context.Context, tx *sqlitedb.Tx, alertID string, p catalog.Provider, country string, a weather.Alert,
@@ -306,8 +327,9 @@ func (s *Service) match(ctx context.Context, tx *sqlitedb.Tx, alertID string, p 
 		how := ""
 		regions := l.Regions(p.ID)
 		for _, ar := range a.Areas {
-			for _, code := range ar.Geocodes {
-				if slices.Contains(regions, code) {
+			for typ, code := range ar.Geocodes {
+				// By (type, code): a NUTS3 code never equals an EMMA_ID.
+				if slices.Contains(regions, provider.RegionKey(typ, code)) {
 					how = "region"
 				}
 			}

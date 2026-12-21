@@ -102,6 +102,58 @@ func warning(id string, sent time.Time, msg string, refs ...string) weather.Aler
 		Areas: []weather.AlertArea{{Description: "Vilniaus apskritis", Geocodes: map[string]string{"EMMA_ID": "LT010"}}}}
 }
 
+// Countries whose feeds carry NUTS2, NUTS3 or FIPS codes and no EMMA_ID reach
+// the locations inside those areas; a code of another type never matches.
+func TestMatchByTypedCodes(t *testing.T) {
+	e := setup(t)
+	places := []struct {
+		name, country, typ, code string
+		lat, lon                 float64
+	}{
+		{"Brussels", "BE", "NUTS2", "BE10", 50.8503, 4.3517},
+		{"Sofia", "BG", "NUTS3", "BG411", 42.6977, 23.3219},
+		{"Paris", "FR", "NUTS3", "FR101", 48.8566, 2.3522},
+		{"Budapest", "HU", "NUTS2", "HU10", 47.4979, 19.0402},
+		{"Dublin", "IE", "FIPS", "EI07", 53.3498, -6.2603},
+	}
+	ids := map[string]string{}
+	for _, p := range places {
+		l, err := e.cat.CreateLocation(e.ctx, catalog.LocationInput{Name: p.name, Latitude: p.lat, Longitude: p.lon})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[p.name] = l.ID
+	}
+	t0 := e.now.Add(-time.Hour)
+	for _, p := range places {
+		w := warning("w-"+p.name, t0, "Alert")
+		w.Areas = []weather.AlertArea{{Description: p.name, Geocodes: map[string]string{p.typ: p.code}}}
+		if _, err := e.svc.Ingest(e.ctx, e.alarm, p.country, []weather.Alert{w}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A NUTS3 code spelled like Vilnius's EMMA_ID is not Vilnius.
+	w := warning("w-wrong-type", t0, "Alert")
+	w.Areas = []weather.AlertArea{{Description: "x", Geocodes: map[string]string{"NUTS3": "LT010"}}}
+	if _, err := e.svc.Ingest(e.ctx, e.alarm, "LT", []weather.Alert{w}); err != nil {
+		t.Fatal(err)
+	}
+	covered := map[string][]string{}
+	for _, ch := range e.changes {
+		for _, l := range ch.Locations {
+			covered[ch.Alert.Identifier] = append(covered[ch.Alert.Identifier], l.Name)
+		}
+	}
+	for _, p := range places {
+		if got := covered["w-"+p.name]; len(got) != 1 || got[0] != p.name {
+			t.Errorf("%s warning reached %v", p.name, got)
+		}
+	}
+	if got := covered["w-wrong-type"]; len(got) != 0 {
+		t.Errorf("a NUTS3 code matched by its spelling: %v", got)
+	}
+}
+
 func TestLifecycle(t *testing.T) {
 	e := setup(t)
 	t0 := e.now.Add(-time.Hour)
