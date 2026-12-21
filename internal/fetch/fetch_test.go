@@ -3,6 +3,7 @@ package fetch
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -129,6 +130,23 @@ func TestErrorsNeverCarryTheQuery(t *testing.T) {
 	_, err := c.Get(context.Background(), Request{Provider: "p", URL: "https://example.com/v1?apikey=topsecret"})
 	if err == nil || strings.Contains(err.Error(), "topsecret") || !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("error %v", err)
+	}
+}
+
+func TestBodyLimit(t *testing.T) {
+	big := strings.Repeat("a", MaxBody+10)
+	c := New(Options{UserAgent: "x", Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(big))}, nil
+	})})
+	if _, err := c.Get(context.Background(), Request{Provider: "p", URL: "https://example.com/a"}); err == nil {
+		t.Fatal("over the default limit was accepted")
+	}
+	res, err := c.Get(context.Background(), Request{Provider: "p", URL: "https://example.com/b", MaxBody: MaxBodyCeiling})
+	if err != nil || len(res.Body) != len(big) {
+		t.Fatalf("raised limit: %v", err)
+	}
+	if _, err := c.Get(context.Background(), Request{Provider: "p", URL: "https://example.com/c", MaxBody: 1 << 40}); err != nil {
+		t.Fatal(err) // capped at the ceiling, which still fits
 	}
 }
 

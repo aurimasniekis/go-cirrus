@@ -25,8 +25,12 @@ import (
 	"github.com/aurimasniekis/go-x/ratelimit"
 )
 
-// MaxBody bounds a provider response.
-const MaxBody = 16 << 20
+// MaxBody bounds a provider response unless the request raises its own
+// limit; MaxBodyCeiling is the most a request may raise it to.
+const (
+	MaxBody        = 16 << 20
+	MaxBodyCeiling = 64 << 20
+)
 
 // Error kinds, for retry and health decisions.
 var (
@@ -95,6 +99,9 @@ type Request struct {
 	Limits Limits
 	// Timeout bounds the request (default 20 s).
 	Timeout time.Duration
+	// MaxBody raises the response size limit for a feed known to be large
+	// (0: MaxBody; never more than MaxBodyCeiling).
+	MaxBody int64
 	// Fresh skips the response cache (conditional revalidation still applies).
 	Fresh bool
 }
@@ -392,7 +399,7 @@ func (c *Client) fetch(ctx context.Context, key string, r Request) (*Response, e
 	}
 	defer func() { _ = res.Body.Close() }()
 	c.stat(r.Provider, func(s *Stats) { s.LastStatus = res.StatusCode })
-	body, err := readBody(res)
+	body, err := readBody(res, r.MaxBody)
 	if err != nil {
 		c.stat(r.Provider, func(s *Stats) { s.Errors++ })
 		return nil, &Error{Kind: ErrUnavailable, Status: res.StatusCode, Msg: scrub(err.Error(), r.URL)}
@@ -438,7 +445,11 @@ func (c *Client) fetch(ctx context.Context, key string, r Request) (*Response, e
 	return nil, &Error{Kind: ErrUnavailable, Status: res.StatusCode, Msg: msg}
 }
 
-func readBody(res *http.Response) ([]byte, error) {
+func readBody(res *http.Response, limit int64) ([]byte, error) {
+	if limit <= 0 {
+		limit = MaxBody
+	}
+	limit = min(limit, MaxBodyCeiling)
 	var rd io.Reader = res.Body
 	if strings.EqualFold(res.Header.Get("Content-Encoding"), "gzip") && !res.Uncompressed {
 		gz, err := gzipReader(res.Body)
@@ -447,12 +458,12 @@ func readBody(res *http.Response) ([]byte, error) {
 		}
 		rd = gz
 	}
-	body, err := io.ReadAll(io.LimitReader(rd, MaxBody+1))
+	body, err := io.ReadAll(io.LimitReader(rd, limit+1))
 	if err != nil {
 		return nil, err
 	}
-	if len(body) > MaxBody {
-		return nil, errors.New("response larger than 16 MiB")
+	if int64(len(body)) > limit {
+		return nil, fmt.Errorf("response larger than %d MiB", limit>>20)
 	}
 	return body, nil
 }
