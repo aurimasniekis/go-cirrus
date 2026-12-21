@@ -168,7 +168,9 @@ not from when Cirrus last asked.
     The answer lists each filled metric under `supplements` with its
     source and credits that source. Rules attribute a condition to the
     provider whose values it read. A value the answering source has is
-    never replaced, and values are never averaged.
+    never replaced, and values are never averaged. Parts of a total the
+    answering source gives are never filled in: with Meteo.lt's
+    precipitation, Open-Meteo's rain and snowfall stay out.
   - Comparisons use every source.
 
 ## Collection

@@ -155,11 +155,12 @@ func TestForecastSupplementsMissingMetrics(t *testing.T) {
 	f := setup(t)
 	h1, h2 := f.now.Add(time.Hour), f.now.Add(2*time.Hour)
 	lt := weather.ForecastSet{Hourly: []weather.ForecastPoint{
-		{Time: h1, IntervalSeconds: 3600, Values: weather.Values{weather.Temperature: 2}},
+		{Time: h1, IntervalSeconds: 3600, Values: weather.Values{weather.Temperature: 2, weather.Precipitation: 0}},
 		{Time: h2, IntervalSeconds: 3600, Values: weather.Values{weather.Temperature: 3}},
 	}, Daily: []weather.DailyPoint{{Date: "2026-12-21", Values: weather.Values{weather.TemperatureMax: 4}}}}
 	om := weather.ForecastSet{Hourly: []weather.ForecastPoint{
-		{Time: h1, IntervalSeconds: 3600, Values: weather.Values{weather.Temperature: 9, weather.PrecipitationProbability: 40}},
+		// Rain is part of the precipitation Meteo.lt gives: never mixed in.
+		{Time: h1, IntervalSeconds: 3600, Values: weather.Values{weather.Temperature: 9, weather.PrecipitationProbability: 40, weather.Rain: 2}},
 		// A three-hour step means something else: not joined.
 		{Time: h2, IntervalSeconds: 10800, Values: weather.Values{weather.PrecipitationProbability: 90}},
 	}, Daily: []weather.DailyPoint{{Date: "2026-12-21", Values: weather.Values{weather.TemperatureMax: 9, weather.UVIndexMax: 1}}}}
@@ -178,6 +179,9 @@ func TestForecastSupplementsMissingMetrics(t *testing.T) {
 	}
 	if v := fc.Hourly[0].Values; v[weather.Temperature] != 2 || v[weather.PrecipitationProbability] != 40 {
 		t.Errorf("hour 1 %+v", v)
+	}
+	if _, ok := fc.Hourly[0].Values[weather.Rain]; ok {
+		t.Errorf("another model's rain joined Meteo.lt's precipitation: %+v", fc.Hourly[0].Values)
 	}
 	if _, ok := fc.Hourly[1].Values[weather.PrecipitationProbability]; ok {
 		t.Errorf("joined a value of another interval: %+v", fc.Hourly[1].Values)
@@ -199,7 +203,7 @@ func TestForecastSupplementsMissingMetrics(t *testing.T) {
 		t.Errorf("the supplementing source is not credited: %+v", fc.Considered)
 	}
 	alone, _ := f.view.Forecast(f.ctx, f.loc, wxview.ForecastOptions{Alone: true})
-	if len(alone.Supplements) != 0 || len(alone.Hourly[0].Values) != 1 {
+	if len(alone.Supplements) != 0 || len(alone.Hourly[0].Values) != 2 {
 		t.Errorf("alone %+v", alone.Hourly[0].Values)
 	}
 }

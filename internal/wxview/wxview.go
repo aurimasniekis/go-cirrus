@@ -369,9 +369,17 @@ func (s *Service) supplement(ctx context.Context, l catalog.Location, out *Forec
 			haveD[m] = true
 		}
 	}
-	wanted := func(m weather.Metric) bool {
-		_, ok := weather.Info(m)
-		return ok && (len(o.Metrics) == 0 || contains(o.Metrics, m))
+	wanted := func(m weather.Metric, have map[weather.Metric]bool) bool {
+		if _, ok := weather.Info(m); !ok || (len(o.Metrics) > 0 && !contains(o.Metrics, m)) {
+			return false
+		}
+		// A part of a total the source gives would contradict it.
+		for _, whole := range partOf[m] {
+			if have[whole] {
+				return false
+			}
+		}
+		return true
 	}
 	for _, p := range rest {
 		snap, err := s.wx.LatestForecast(ctx, l.ID, p.ID)
@@ -396,7 +404,7 @@ func (s *Service) supplement(ctx context.Context, l catalog.Location, out *Forec
 				continue
 			}
 			for m, x := range sp.Values {
-				if haveH[m] || !wanted(m) {
+				if haveH[m] || !wanted(m, haveH) {
 					continue
 				}
 				info := weather.MustInfo(m)
@@ -410,7 +418,7 @@ func (s *Service) supplement(ctx context.Context, l catalog.Location, out *Forec
 				continue
 			}
 			for m, x := range sd.Values {
-				if haveD[m] || !wanted(m) {
+				if haveD[m] || !wanted(m, haveD) {
 					continue
 				}
 				info := weather.MustInfo(m)
@@ -439,6 +447,17 @@ func (s *Service) supplement(ctx context.Context, l catalog.Location, out *Forec
 		}
 	}
 	return nil
+}
+
+// partOf names, for a metric that is a part or a consequence of another,
+// the metrics it must agree with: a supplement never pairs another model's
+// rain with the answering source's total precipitation.
+var partOf = map[weather.Metric][]weather.Metric{
+	weather.Rain:               {weather.Precipitation},
+	weather.Snowfall:           {weather.Precipitation},
+	weather.RainSum:            {weather.PrecipitationSum},
+	weather.SnowfallSum:        {weather.PrecipitationSum},
+	weather.PrecipitationHours: {weather.PrecipitationSum},
 }
 
 func sortedMetrics(set map[weather.Metric]bool) []weather.Metric {
