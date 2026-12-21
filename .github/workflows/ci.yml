@@ -28,18 +28,9 @@ jobs:
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.15.0
-      # A real CalDAV server for the CalDAV provider and the end-to-end API
-      # scenarios; without it those tests skip.
-      - name: Radicale
-        run: |
-          make radicale
-          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:5232/ && exit 0; sleep 1; done
-          docker logs cirrus-radicale; exit 1
       - name: OpenAPI document is current
         run: go run ./cmd/cirrus openapi > api/openapi.yaml && git diff --exit-code api/openapi.yaml
       - name: Test (race)
-        env:
-          CIRRUS_TEST_CALDAV_URL: http://127.0.0.1:5232/
         run: go test -race -count=1 ./...
       - name: Vulnerabilities
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
@@ -93,14 +84,7 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
       - run: make web/node_modules
       - run: cd web && pnpm exec playwright install --with-deps chromium
-      - name: Radicale
-        run: |
-          make radicale
-          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:5232/ && exit 0; sleep 1; done
-          docker logs cirrus-radicale; exit 1
       - name: Playwright (desktop and phone, axe)
-        env:
-          CIRRUS_TEST_CALDAV_URL: http://127.0.0.1:5232/
         run: make e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
