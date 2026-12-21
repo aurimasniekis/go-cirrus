@@ -1,8 +1,8 @@
 import * as React from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from '@tanstack/react-form'
-import { LogOut } from 'lucide-react'
+import { Link2, LogOut } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -15,19 +15,39 @@ import { RelativeTime } from '@/components/ui/time'
 import { RecoveryCodes } from '@/features/auth/RecoveryCodes'
 import { TOTPEnrollment } from '@/features/auth/TOTPEnrollment'
 import { Meta, SettingsList, SettingsPage, SettingsRow, SettingsSection } from '@/features/settings/SettingsPage'
-import type { AuthSession, Confirmation, Enrollment, Me } from '@/lib/api/auth-types'
+import type { AuthSession, Confirmation, Enrollment, LinkedIdentity, Me } from '@/lib/api/auth-types'
 import { request } from '@/lib/api/client'
-import { authSessionsQuery } from '@/lib/api/queries'
+import { authSessionsQuery, identitiesQuery } from '@/lib/api/queries'
+import { announce } from '@/lib/announce'
+import { ssoErrorText } from '@/lib/signin'
 import { firstError, submitTo } from '@/lib/form'
 import { clientName, formatDateTime } from '@/lib/format'
 import { useAppMutation } from '@/lib/mutation'
 import { roleLabel, strongestRole } from '@/lib/roles'
 import { storeSession, useSession } from '@/lib/session'
 
-export const Route = createFileRoute('/_app/settings/authentication')({ component: Authentication })
+export const Route = createFileRoute('/_app/settings/authentication')({
+  validateSearch: (s: Record<string, unknown>): { linked?: boolean; sso_error?: string } => ({
+    ...(s.linked === true || s.linked === '1' || s.linked === 1 ? { linked: true } : {}),
+    ...(typeof s.sso_error === 'string' && s.sso_error ? { sso_error: s.sso_error } : {}),
+  }),
+  component: Authentication,
+})
 
 function Authentication() {
   const { data: me } = useSession()
+  const { linked, sso_error } = Route.useSearch()
+  const navigate = useNavigate()
+  const qc = useQueryClient()
+  // The identity provider sent the browser back here: say how the link went, then drop the flag from the address.
+  React.useEffect(() => {
+    if (!linked && !sso_error) return
+    if (linked) announce('The account was linked. You can now sign in with it.', 'success')
+    else announce(ssoErrorText(sso_error) ?? 'Linking failed. Try again.', 'error')
+    void qc.invalidateQueries({ queryKey: identitiesQuery.queryKey })
+    void qc.invalidateQueries({ queryKey: ['session'] })
+    void navigate({ to: '/settings/authentication', search: {}, replace: true })
+  }, [linked, sso_error, navigate, qc])
   if (!me?.user) return null
   return (
     <SettingsPage title="Authentication" description="How you sign in, and where you are signed in.">
@@ -42,9 +62,70 @@ function Authentication() {
         />
       </SettingsSection>
       <SettingsSection title="Password">{me.has_password ? <PasswordForm /> : <p className="text-[13px] text-muted">Your account has no password; you sign in with single sign-on. An administrator can set one.</p>}</SettingsSection>
+      {!!me.providers?.length && <LinkedIdentities me={me} />}
       <TwoFactor me={me} />
       <Sessions />
     </SettingsPage>
+  )
+}
+
+function LinkedIdentities({ me }: { me: Me }) {
+  const q = useQuery(identitiesQuery)
+  const qc = useQueryClient()
+  const [unlinking, setUnlinking] = React.useState<LinkedIdentity>()
+  const providers = me.providers ?? []
+  const refresh = () => qc.invalidateQueries({ queryKey: ['session'] })
+  const link = useAppMutation({
+    mutationFn: (providerID: string) =>
+      request<{ url: string }>(`/auth/sso/${encodeURIComponent(providerID)}/link?next=${encodeURIComponent('/settings/authentication?linked=1')}`, { method: 'POST' }),
+    // The provider asks you to sign in again, then sends the browser back here.
+    onSuccess: (r) => location.assign(r.url),
+  })
+  const unlink = useAppMutation({
+    mutationFn: (i: LinkedIdentity) => request(`/auth/identities/${encodeURIComponent(i.id)}`, { method: 'DELETE' }),
+    invalidate: [identitiesQuery.queryKey],
+    success: 'The account was unlinked. Its other sessions were signed out.',
+    onSuccess: () => void refresh(),
+  })
+  return (
+    <SettingsSection
+      title="Single sign-on"
+      description="Accounts at an identity provider that sign in to this Cirrus user. The provider asks you to sign in again when you link one."
+      bare
+      actions={providers.map((p) => (
+        <Button key={p.id} size="sm" disabled={link.isPending} onClick={() => link.mutate(p.id)}>
+          <Link2 aria-hidden="true" /> {link.isPending ? 'Opening…' : `Link ${p.label}`}
+        </Button>
+      ))}
+    >
+      {q.isPending && <Skeleton className="h-12 rounded-lg" />}
+      {q.isError && <ErrorState title="Your linked accounts could not be loaded" error={q.error} onRetry={() => void q.refetch()} className="py-6" />}
+      {q.data && q.data.length === 0 && <p className="px-4 py-3 text-[13px] text-muted">No account is linked yet.</p>}
+      {q.data && q.data.length > 0 && (
+        <SettingsList label="Linked accounts">
+          {q.data.map((i) => (
+            <SettingsRow key={i.id}>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-medium text-primary">{i.label || i.provider || 'Identity provider'}</p>
+                <Meta items={[<span className="font-mono">{i.issuer}</span>, `linked ${formatDateTime(i.linked_at)}`]} />
+              </div>
+              <Button size="sm" className="self-start sm:self-auto" disabled={unlink.isPending} onClick={() => setUnlinking(i)} aria-label={`Unlink ${i.label || i.issuer}`}>
+                Unlink
+              </Button>
+            </SettingsRow>
+          ))}
+        </SettingsList>
+      )}
+      <ConfirmDialog
+        open={!!unlinking}
+        onOpenChange={(o) => !o && setUnlinking(undefined)}
+        tone="danger"
+        title="Unlink this account?"
+        description={me.has_password ? 'You can no longer sign in with it. Your password keeps working.' : 'You can no longer sign in with it. The last way to sign in cannot be removed: set a password or link another account first.'}
+        confirmLabel="Unlink"
+        onConfirm={() => (unlinking ? unlink.mutateAsync(unlinking) : Promise.resolve())}
+      />
+    </SettingsSection>
   )
 }
 

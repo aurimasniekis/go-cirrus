@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
-import type { ApiToken, AuthSession } from './auth-types'
+import type { ApiToken, AuthSession, LinkedIdentity } from './auth-types'
 import { api, request, type QueryOf } from './client'
 
 /**
@@ -32,6 +32,11 @@ export const auditQuery = (filters: AuditFilters) =>
 export const authSessionsQuery = queryOptions({
   queryKey: ['auth-sessions'],
   queryFn: ({ signal }) => request<AuthSession[]>('/auth/sessions', { signal }),
+})
+
+export const identitiesQuery = queryOptions({
+  queryKey: ['auth-identities'],
+  queryFn: async ({ signal }) => (await request<{ identities: LinkedIdentity[] }>('/auth/identities', { signal })).identities,
 })
 
 export const tokensQuery = queryOptions({

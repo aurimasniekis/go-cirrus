@@ -33,6 +33,16 @@ export interface AuthSession {
   user_agent?: string
 }
 
+/** An SSO identity linked to the signed-in user. */
+export interface LinkedIdentity {
+  id: string
+  issuer: string
+  provider: string
+  /** The provider's button text; empty when no configured provider matches. */
+  label: string
+  linked_at: string
+}
+
 export interface ApiToken {
   id: string
   name: string

@@ -19,7 +19,11 @@ export const Route = createFileRoute('/sign-in')({
   }),
   beforeLoad: async ({ context, search }) => {
     const me = await context.queryClient.fetchQuery(sessionQuery)
-    if (stepFor(me) === 'done') throw redirect({ href: safeNext(search.next) })
+    if (stepFor(me) === 'done') {
+      // A failed link comes back here, signed in: show the error where the link was started.
+      if (search.sso_error) throw redirect({ to: '/settings/authentication', search: { sso_error: search.sso_error } })
+      throw redirect({ href: safeNext(search.next) })
+    }
   },
   component: SignIn,
 })
