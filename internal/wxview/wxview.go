@@ -256,6 +256,8 @@ type ForecastOptions struct {
 	Metrics  []weather.Metric
 	// Canonical answers in stored units (for rules and tools).
 	Canonical bool
+	// Units overrides the configured units (zero: configured).
+	Units weather.UnitPrefs
 }
 
 // Forecast answers the forecast of the first source with a usable one.
@@ -266,6 +268,9 @@ func (s *Service) Forecast(ctx context.Context, l catalog.Location, o ForecastOp
 		return Forecast{}, err
 	}
 	units := s.Units(ctx)
+	if o.Units != (weather.UnitPrefs{}) {
+		units = o.Units
+	}
 	if o.Canonical {
 		units = weather.CanonicalUnits
 	}

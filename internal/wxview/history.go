@@ -28,6 +28,8 @@ type HistoryOptions struct {
 	// reanalysis).
 	Classifications []weather.Classification
 	Canonical       bool
+	// Units overrides the configured units (zero: configured).
+	Units weather.UnitPrefs
 }
 
 // HistoryRow is an hour or a day of history.
@@ -78,6 +80,9 @@ func (s *Service) History(ctx context.Context, l catalog.Location, o HistoryOpti
 		}
 	}
 	units := s.Units(ctx)
+	if o.Units != (weather.UnitPrefs{}) {
+		units = o.Units
+	}
 	if o.Canonical {
 		units = weather.CanonicalUnits
 	}
