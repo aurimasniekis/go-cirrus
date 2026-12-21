@@ -116,7 +116,6 @@ export function HomePage({ location, onLocation }: { location?: string; onLocati
     )
   }
   const mine = warnings.filter((a) => (a.locations ?? []).some((x) => x.location === chosen.slug))
-  const others = warnings.filter((a) => !mine.includes(a))
 
   return (
     <PageContainer>
@@ -145,15 +144,12 @@ export function HomePage({ location, onLocation }: { location?: string; onLocati
         }
       />
       <div className="flex flex-col gap-4 pb-8">
-        {(mine.length > 0 || others.length > 0) && (
+        {mine.length > 0 && (
           <section aria-labelledby="home-warnings" className="flex flex-col gap-2">
             <h2 id="home-warnings" className="text-section text-primary">
               Warnings in force
             </h2>
             {mine.map((a) => (
-              <AlertCard key={a.id} alert={a} locationNames={names} compact />
-            ))}
-            {others.map((a) => (
               <AlertCard key={a.id} alert={a} locationNames={names} compact />
             ))}
           </section>

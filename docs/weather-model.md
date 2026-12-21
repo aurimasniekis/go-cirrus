@@ -245,7 +245,8 @@ Stored data:
 
 - **Source.** Official warnings come from MeteoAlarm's CAP feeds, per
   country. They are matched to locations by warning region (EMMA_ID) and,
-  where present, by polygon.
+  where present, by polygon. The home page lists, for the chosen location,
+  only the warnings that cover it, never those of other locations.
 - **Lifecycle.** A warning is `upcoming` before its onset, `active` until
   it expires, then `expired`. An issuer's message can also make it
   `ended`, `cancelled`, `superseded` or `withdrawn`.
