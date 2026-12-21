@@ -27,6 +27,10 @@ It is one Go binary with the web interface embedded. It is managed through the w
   Prometheus metrics, health endpoints, a change feed and CSV and JSON export
   ([Integrations](/reference/integrations)).
 
+<Shot name="home-side-by-side" alt="Cirrus home with four capital cities side by side: a warning in force and a 48-hour temperature chart for each place" caption="The web interface: several places side by side. The data in every screenshot on this site is invented." />
+
+See [a tour of the web interface](/guide/tour) for the other screens.
+
 ## Weather data has its own licences
 
 The Apache 2.0 licence covers Cirrus's code, not the weather data it collects. Each provider's data comes with its own

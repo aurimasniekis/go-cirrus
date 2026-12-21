@@ -27,6 +27,10 @@ several weather providers, keeps them in one SQLite database, and serves them to
 It is managed through the web interface, a REST API and Terraform (through [TerraLink](docs/terralink.md)); agents
 read it through MCP.
 
+<p align="center">
+  <img src="site/public/screenshots/home-side-by-side.png" alt="Cirrus home with four capital cities side by side: a warning in force and a 48-hour temperature chart" width="860">
+</p>
+
 ## Features
 
 - **Several providers, side by side.** Open-Meteo, Meteo.lt and MET Norway for weather, MeteoAlarm for official
@@ -48,6 +52,26 @@ read it through MCP.
   history limit and rate limit.
 - **Operations.** Users with roles and optional OIDC single sign-on, scoped API tokens, a tamper-evident audit log,
   Prometheus metrics, health endpoints, a change feed and CSV and JSON export.
+
+## Screenshots
+
+The web interface, on invented data (capital cities and made-up weather). There are more on the
+[tour of the web interface](https://aurimasniekis.github.io/go-cirrus/guide/tour).
+
+<table>
+  <tr>
+    <td width="50%"><img src="site/public/screenshots/location.png" alt="Overview of Vilnius with a wind warning, current conditions and the provider of each value" width="420"><br><sub>A location, with the source of every value</sub></td>
+    <td width="50%"><img src="site/public/screenshots/forecast.png" alt="48-hour forecast charts for Vilnius" width="420"><br><sub>Forecast</sub></td>
+  </tr>
+  <tr>
+    <td><img src="site/public/screenshots/nearby.png" alt="Nearby roads and rivers: road surface temperatures and river water levels" width="420"><br><sub>Nearby roads and rivers</sub></td>
+    <td><img src="site/public/screenshots/accuracy.png" alt="Forecast accuracy of three providers by lead time" width="420"><br><sub>Forecast accuracy per provider</sub></td>
+  </tr>
+  <tr>
+    <td><img src="site/public/screenshots/rules.png" alt="Weather rules and their state at each location" width="420"><br><sub>Rules</sub></td>
+    <td><img src="site/public/screenshots/mcp-clients.png" alt="MCP clients with their locations and limits" width="420"><br><sub>MCP clients</sub></td>
+  </tr>
+</table>
 
 ## Quick start
 
