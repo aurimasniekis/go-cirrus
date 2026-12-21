@@ -2,7 +2,7 @@
 // the automatic stations along Lithuania's state roads, published as open
 // data (CC BY 4.0) on eismoinfo.lt.
 //
-// One request returns the latest reading of every station (about 170):
+// One request returns the latest reading of every station:
 // road surface temperature and state, friction, freezing point, air
 // temperature, dew point, wind, visibility and precipitation type. Cirrus
 // shows them as readings near locations: a road station stands by the road,
@@ -40,7 +40,7 @@ type Adapter struct{}
 func (Adapter) Info() provider.Info {
 	return provider.Info{
 		Type: Type, Name: "Via Lietuva road weather",
-		Description: "Via Lietuva's automatic road weather stations along Lithuania's state roads (about 170): road surface " +
+		Description: "Via Lietuva's automatic road weather stations along Lithuania's state roads: road surface " +
 			"temperature and state, friction, freezing point, air temperature, wind and visibility, every few minutes. " +
 			"Shown as readings near locations, not as a location's own weather.",
 		Website: "https://eismoinfo.lt", DocsURL: "https://eismoinfo.lt/open-data",
