@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/aurimasniekis/go-x/audit"
+	"github.com/aurimasniekis/go-x/outbox"
 	"github.com/aurimasniekis/go-x/sqlitedb"
 
 	"github.com/aurimasniekis/go-cirrus/internal/alerts"
@@ -282,5 +283,39 @@ func TestAlertsAlreadyOverPublishNothing(t *testing.T) {
 	}
 	for _, m := range e.outbox(t) {
 		t.Errorf("published %s %s for a warning over before it was read", m.typ, m.subject)
+	}
+}
+
+// TestPulseReconfiguredRetriesWaitingEvents: events that failed under the
+// old settings are tried again at once, not after their backoff; dead ones
+// stay dead.
+func TestPulseReconfiguredRetriesWaitingEvents(t *testing.T) {
+	e := setup(t)
+	for _, id := range []string{"pev_waiting", "pev_dead"} {
+		if _, err := outbox.Enqueue(e.ctx, e.st.Write(), outbox.Message{ID: id, Subject: "evt.cirrus.test", Type: "cirrus.test.v1", Payload: []byte(`{}`)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	later := time.Now().Add(time.Hour).UnixMilli()
+	if _, err := e.st.Write().ExecContext(e.ctx, `UPDATE event_outbox SET attempts = 8, next_attempt_at = ?, dead_at = CASE id WHEN 'pev_dead' THEN 1 END`, later); err != nil {
+		t.Fatal(err)
+	}
+	publish.NewPulse(e.st, slog.New(slog.DiscardHandler)).Reconfigured()
+	due := map[string]bool{}
+	rows, err := e.st.Read().QueryContext(e.ctx, `SELECT id, next_attempt_at <= ? FROM event_outbox`, time.Now().UnixMilli())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var ok bool
+		if err := rows.Scan(&id, &ok); err != nil {
+			t.Fatal(err)
+		}
+		due[id] = ok
+	}
+	if !due["pev_waiting"] || due["pev_dead"] {
+		t.Fatalf("due after reconfigure: %v", due)
 	}
 }

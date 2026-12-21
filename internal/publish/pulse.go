@@ -145,11 +145,19 @@ func (p *Pulse) Publish(ctx context.Context, m outbox.Message) error {
 }
 
 // Reconfigured drops the connection so the next publish uses new settings,
-// and wakes the relay.
+// makes the events waiting out a backoff due now (the settings that failed
+// them may be fixed), and wakes the relay. Dead-lettered events stay dead.
 func (p *Pulse) Reconfigured() {
 	p.mu.Lock()
 	p.conf = ""
 	p.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	now := time.Now().UnixMilli()
+	if _, err := p.st.Write().ExecContext(ctx, `UPDATE event_outbox SET next_attempt_at = ?
+		WHERE published_at IS NULL AND dead_at IS NULL AND next_attempt_at > ?`, now, now); err != nil {
+		p.log.Warn("pulse: retrying waiting events failed", "err", err)
+	}
 	p.relay.Kick()
 }
 
