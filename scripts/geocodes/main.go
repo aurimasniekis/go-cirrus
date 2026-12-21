@@ -9,6 +9,8 @@
 // The file name carries MeteoAlarm's release date; take the newest one linked
 // from the Redistribution Hub (meteoalarm.org). Polygons are simplified with
 // Douglas–Peucker to the tolerance given (degrees; 0.003 is about 300 m).
+// -source names the release the file records; it defaults to the base name of
+// the -in file, so the example above records MeteoAlarm_Geocodes_2026_11_13.json.
 package main
 
 import (
@@ -18,6 +20,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"path/filepath"
 	"sort"
 )
 
@@ -47,9 +50,9 @@ func main() {
 	in := flag.String("in", "", "MeteoAlarm geocodes GeoJSON")
 	out := flag.String("out", "geocodes.json.gz", "output file")
 	tol := flag.Float64("tolerance", 0.003, "simplification tolerance in degrees")
-	source := flag.String("source", "", "name of the source release, recorded in the file")
+	source := flag.String("source", "", "name of the source release, recorded in the file (default: the -in file's base name)")
 	flag.Parse()
-	if err := run(*in, *out, *tol, *source); err != nil {
+	if err := run(*in, *out, *tol, sourceName(*source, *in)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -127,6 +130,15 @@ func run(in, out string, tol float64, source string) error {
 	}
 	fmt.Printf("%d areas, %d points\n", len(areas), points)
 	return f.Close()
+}
+
+// sourceName is the release name to record: -source, or else the base name of
+// the input file.
+func sourceName(source, in string) string {
+	if source != "" {
+		return source
+	}
+	return filepath.Base(in)
 }
 
 // simplify is Douglas–Peucker on a ring of [lon, lat].
