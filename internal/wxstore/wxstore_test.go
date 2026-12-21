@@ -30,6 +30,7 @@ func TestSchemaMatchesRegistry(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		defer rows.Close() //nolint:errcheck // test
 		var got []string
 		for rows.Next() {
 			var n string
@@ -38,7 +39,9 @@ func TestSchemaMatchesRegistry(t *testing.T) {
 				got = append(got, n)
 			}
 		}
-		_ = rows.Close()
+		if err := rows.Err(); err != nil {
+			t.Fatal(err)
+		}
 		var want []string
 		for _, m := range weather.Metrics(scope[table]) {
 			want = append(want, string(m))

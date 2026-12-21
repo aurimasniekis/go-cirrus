@@ -578,10 +578,10 @@ func (a *api) forecast(ctx context.Context, c clients.Client, r resolved, in *Fo
 			}
 		}
 	}
-	switch {
-	case fc.Source.Freshness == weather.Unavailable:
+	switch fc.Source.Freshness {
+	case weather.Unavailable:
 		out.Notes = append(out.Notes, "No usable forecast has been collected for this location.")
-	case fc.Source.Freshness == weather.Stale:
+	case weather.Stale:
 		out.Notes = append(out.Notes, "The forecast is stale: newer forecasts could not be collected.")
 	}
 	if fc.Fallback {

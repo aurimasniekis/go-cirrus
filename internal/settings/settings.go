@@ -303,7 +303,7 @@ func validate(in any) error {
 		v.Check(s.Contact == "" || validContact(s.Contact), "contact", "must be an email address or an https URL")
 	case Units:
 		if s.Preset == "custom" {
-			if err := s.UnitPrefs.Validate(); err != nil {
+			if err := s.Validate(); err != nil {
 				v.Check(false, "units", "%s", err.Error())
 			}
 		} else {

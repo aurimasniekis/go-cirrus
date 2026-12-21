@@ -252,7 +252,7 @@ func (c *Collector) Plan(ctx context.Context) error {
 				return err
 			}
 			// New jobs start soon, spread over a few seconds.
-			first := now.Add(time.Duration(rand.IntN(5000)) * time.Millisecond)
+			first := now.Add(time.Duration(rand.IntN(5000)) * time.Millisecond) //nolint:gosec // scheduling jitter, not security-sensitive
 			if _, err := tx.ExecContext(ctx, `INSERT INTO collection_jobs (id, provider_id, capability, scope, location_id, interval_s, next_run_at, created_at)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, id, w.providerID, string(w.cap), w.scope, w.locationID, int(w.interval.Seconds()), first.UnixMilli(),
 				now.UnixMilli()); err != nil {
@@ -532,7 +532,7 @@ func jitter(interval time.Duration) time.Duration {
 	if span <= 0 {
 		return 0
 	}
-	return time.Duration(rand.Int64N(int64(span)))
+	return time.Duration(rand.Int64N(int64(span))) //nolint:gosec // scheduling jitter, not security-sensitive
 }
 
 func truncate(s string, n int) string {
