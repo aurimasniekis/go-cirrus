@@ -2,14 +2,9 @@ package httpapi
 
 import (
 	"context"
-	"net/http"
-	"net/url"
 
 	"github.com/aurimasniekis/go-x/auth/rbac"
-	"github.com/aurimasniekis/go-x/auth/session"
-	"github.com/aurimasniekis/go-x/auth/webapi"
 
-	"github.com/aurimasniekis/go-cirrus/internal/connector"
 	"github.com/aurimasniekis/go-cirrus/internal/identity"
 )
 
@@ -19,10 +14,14 @@ import (
 var visibility = map[string]rbac.Permission{
 	"user":            identity.UsersManage,
 	"settings":        identity.SettingsRead,
-	"account":         identity.CalendarsRead,
-	"calendar":        identity.CalendarsRead,
-	"event":           identity.CalendarsRead,
-	"proposal":        identity.ProposalsRead,
+	"provider":        identity.WeatherRead,
+	"location":        identity.WeatherRead,
+	"backfill":        identity.WeatherRead,
+	"weather":         identity.WeatherRead, // new data of a location
+	"job":             identity.WeatherRead,
+	"weather_alert":   identity.WeatherRead,
+	"rule":            identity.RulesRead,
+	"rule_state":      identity.RulesRead,
 	"mcp_client":      identity.ClientsRead,
 	"webhook":         identity.PublishingRead,
 	"published_event": identity.PublishingRead,
@@ -33,37 +32,4 @@ var visibility = map[string]rbac.Permission{
 func MaySee(ctx context.Context, kind string) bool {
 	perm, ok := visibility[kind]
 	return ok && Can(perm).Check(ctx) == nil
-}
-
-// sessionOf returns the user and browser session of the caller ("" for API
-// tokens).
-func sessionOf(ctx context.Context) (userID, sessionID string) {
-	p, ok := webapi.PrincipalFrom(ctx)
-	if !ok {
-		return "", ""
-	}
-	if s, ok := session.FromContext(ctx); ok {
-		return p.UserID, s.ID
-	}
-	return p.UserID, ""
-}
-
-// GoogleCallback finishes connecting a Google account and sends the browser
-// to the calendars page.
-func GoogleCallback(conn *connector.Connector) http.Handler {
-	return Can(identity.AccountsManage).Guard(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		q := r.URL.Query()
-		dest := "/calendars"
-		if e := q.Get("error"); e != "" {
-			http.Redirect(w, r, dest+"?google_error="+url.QueryEscape(e), http.StatusSeeOther)
-			return
-		}
-		uid, sid := sessionOf(r.Context())
-		acc, err := conn.FinishGoogle(r.Context(), uid, sid, q.Get("state"), q.Get("code"))
-		if err != nil {
-			http.Redirect(w, r, dest+"?google_error="+url.QueryEscape(err.Error()), http.StatusSeeOther)
-			return
-		}
-		http.Redirect(w, r, dest+"?connected="+url.QueryEscape(acc.Slug), http.StatusSeeOther)
-	}))
 }

@@ -90,7 +90,7 @@ type Input struct {
 	Name               string    `json:"name" minLength:"1" maxLength:"100"`
 	Slug               string    `json:"slug,omitempty" maxLength:"63" doc:"Default: from the name"`
 	Description        string    `json:"description,omitempty" maxLength:"1000"`
-	Enabled            bool      `json:"enabled"`
+	Enabled            *bool     `json:"enabled,omitempty" doc:"Default true"`
 	Tools              []string  `json:"tools,omitempty" doc:"Tool names; empty: all"`
 	AllLocations       bool      `json:"all_locations,omitempty"`
 	ArbitraryLocations bool      `json:"arbitrary_locations,omitempty"`
@@ -239,6 +239,9 @@ func (s *Service) validate(ctx context.Context, in *Input) ([]string, error) {
 	if in.HistoryDays == nil {
 		in.HistoryDays = ptr(30)
 	}
+	if in.Enabled == nil {
+		in.Enabled = ptr(true)
+	}
 	v.Check(*in.HistoryDays >= 0 && *in.HistoryDays <= 36600, "history_days", "0 to 36600")
 	var ids []string
 	if in.Locations != nil {
@@ -281,7 +284,7 @@ func setLocations(ctx context.Context, tx *sqlitedb.Tx, clientID string, ids []s
 }
 
 func details(in Input) map[string]any {
-	d := map[string]any{"enabled": in.Enabled, "tools": in.Tools, "all_locations": in.AllLocations,
+	d := map[string]any{"enabled": *in.Enabled, "tools": in.Tools, "all_locations": in.AllLocations,
 		"arbitrary_locations": in.ArbitraryLocations, "coordinates": in.Coordinates, "history_days": *in.HistoryDays,
 		"rate_per_minute": *in.RatePerMinute}
 	if in.Locations != nil {
@@ -311,7 +314,7 @@ func (s *Service) Create(ctx context.Context, in Input) (Created, error) {
 	err = s.st.Tx(ctx, "mcp_client.create", func(tx *sqlitedb.Tx) error {
 		_, err := tx.ExecContext(ctx, `INSERT INTO mcp_clients (id, slug, name, description, enabled, tools, all_locations, arbitrary_locations,
 			coordinates, history_days, rate_per_minute, expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, in.Slug, in.Name, in.Description, in.Enabled, string(tools), in.AllLocations, in.ArbitraryLocations, in.Coordinates, *in.HistoryDays,
+			id, in.Slug, in.Name, in.Description, *in.Enabled, string(tools), in.AllLocations, in.ArbitraryLocations, in.Coordinates, *in.HistoryDays,
 			*in.RatePerMinute, expires(in.ExpiresAt), tx.NowMillis(), tx.NowMillis())
 		if err != nil {
 			if strings.Contains(err.Error(), "UNIQUE") {
@@ -353,7 +356,7 @@ func (s *Service) Update(ctx context.Context, ref string, in Input, check func(C
 	err = s.st.Tx(ctx, "mcp_client.update", func(tx *sqlitedb.Tx) error {
 		ok, err := store.Changed(ctx, tx, `UPDATE mcp_clients SET slug = ?, name = ?, description = ?, enabled = ?, tools = ?, all_locations = ?,
 			arbitrary_locations = ?, coordinates = ?, history_days = ?, rate_per_minute = ?, expires_at = ?, updated_at = ?, version = version + 1
-			WHERE id = ? AND version = ?`, in.Slug, in.Name, in.Description, in.Enabled, string(tools), in.AllLocations, in.ArbitraryLocations,
+			WHERE id = ? AND version = ?`, in.Slug, in.Name, in.Description, *in.Enabled, string(tools), in.AllLocations, in.ArbitraryLocations,
 			in.Coordinates, *in.HistoryDays, *in.RatePerMinute, expires(in.ExpiresAt), tx.NowMillis(), cur.ID, cur.Version)
 		if err != nil {
 			if strings.Contains(err.Error(), "UNIQUE") {

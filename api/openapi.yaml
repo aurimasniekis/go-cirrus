@@ -1,0 +1,6892 @@
+components:
+  schemas:
+    AlertsAlert:
+      additionalProperties: false
+      properties:
+        areas:
+          items:
+            $ref: "#/components/schemas/WeatherAlertArea"
+          type:
+            - array
+            - "null"
+        attribution:
+          type: string
+        authority:
+          description: The issuing service, which must be shown with the warning
+          type: string
+        certainty:
+          type: string
+        country:
+          type: string
+        description:
+          type: string
+        effective:
+          format: date-time
+          type: string
+        event:
+          type: string
+        expires:
+          format: date-time
+          type: string
+        first_seen_at:
+          format: date-time
+          type: string
+        headline:
+          type: string
+        id:
+          type: string
+        identifier:
+          description: The issuer's identifier (CAP)
+          type: string
+        instruction:
+          description: As issued; never generated or changed by Cirrus
+          type: string
+        language:
+          type: string
+        last_seen_at:
+          format: date-time
+          type: string
+        level:
+          type: string
+        locations:
+          items:
+            $ref: "#/components/schemas/AlertsAlertLocation"
+          type:
+            - array
+            - "null"
+        missing_since:
+          description: The feed stopped carrying the warning at this time
+          format: date-time
+          type: string
+        msg_type:
+          description: Alert, Update, Cancel or AllClear
+          type: string
+        notice:
+          description: Text the provider's terms require next to the warning
+          type: string
+        onset:
+          format: date-time
+          type: string
+        provider:
+          description: Provider slug
+          type: string
+        references:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        sender:
+          type: string
+        sent:
+          description: Time of issue
+          format: date-time
+          type: string
+        severity:
+          enum:
+            - extreme
+            - severe
+            - moderate
+            - minor
+            - unknown
+          type: string
+        status:
+          enum:
+            - upcoming
+            - active
+            - expired
+            - ended
+            - cancelled
+            - superseded
+            - withdrawn
+          type: string
+        thread_id:
+          description: Identifier of the first warning of its chain of updates
+          type: string
+        translations:
+          items:
+            $ref: "#/components/schemas/WeatherAlertText"
+          type:
+            - array
+            - "null"
+        type:
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+        urgency:
+          type: string
+        web:
+          type: string
+      required:
+        - id
+        - provider
+        - identifier
+        - thread_id
+        - country
+        - status
+        - msg_type
+        - sender
+        - authority
+        - event
+        - severity
+        - sent
+        - areas
+        - translations
+        - references
+        - first_seen_at
+        - last_seen_at
+        - updated_at
+        - locations
+        - attribution
+      type: object
+    AlertsAlertLocation:
+      additionalProperties: false
+      properties:
+        location:
+          description: Location slug
+          type: string
+        match:
+          description: "How the location was matched: its warning area, the warning's polygon, or the whole country"
+          enum:
+            - region
+            - polygon
+            - country
+          type: string
+      required:
+        - location
+        - match
+      type: object
+    AlertsHistoryEntry:
+      additionalProperties: false
+      properties:
+        at:
+          format: date-time
+          type: string
+        from:
+          type: string
+        note:
+          type: string
+        to:
+          type: string
+      required:
+        - at
+        - to
+      type: object
+    ApperrFieldError:
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+      required:
+        - field
+        - message
+      type: object
+    AuditActor:
+      additionalProperties: false
+      properties:
+        channel:
+          type: string
+        id:
+          type: string
+        kind:
+          type: string
+        name:
+          type: string
+        run:
+          type: string
+        via:
+          type: string
+      type: object
+    AuditMeta:
+      additionalProperties: false
+      properties:
+        correlation_id:
+          type: string
+        ip:
+          format: ip
+          type: string
+        request_id:
+          type: string
+        user_agent:
+          type: string
+        via:
+          type: string
+      type: object
+    AuditTarget:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        name:
+          type: string
+      type: object
+    AuditchainResult:
+      additionalProperties: false
+      properties:
+        broken_at:
+          format: int64
+          type: integer
+        events:
+          format: int64
+          type: integer
+        head_hash:
+          contentEncoding: base64
+          type: string
+        head_seq:
+          format: int64
+          type: integer
+        ok:
+          type: boolean
+        problem:
+          type: string
+        pruned_through:
+          format: int64
+          type: integer
+      required:
+        - ok
+        - events
+      type: object
+    BuildinfoInfo:
+      additionalProperties: false
+      properties:
+        commit:
+          type: string
+        date:
+          type: string
+        go_version:
+          type: string
+        modified:
+          type: boolean
+        name:
+          type: string
+        platform:
+          type: string
+        version:
+          type: string
+      required:
+        - version
+        - go_version
+        - platform
+      type: object
+    CatalogBindInput:
+      additionalProperties: false
+      properties:
+        code:
+          description: "Station, place or region code; empty: choose automatically again"
+          type: string
+        kind:
+          enum:
+            - place
+            - station
+            - region
+          type: string
+        provider:
+          description: Provider slug
+          type: string
+      required:
+        - provider
+        - kind
+        - code
+      type: object
+    CatalogBinding:
+      additionalProperties: false
+      properties:
+        auto:
+          description: "Chosen by Cirrus (nearest); false: chosen by hand"
+          type: boolean
+        code:
+          type: string
+        distance_m:
+          description: Distance from the location
+          format: double
+          type: number
+        kind:
+          enum:
+            - place
+            - station
+            - region
+          type: string
+        latitude:
+          format: double
+          type: number
+        longitude:
+          format: double
+          type: number
+        name:
+          type: string
+        provider:
+          description: Provider slug
+          type: string
+        provider_id:
+          type: string
+      required:
+        - provider_id
+        - provider
+        - kind
+        - code
+        - name
+        - auto
+      type: object
+    CatalogLocation:
+      additionalProperties: false
+      properties:
+        admin:
+          type: string
+        aliases:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        bindings:
+          items:
+            $ref: "#/components/schemas/CatalogBinding"
+          type:
+            - array
+            - "null"
+        collect:
+          description: Collect weather for this location
+          type: boolean
+        collection:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        country:
+          description: ISO 3166-1 alpha-2
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        description:
+          type: string
+        elevation:
+          description: Metres above sea level
+          format: double
+          type: number
+        expires_at:
+          format: date-time
+          type: string
+        id:
+          type: string
+        kind:
+          enum:
+            - saved
+            - temporary
+          type: string
+        latitude:
+          format: double
+          type: number
+        longitude:
+          format: double
+          type: number
+        name:
+          type: string
+        position:
+          format: int64
+          type: integer
+        privacy:
+          description: "exact: coordinates may be shown to clients; approximate: rounded to about 1 km; private: never shown outside management"
+          enum:
+            - exact
+            - approximate
+            - private
+          type: string
+        removed_at:
+          format: date-time
+          type: string
+        slug:
+          type: string
+        sources:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        tags:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        timezone:
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - id
+        - slug
+        - aliases
+        - name
+        - description
+        - latitude
+        - longitude
+        - timezone
+        - country
+        - admin
+        - kind
+        - privacy
+        - tags
+        - collect
+        - sources
+        - collection
+        - position
+        - created_at
+        - updated_at
+        - version
+        - bindings
+      type: object
+    CatalogLocationInput:
+      additionalProperties: false
+      properties:
+        admin:
+          maxLength: 100
+          type: string
+        collect:
+          type: boolean
+        collection:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        country:
+          description: ISO 3166-1 alpha-2; found from the coordinates in Europe
+          type: string
+        description:
+          maxLength: 1000
+          type: string
+        elevation:
+          format: double
+          type: number
+        kind:
+          enum:
+            - saved
+            - temporary
+          type: string
+        latitude:
+          format: double
+          maximum: 90
+          minimum: -90
+          type: number
+        longitude:
+          format: double
+          maximum: 180
+          minimum: -180
+          type: number
+        name:
+          maxLength: 100
+          minLength: 1
+          type: string
+        position:
+          format: int64
+          type: integer
+        privacy:
+          enum:
+            - exact
+            - approximate
+            - private
+          type: string
+        slug:
+          description: Defaults to one made from the name
+          maxLength: 63
+          type: string
+        sources:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        tags:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        timezone:
+          description: IANA zone; defaults to the general setting
+          type: string
+      required:
+        - name
+        - latitude
+        - longitude
+      type: object
+    CatalogProvider:
+      additionalProperties: false
+      properties:
+        api_key_hint:
+          description: Last characters of the stored key
+          type: string
+        config:
+          $ref: "#/components/schemas/ProviderConfig"
+        consecutive_failures:
+          format: int64
+          type: integer
+        created_at:
+          format: date-time
+          type: string
+        enabled:
+          type: boolean
+        has_api_key:
+          type: boolean
+        health:
+          enum:
+            - unknown
+            - ok
+            - degraded
+            - failing
+          type: string
+        id:
+          type: string
+        last_error:
+          type: string
+        last_error_at:
+          format: date-time
+          type: string
+        last_success_at:
+          format: date-time
+          type: string
+        name:
+          type: string
+        problem:
+          description: Why the instance cannot be used
+          type: string
+        slug:
+          type: string
+        terms_accepted_at:
+          format: date-time
+          type: string
+        terms_accepted_by:
+          type: string
+        type:
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+        usable:
+          type: boolean
+        version:
+          format: int64
+          type: integer
+      required:
+        - id
+        - slug
+        - type
+        - name
+        - enabled
+        - config
+        - has_api_key
+        - usable
+        - health
+        - consecutive_failures
+        - created_at
+        - updated_at
+        - version
+      type: object
+    CatalogProviderInput:
+      additionalProperties: false
+      properties:
+        accept_terms:
+          description: I have read and accept the provider's terms of service (recorded with my name)
+          type: boolean
+        api_key:
+          description: Leave out to keep the stored key
+          maxLength: 500
+          type: string
+          writeOnly: true
+        clear_api_key:
+          type: boolean
+          writeOnly: true
+        config:
+          $ref: "#/components/schemas/ProviderConfig"
+        enabled:
+          type: boolean
+        name:
+          description: Defaults to the provider's name
+          maxLength: 100
+          type: string
+        slug:
+          description: Defaults to the type
+          maxLength: 63
+          type: string
+        type:
+          description: Adapter type, such as open_meteo
+          type: string
+      required:
+        - type
+        - config
+      type: object
+    CatalogSite:
+      additionalProperties: false
+      properties:
+        admin:
+          type: string
+        code:
+          type: string
+        country:
+          type: string
+        distance_m:
+          format: double
+          type: number
+        elevation:
+          format: double
+          type: number
+        kind:
+          enum:
+            - place
+            - station
+          type: string
+        latitude:
+          format: double
+          type: number
+        longitude:
+          format: double
+          type: number
+        name:
+          type: string
+        provider_id:
+          type: string
+      required:
+        - provider_id
+        - kind
+        - code
+        - name
+        - latitude
+        - longitude
+      type: object
+    ClientsClient:
+      additionalProperties: false
+      properties:
+        all_locations:
+          description: Every saved location, including ones added later
+          type: boolean
+        arbitrary_locations:
+          description: May ask about coordinates and places that are not saved locations
+          type: boolean
+        coordinates:
+          description: exact; approximate (about 1 km); hidden. A location's own privacy still applies.
+          enum:
+            - exact
+            - approximate
+            - hidden
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        description:
+          type: string
+        enabled:
+          type: boolean
+        etag:
+          description: "Entity tag of this version: send it as If-Match when updating"
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        history_days:
+          description: "How many days of history the client may read; 0: none"
+          format: int64
+          type: integer
+        id:
+          type: string
+        last_used_at:
+          format: date-time
+          type: string
+        locations:
+          description: Locations granted one by one
+          items:
+            $ref: "#/components/schemas/ClientsLocationGrant"
+          type:
+            - array
+            - "null"
+        name:
+          type: string
+        rate_per_minute:
+          format: int64
+          type: integer
+        request_count:
+          format: int64
+          type: integer
+        slug:
+          type: string
+        tokens:
+          items:
+            $ref: "#/components/schemas/ClientsToken"
+          type:
+            - array
+            - "null"
+        tools:
+          description: "Tools the client may call; empty: all"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        updated_at:
+          format: date-time
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - id
+        - slug
+        - name
+        - description
+        - enabled
+        - tools
+        - all_locations
+        - arbitrary_locations
+        - coordinates
+        - history_days
+        - rate_per_minute
+        - request_count
+        - locations
+        - tokens
+        - created_at
+        - updated_at
+        - version
+      type: object
+    ClientsCreated:
+      additionalProperties: false
+      properties:
+        client:
+          $ref: "#/components/schemas/ClientsClient"
+        token:
+          description: Bearer token for the MCP endpoint; shown only now
+          type: string
+      required:
+        - client
+        - token
+      type: object
+    ClientsInput:
+      additionalProperties: false
+      properties:
+        all_locations:
+          type: boolean
+        arbitrary_locations:
+          type: boolean
+        coordinates:
+          description: Default approximate
+          enum:
+            - exact
+            - approximate
+            - hidden
+          type: string
+        description:
+          maxLength: 1000
+          type: string
+        enabled:
+          description: Default true
+          type: boolean
+        expires_at:
+          description: "The client stops working then; empty: never"
+          format: date-time
+          type: string
+        history_days:
+          description: Default 30
+          format: int64
+          maximum: 36600
+          minimum: 0
+          type: integer
+        locations:
+          description: "Slugs of granted locations; left out: unchanged (none for a new client)"
+          items:
+            type: string
+          type: array
+        name:
+          maxLength: 100
+          minLength: 1
+          type: string
+        rate_per_minute:
+          description: "Calls a minute; left out: 120; 0: no limit"
+          format: int64
+          maximum: 10000
+          minimum: 0
+          type: integer
+        slug:
+          description: "Default: from the name"
+          maxLength: 63
+          type: string
+        tools:
+          description: "Tool names; empty: all"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+      required:
+        - name
+      type: object
+    ClientsLocationGrant:
+      additionalProperties: false
+      properties:
+        location:
+          description: Slug of the location
+          type: string
+        location_id:
+          type: string
+        name:
+          type: string
+      required:
+        - location_id
+        - location
+        - name
+      type: object
+    ClientsRequest:
+      additionalProperties: false
+      properties:
+        at:
+          format: date-time
+          type: string
+        client_id:
+          type: string
+        duration_ms:
+          format: int64
+          type: integer
+        outcome:
+          type: string
+        request_id:
+          type: string
+        status:
+          format: int64
+          type: integer
+        tool:
+          type: string
+      required:
+        - at
+        - client_id
+        - tool
+        - outcome
+        - status
+        - duration_ms
+        - request_id
+      type: object
+    ClientsToken:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        hint:
+          type: string
+        id:
+          type: string
+        last_used_at:
+          format: date-time
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - hint
+        - created_at
+      type: object
+    ClientsTokenChange:
+      additionalProperties: false
+      properties:
+        name:
+          maxLength: 100
+          type: string
+        ttl_days:
+          description: "New lifetime counted from now; 0: never expires. Revives an expired token."
+          format: int64
+          maximum: 3650
+          minimum: 0
+          type: integer
+      type: object
+    CollectorBackfill:
+      additionalProperties: false
+      properties:
+        capability:
+          enum:
+            - historical_observations
+            - historical_modeled
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        created_by:
+          type: string
+        days_done:
+          format: int64
+          type: integer
+        days_total:
+          format: int64
+          type: integer
+        error:
+          type: string
+        from:
+          description: First local date
+          type: string
+        id:
+          type: string
+        location_id:
+          type: string
+        next_date:
+          type: string
+        provider_id:
+          type: string
+        records:
+          format: int64
+          type: integer
+        status:
+          enum:
+            - pending
+            - running
+            - done
+            - failed
+            - cancelled
+          type: string
+        to:
+          description: Last local date
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - location_id
+        - provider_id
+        - capability
+        - from
+        - to
+        - next_date
+        - status
+        - days_done
+        - days_total
+        - records
+        - created_at
+        - updated_at
+      type: object
+    CollectorJob:
+      additionalProperties: false
+      properties:
+        capability:
+          type: string
+        consecutive_failures:
+          format: int64
+          type: integer
+        id:
+          type: string
+        interval_seconds:
+          format: int64
+          type: integer
+        last_data_at:
+          description: Time of the newest data the job stored
+          format: date-time
+          type: string
+        last_error:
+          type: string
+        last_outcome:
+          type: string
+        last_run_at:
+          format: date-time
+          type: string
+        last_success_at:
+          format: date-time
+          type: string
+        location_id:
+          type: string
+        next_run_at:
+          format: date-time
+          type: string
+        provider:
+          description: Provider slug
+          type: string
+        provider_id:
+          type: string
+        scope:
+          description: Location ID, country:<code> or provider
+          type: string
+      required:
+        - id
+        - provider_id
+        - provider
+        - capability
+        - scope
+        - interval_seconds
+        - consecutive_failures
+      type: object
+    Get-alertResponse:
+      additionalProperties: false
+      properties:
+        alert:
+          $ref: "#/components/schemas/AlertsAlert"
+        history:
+          items:
+            $ref: "#/components/schemas/AlertsHistoryEntry"
+          type:
+            - array
+            - "null"
+      required:
+        - alert
+        - history
+      type: object
+    HealthCheckResult:
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        detail:
+          type: string
+        duration_ms:
+          format: double
+          type: number
+        name:
+          type: string
+        required:
+          type: boolean
+        status:
+          type: string
+      required:
+        - name
+        - status
+        - required
+      type: object
+    HealthReport:
+      additionalProperties: false
+      properties:
+        checked_at:
+          format: date-time
+          type: string
+        checks:
+          items:
+            $ref: "#/components/schemas/HealthCheckResult"
+          type:
+            - array
+            - "null"
+        status:
+          type: string
+      required:
+        - status
+        - checks
+      type: object
+    HttpapiAdapterInfo:
+      additionalProperties: false
+      properties:
+        attribution:
+          type: string
+        capabilities:
+          items:
+            $ref: "#/components/schemas/ProviderCapabilitySpec"
+          type:
+            - array
+            - "null"
+        collected:
+          description: Capabilities Cirrus collects from it, with their freshness
+          items:
+            $ref: "#/components/schemas/ProviderCapabilitySpec"
+          type:
+            - array
+            - "null"
+        coverage:
+          type: string
+        credentials:
+          enum:
+            - none
+            - optional
+            - required
+          type: string
+        default_endpoint:
+          type: string
+        description:
+          type: string
+        docs_url:
+          type: string
+        license:
+          type: string
+        license_url:
+          type: string
+        models:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        name:
+          type: string
+        notice:
+          type: string
+        terms_acceptance:
+          type: boolean
+        terms_url:
+          type: string
+        type:
+          type: string
+        usage:
+          type: string
+        website:
+          type: string
+      required:
+        - collected
+        - type
+        - name
+        - description
+        - website
+        - docs_url
+        - terms_url
+        - attribution
+        - license
+        - coverage
+        - credentials
+        - capabilities
+        - usage
+        - default_endpoint
+        - terms_acceptance
+      type: object
+    HttpapiAuditEvent:
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+        actor:
+          $ref: "#/components/schemas/AuditActor"
+        details:
+          additionalProperties: {}
+          type: object
+        id:
+          type: string
+        meta:
+          $ref: "#/components/schemas/AuditMeta"
+        outcome:
+          type: string
+        reason:
+          type: string
+        seq:
+          format: int64
+          type: integer
+        target:
+          $ref: "#/components/schemas/AuditTarget"
+        time:
+          format: date-time
+          type: string
+      required:
+        - seq
+        - action
+      type: object
+    HttpapiPlaceResult:
+      additionalProperties: false
+      properties:
+        admin:
+          description: Administrative region
+          type: string
+        code:
+          type: string
+        country:
+          description: ISO 3166-1 alpha-2
+          type: string
+        elevation:
+          format: double
+          type: number
+        latitude:
+          format: double
+          type: number
+        longitude:
+          format: double
+          type: number
+        name:
+          type: string
+        provider:
+          type: string
+        timezone:
+          type: string
+      required:
+        - provider
+        - name
+        - latitude
+        - longitude
+      type: object
+    HttpapiPreferences:
+      additionalProperties: false
+      properties:
+        date_format:
+          enum:
+            - iso
+            - eu
+            - us
+          type: string
+        default_location:
+          type: string
+        service_name:
+          type: string
+        time_format:
+          enum:
+            - 24h
+            - 12h
+          type: string
+        timezone:
+          type: string
+        unit_preset:
+          type: string
+        units:
+          $ref: "#/components/schemas/WeatherUnitPrefs"
+        week_start:
+          enum:
+            - monday
+            - sunday
+            - saturday
+          type: string
+      required:
+        - service_name
+        - timezone
+        - default_location
+        - date_format
+        - time_format
+        - week_start
+        - unit_preset
+        - units
+      type: object
+    HttpapiProviderCheck:
+      additionalProperties: false
+      properties:
+        message:
+          type: string
+        ok:
+          type: boolean
+      required:
+        - ok
+      type: object
+    HttpapiTokenCreated:
+      additionalProperties: false
+      properties:
+        record:
+          $ref: "#/components/schemas/ClientsToken"
+        token:
+          description: Bearer token; shown only now
+          type: string
+      required:
+        - token
+        - record
+      type: object
+    HttpapiUserBody:
+      additionalProperties: false
+      properties:
+        disabled:
+          type: boolean
+        display_name:
+          maxLength: 200
+          type: string
+        password:
+          description: Sets a new password. Leave out to keep it, or for an account that signs in with SSO only.
+          type: string
+          writeOnly: true
+        roles:
+          description: viewer, operator, manager or admin
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        username:
+          maxLength: 64
+          type: string
+      required:
+        - username
+        - roles
+      type: object
+    IdentityUser:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        disabled:
+          type: boolean
+        display_name:
+          type: string
+        has_password:
+          type: boolean
+        id:
+          type: string
+        roles:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        two_factor_enabled:
+          type: boolean
+        updated_at:
+          format: date-time
+          type: string
+        username:
+          type: string
+      required:
+        - id
+        - username
+        - display_name
+        - roles
+        - disabled
+        - has_password
+        - two_factor_enabled
+        - created_at
+        - updated_at
+      type: object
+    Issue-mcp-tokenRequest:
+      additionalProperties: false
+      properties:
+        name:
+          maxLength: 100
+          type: string
+        ttl_days:
+          description: "0: never expires"
+          format: int64
+          maximum: 3650
+          minimum: 0
+          type: integer
+      type: object
+    ListAdapterInfoBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/HttpapiAdapterInfo"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListAlertBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/AlertsAlert"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListBackfillBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/CollectorBackfill"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListClientBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/ClientsClient"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListDeliveryBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/PublishDelivery"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListHistoryEntryBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/RulesHistoryEntry"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListJobBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/CollectorJob"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListLocationBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/CatalogLocation"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListMetricInfoBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/WeatherMetricInfo"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListPlaceResultBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/HttpapiPlaceResult"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListProviderBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/CatalogProvider"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListPublishedBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/Published"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListRequestBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/ClientsRequest"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListRuleBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/RulesRule"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListSiteBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/CatalogSite"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListSnapshotBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/WxstoreSnapshot"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListStateBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/RulesState"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListStringBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListSunTimesBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/WeatherSunTimes"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListTestResultBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/RulesTestResult"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListTypeInfoBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/PublishTypeInfo"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListUserBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/IdentityUser"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    ListWebhookBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/PublishWebhook"
+          type:
+            - array
+            - "null"
+      required:
+        - items
+      type: object
+    PageAuditEvent:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/HttpapiAuditEvent"
+          type:
+            - array
+            - "null"
+        next_cursor:
+          description: Cursor of the next page; absent on the last page
+          type: string
+      required:
+        - items
+      type: object
+    ProblemError:
+      additionalProperties: false
+      properties:
+        code:
+          description: Stable machine-readable error code
+          type: string
+        detail:
+          type: string
+        errors:
+          items:
+            $ref: "#/components/schemas/ApperrFieldError"
+          type:
+            - array
+            - "null"
+        instance:
+          type: string
+        status:
+          format: int64
+          type: integer
+        title:
+          type: string
+        type:
+          description: URI identifying the problem type
+          type: string
+      required:
+        - type
+        - title
+        - status
+        - code
+      type: object
+    ProviderCapabilitySpec:
+      additionalProperties: false
+      properties:
+        capability:
+          type: string
+        classification:
+          type: string
+        mode:
+          enum:
+            - native
+            - derived
+            - separate
+          type: string
+        notes:
+          type: string
+        regional:
+          type: string
+      required:
+        - capability
+        - mode
+      type: object
+    ProviderConfig:
+      additionalProperties: false
+      properties:
+        air_quality_endpoint:
+          maxLength: 500
+          type: string
+        capabilities:
+          description: "Capabilities to use; empty: all the provider supports"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        countries:
+          description: "Warning feeds to read (ISO 3166-1 alpha-2); empty: those of configured locations"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        endpoint:
+          description: "API base URL; empty: the provider's public endpoint"
+          maxLength: 500
+          type: string
+        intervals:
+          additionalProperties:
+            format: int64
+            type: integer
+          description: Collection interval in minutes by capability
+          type: object
+        language:
+          description: Preferred language of warning texts, such as en or lt
+          maxLength: 10
+          type: string
+        model:
+          description: Weather model, for providers that offer several
+          maxLength: 100
+          type: string
+        rate_per_minute:
+          format: double
+          maximum: 6000
+          minimum: 0
+          type: number
+        timeout_seconds:
+          format: int64
+          maximum: 120
+          minimum: 0
+          type: integer
+      type: object
+    PublishDelivery:
+      additionalProperties: false
+      properties:
+        attempts:
+          format: int64
+          type: integer
+        created_at:
+          format: date-time
+          type: string
+        delivered_at:
+          format: date-time
+          type: string
+        duration_ms:
+          format: int64
+          type: integer
+        event_id:
+          type: string
+        event_type:
+          type: string
+        id:
+          type: string
+        last_error:
+          type: string
+        next_attempt_at:
+          format: date-time
+          type: string
+        response_status:
+          format: int64
+          type: integer
+        status:
+          enum:
+            - pending
+            - succeeded
+            - failed
+            - dead
+          type: string
+        webhook_id:
+          type: string
+      required:
+        - id
+        - webhook_id
+        - event_id
+        - event_type
+        - status
+        - attempts
+        - next_attempt_at
+        - response_status
+        - duration_ms
+        - last_error
+        - created_at
+        - delivered_at
+      type: object
+    PublishPulseStatus:
+      additionalProperties: false
+      properties:
+        client_id:
+          description: Pulse client named by the credentials
+          type: string
+        dead:
+          description: Events given up after repeated failures
+          format: int64
+          type: integer
+        error:
+          type: string
+        last_error:
+          description: Error of the latest failed publish
+          type: string
+        pending:
+          description: Events waiting in the outbox
+          format: int64
+          type: integer
+        published:
+          format: int64
+          type: integer
+        since:
+          format: date-time
+          type: string
+        state:
+          enum:
+            - disabled
+            - connecting
+            - connected
+            - error
+          type: string
+        url:
+          type: string
+      required:
+        - state
+        - pending
+        - published
+        - dead
+      type: object
+    PublishTypeInfo:
+      additionalProperties: false
+      properties:
+        description:
+          type: string
+        name:
+          description: Short name used in webhook filters, such as rule.triggered
+          type: string
+        subject:
+          description: Subject pattern; <prefix> is the configured prefix
+          type: string
+        type:
+          description: CloudEvents type, such as cirrus.rule.triggered.v1
+          type: string
+      required:
+        - type
+        - name
+        - subject
+        - description
+      type: object
+    PublishWebhook:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        enabled:
+          type: boolean
+        etag:
+          description: "Entity tag of this version: send it as If-Match when updating"
+          type: string
+        event_types:
+          description: "Event names or patterns such as alert.* or rule.triggered; empty: all"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        id:
+          type: string
+        last_delivery_at:
+          format: date-time
+          type: string
+        last_status:
+          type: string
+        locations:
+          description: "Location slugs; empty: every location"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        max_attempts:
+          format: int64
+          type: integer
+        name:
+          type: string
+        secret_hint:
+          type: string
+        slug:
+          type: string
+        timeout_s:
+          format: int64
+          type: integer
+        updated_at:
+          format: date-time
+          type: string
+        url:
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - id
+        - slug
+        - name
+        - url
+        - enabled
+        - locations
+        - event_types
+        - secret_hint
+        - timeout_s
+        - max_attempts
+        - last_status
+        - last_delivery_at
+        - created_at
+        - updated_at
+        - version
+      type: object
+    PublishWebhookInput:
+      additionalProperties: false
+      properties:
+        enabled:
+          type: boolean
+        event_types:
+          description: "Event names or patterns such as alert.*; empty: all"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        locations:
+          description: "Location slugs; empty: every location"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        max_attempts:
+          description: Default 8
+          format: int64
+          maximum: 20
+          minimum: 1
+          type: integer
+        name:
+          maxLength: 100
+          minLength: 1
+          type: string
+        slug:
+          description: "Default: from the name"
+          maxLength: 63
+          type: string
+        timeout_s:
+          description: Default 10
+          format: int64
+          maximum: 60
+          minimum: 1
+          type: integer
+        url:
+          maxLength: 2000
+          type: string
+      required:
+        - name
+        - url
+        - enabled
+      type: object
+    Published:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        id:
+          type: string
+        location:
+          description: Location slug
+          type: string
+        pulse:
+          enum:
+            - queued
+            - skipped
+          type: string
+        ref_id:
+          type: string
+        subject:
+          type: string
+        summary:
+          type: string
+        type:
+          type: string
+        webhooks:
+          description: Deliveries queued
+          format: int64
+          type: integer
+      required:
+        - id
+        - type
+        - subject
+        - summary
+        - pulse
+        - webhooks
+        - created_at
+      type: object
+    Refresh-provider-sitesResponse:
+      additionalProperties: false
+      properties:
+        sites:
+          format: int64
+          type: integer
+      required:
+        - sites
+      type: object
+    Rotate-webhook-secretResponse:
+      additionalProperties: false
+      properties:
+        secret:
+          type: string
+      required:
+        - secret
+      type: object
+    RulesCondition:
+      additionalProperties: false
+      properties:
+        aggregation:
+          enum:
+            - max
+            - min
+            - sum
+            - mean
+            - any
+          type: string
+        alert_types:
+          description: "Warning types, such as wind or snow-ice; empty: any"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        conditions:
+          description: Holds when the weather condition is one of these (instead of a metric)
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        day_offset:
+          format: int64
+          maximum: 9
+          minimum: 0
+          type: integer
+        hysteresis:
+          description: Margin the value must cross back before the rule resolves
+          format: double
+          minimum: 0
+          type: number
+        metric:
+          description: Metric tested (current, forecast, daily)
+          type: string
+        min_severity:
+          enum:
+            - minor
+            - moderate
+            - severe
+            - extreme
+          type: string
+        operator:
+          enum:
+            - gt
+            - gte
+            - lt
+            - lte
+            - eq
+            - neq
+            - between
+            - outside
+          type: string
+        source:
+          enum:
+            - current
+            - forecast
+            - daily
+            - alerts
+          type: string
+        unit:
+          description: "Unit of the values, such as fahrenheit or kmh; empty: canonical (°C, m/s, mm, cm, hPa)"
+          type: string
+        value:
+          format: double
+          type: number
+        value2:
+          format: double
+          type: number
+        window_hours:
+          description: "Forecast: the next N hours"
+          format: int64
+          maximum: 240
+          minimum: 0
+          type: integer
+      required:
+        - source
+      type: object
+    RulesConditionResult:
+      additionalProperties: false
+      properties:
+        condition:
+          description: The condition, in words
+          type: string
+        met:
+          description: "null: unknown (data missing)"
+          type:
+            - boolean
+            - "null"
+        reason:
+          type: string
+        source:
+          description: Provider the value came from
+          type: string
+        value:
+          description: Value tested, canonical unit
+          format: double
+          type: number
+      required:
+        - condition
+        - met
+      type: object
+    RulesDefinition:
+      additionalProperties: false
+      properties:
+        conditions:
+          items:
+            $ref: "#/components/schemas/RulesCondition"
+          maxItems: 10
+          minItems: 1
+          type:
+            - array
+            - "null"
+        cooldown_minutes:
+          description: Least time between two triggers of one location
+          format: int64
+          maximum: 10080
+          minimum: 0
+          type: integer
+        for_minutes:
+          description: Conditions must hold this long before the rule triggers
+          format: int64
+          maximum: 10080
+          minimum: 0
+          type: integer
+        match:
+          enum:
+            - all
+            - any
+          type: string
+        max_age_minutes:
+          description: "Current data older than this makes the result unknown; 0: data must not be expired"
+          format: int64
+          maximum: 1440
+          minimum: 0
+          type: integer
+      required:
+        - match
+        - conditions
+      type: object
+    RulesEvaluation:
+      additionalProperties: false
+      properties:
+        at:
+          format: date-time
+          type: string
+        conditions:
+          items:
+            $ref: "#/components/schemas/RulesConditionResult"
+          type:
+            - array
+            - "null"
+        met:
+          description: "null: unknown"
+          type:
+            - boolean
+            - "null"
+      required:
+        - met
+        - conditions
+        - at
+      type: object
+    RulesHistoryEntry:
+      additionalProperties: false
+      properties:
+        at:
+          format: date-time
+          type: string
+        from:
+          type: string
+        location:
+          type: string
+        rule:
+          type: string
+        to:
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - rule
+        - location
+        - at
+        - from
+        - to
+      type: object
+    RulesInput:
+      additionalProperties: false
+      properties:
+        definition:
+          $ref: "#/components/schemas/RulesDefinition"
+        description:
+          maxLength: 1000
+          type: string
+        enabled:
+          type: boolean
+        locations:
+          description: "Location slugs; empty: every saved location"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        name:
+          maxLength: 100
+          minLength: 1
+          type: string
+        publish:
+          type: boolean
+        severity:
+          enum:
+            - info
+            - minor
+            - moderate
+            - severe
+            - extreme
+          type: string
+        slug:
+          maxLength: 63
+          type: string
+      required:
+        - name
+        - definition
+      type: object
+    RulesRule:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        definition:
+          $ref: "#/components/schemas/RulesDefinition"
+        description:
+          type: string
+        enabled:
+          type: boolean
+        id:
+          type: string
+        locations:
+          description: "Location slugs; empty: every saved location"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        name:
+          type: string
+        publish:
+          description: Publish triggered and resolved events
+          type: boolean
+        severity:
+          description: How serious a trigger is, for consumers of events
+          enum:
+            - info
+            - minor
+            - moderate
+            - severe
+            - extreme
+          type: string
+        slug:
+          type: string
+        summary:
+          description: The conditions, in words
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        updated_at:
+          format: date-time
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - id
+        - slug
+        - name
+        - description
+        - enabled
+        - locations
+        - definition
+        - severity
+        - publish
+        - summary
+        - created_at
+        - updated_at
+        - version
+      type: object
+    RulesState:
+      additionalProperties: false
+      properties:
+        details:
+          $ref: "#/components/schemas/RulesEvaluation"
+        last_evaluated_at:
+          format: date-time
+          type: string
+        last_resolved_at:
+          format: date-time
+          type: string
+        last_triggered_at:
+          format: date-time
+          type: string
+        last_value:
+          description: Value of the first metric condition, canonical unit
+          format: double
+          type: number
+        location:
+          description: Location slug
+          type: string
+        pending_since:
+          format: date-time
+          type: string
+        rule:
+          description: Rule slug
+          type: string
+        since:
+          format: date-time
+          type: string
+        state:
+          enum:
+            - unknown
+            - inactive
+            - pending
+            - active
+          type: string
+        trigger_count:
+          format: int64
+          type: integer
+      required:
+        - rule
+        - location
+        - state
+        - since
+        - trigger_count
+        - details
+      type: object
+    RulesTestResult:
+      additionalProperties: false
+      properties:
+        evaluation:
+          $ref: "#/components/schemas/RulesEvaluation"
+        location:
+          type: string
+        would_be:
+          enum:
+            - unknown
+            - inactive
+            - pending
+            - active
+          type: string
+      required:
+        - location
+        - evaluation
+        - would_be
+      type: object
+    Run-jobsRequest:
+      additionalProperties: false
+      properties:
+        location:
+          description: Only this location
+          type: string
+        provider:
+          description: Only this provider
+          type: string
+      type: object
+    Run-jobsResponse:
+      additionalProperties: false
+      properties:
+        jobs:
+          format: int64
+          type: integer
+      required:
+        - jobs
+      type: object
+    SettingsCollection:
+      additionalProperties: false
+      properties:
+        alert_missing_minutes:
+          description: How long a warning may be absent from its feed before it is treated as withdrawn
+          format: int64
+          maximum: 1440
+          minimum: 5
+          type: integer
+        auto_bind_stations:
+          description: Choose the nearest station and forecast place for new locations
+          type: boolean
+        concurrency:
+          description: Requests to providers run at once
+          format: int64
+          maximum: 32
+          minimum: 1
+          type: integer
+        initial_backfill_days:
+          description: Days of past observations fetched when a location is added
+          format: int64
+          maximum: 366
+          minimum: 0
+          type: integer
+        max_station_km:
+          description: Farthest station chosen automatically
+          format: int64
+          maximum: 500
+          minimum: 1
+          type: integer
+        snapshot_spacing_minutes:
+          description: Least time between kept forecast snapshots; a newer fetch within it replaces the latest
+          format: int64
+          maximum: 1440
+          minimum: 15
+          type: integer
+        temporary_hours:
+          description: How long a temporary location (made by an MCP client) is kept
+          format: int64
+          maximum: 720
+          minimum: 1
+          type: integer
+      required:
+        - concurrency
+        - snapshot_spacing_minutes
+        - initial_backfill_days
+        - auto_bind_stations
+        - max_station_km
+        - temporary_hours
+        - alert_missing_minutes
+      type: object
+    SettingsGeneral:
+      additionalProperties: false
+      properties:
+        contact:
+          description: Email or URL sent in the User-Agent so providers can reach the operator (MET Norway requires one)
+          maxLength: 200
+          type: string
+        date_format:
+          description: "iso: 2026-03-12; eu: 12/03/2026; us: 03/12/2026"
+          enum:
+            - iso
+            - eu
+            - us
+          type: string
+        default_location:
+          description: Slug of the location shown first and used when none is named
+          maxLength: 100
+          type: string
+        service_name:
+          maxLength: 100
+          type: string
+        time_format:
+          enum:
+            - 24h
+            - 12h
+          type: string
+        timezone:
+          description: IANA zone used where a location has none, such as for the audit log
+          type: string
+        week_start:
+          enum:
+            - monday
+            - sunday
+            - saturday
+          type: string
+      required:
+        - service_name
+        - timezone
+        - default_location
+        - date_format
+        - time_format
+        - week_start
+        - contact
+      type: object
+    SettingsNetwork:
+      additionalProperties: false
+      properties:
+        allow_http:
+          description: Allow plain http:// URLs (only on a trusted network)
+          type: boolean
+        allowed_networks:
+          description: Private address ranges providers and webhooks may use, such as 10.0.0.0/8
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+      required:
+        - allowed_networks
+        - allow_http
+      type: object
+    SettingsPulse:
+      additionalProperties: false
+      properties:
+        alert_events:
+          description: Publish official warnings issued, updated and ended
+          type: boolean
+        ca:
+          description: PEM certificate of Pulse's CA, when it is not publicly trusted
+          maxLength: 16384
+          type: string
+        clear_credentials:
+          description: Remove the stored credentials
+          type: boolean
+          writeOnly: true
+        credentials:
+          description: A NATS .creds file for Cirrus; leave out to keep the stored one
+          maxLength: 16384
+          type: string
+          writeOnly: true
+        enabled:
+          type: boolean
+        has_credentials:
+          description: Credentials are stored
+          readOnly: true
+          type: boolean
+        prefix:
+          description: Subject prefix of published events
+          type: string
+        rule_events:
+          description: Publish rules triggered and resolved
+          type: boolean
+        system_events:
+          description: Publish provider failures and recoveries
+          type: boolean
+        url:
+          description: NATS URL of Pulse, such as tls://pulse.example.com:4222
+          type: string
+        weather_events:
+          description: Publish significant weather changes (condition, precipitation start and stop, new forecasts)
+          type: boolean
+      required:
+        - enabled
+        - url
+        - prefix
+        - weather_events
+        - alert_events
+        - rule_events
+        - system_events
+        - has_credentials
+      type: object
+    SettingsRetention:
+      additionalProperties: false
+      properties:
+        air_quality_days:
+          description: "Air quality and pollen; 0: forever"
+          format: int64
+          minimum: 0
+          type: integer
+        alerts_days:
+          description: "Ended warnings; 0: forever"
+          format: int64
+          minimum: 0
+          type: integer
+        attempts_days:
+          description: Collection attempts
+          format: int64
+          minimum: 1
+          type: integer
+        audit_days:
+          description: "Audit events; 0: forever"
+          format: int64
+          minimum: 0
+          type: integer
+        deliveries_days:
+          description: "Webhook deliveries and published events; 0: forever"
+          format: int64
+          minimum: 0
+          type: integer
+        observations_days:
+          description: "Observations and daily summaries; 0: forever"
+          format: int64
+          minimum: 0
+          type: integer
+        removed_locations_days:
+          description: "Removed locations and their history are deleted after this many days; 0: kept"
+          format: int64
+          minimum: 0
+          type: integer
+        requests_days:
+          description: "The MCP request log; 0: forever"
+          format: int64
+          minimum: 0
+          type: integer
+        rule_history_days:
+          description: "Rule state changes; 0: forever"
+          format: int64
+          minimum: 0
+          type: integer
+        snapshots_days:
+          description: "Forecast snapshots (forecast accuracy needs them); 0: forever"
+          format: int64
+          minimum: 0
+          type: integer
+      required:
+        - observations_days
+        - snapshots_days
+        - air_quality_days
+        - alerts_days
+        - rule_history_days
+        - attempts_days
+        - audit_days
+        - deliveries_days
+        - requests_days
+        - removed_locations_days
+      type: object
+    SettingsUnits:
+      additionalProperties: false
+      properties:
+        distance:
+          enum:
+            - m
+            - km
+            - mi
+          type: string
+        precipitation:
+          enum:
+            - mm
+            - in
+          type: string
+        preset:
+          description: "metric: °C, m/s, mm, hPa, km; imperial: °F, mph, in; canonical: °C, m/s, mm; custom: the fields below"
+          enum:
+            - metric
+            - imperial
+            - canonical
+            - custom
+          type: string
+        pressure:
+          enum:
+            - hpa
+            - inhg
+            - mmhg
+          type: string
+        snow:
+          enum:
+            - cm
+            - in
+          type: string
+        temperature:
+          enum:
+            - celsius
+            - fahrenheit
+          type: string
+        wind_speed:
+          enum:
+            - ms
+            - kmh
+            - mph
+            - kn
+          type: string
+      required:
+        - preset
+        - temperature
+        - wind_speed
+        - precipitation
+        - snow
+        - pressure
+        - distance
+      type: object
+    Start-backfillRequest:
+      additionalProperties: false
+      properties:
+        capability:
+          enum:
+            - historical_observations
+            - historical_modeled
+          type: string
+        from:
+          description: First local date
+          type: string
+        location:
+          type: string
+        provider:
+          type: string
+        to:
+          description: Last local date
+          type: string
+      required:
+        - location
+        - provider
+        - capability
+        - from
+        - to
+      type: object
+    Test-ruleRequest:
+      additionalProperties: false
+      properties:
+        definition:
+          $ref: "#/components/schemas/RulesDefinition"
+        locations:
+          description: "Default: every saved location"
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+      required:
+        - definition
+      type: object
+    WeatherAlertArea:
+      additionalProperties: false
+      properties:
+        description:
+          type: string
+        geocodes:
+          additionalProperties:
+            type: string
+          description: Such as EMMA_ID or NUTS3
+          type: object
+        polygons:
+          items:
+            items:
+              items:
+                format: double
+                type: number
+              maxItems: 2
+              minItems: 2
+              type:
+                - array
+                - "null"
+            type:
+              - array
+              - "null"
+          type:
+            - array
+            - "null"
+      required:
+        - description
+      type: object
+    WeatherAlertText:
+      additionalProperties: false
+      properties:
+        description:
+          type: string
+        event:
+          type: string
+        headline:
+          type: string
+        instruction:
+          type: string
+        language:
+          type: string
+      required:
+        - language
+      type: object
+    WeatherMetricInfo:
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+        kind:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: string
+        scope:
+          type: string
+      required:
+        - key
+        - name
+        - quantity
+        - kind
+        - scope
+      type: object
+    WeatherSunTimes:
+      additionalProperties: false
+      properties:
+        date:
+          type: string
+        daylight_seconds:
+          format: double
+          type: number
+        polar:
+          enum:
+            - day
+            - night
+          type: string
+        solar_noon:
+          format: date-time
+          type: string
+        sunrise:
+          format: date-time
+          type: string
+        sunset:
+          format: date-time
+          type: string
+      required:
+        - date
+        - daylight_seconds
+        - solar_noon
+      type: object
+    WeatherUnitPrefs:
+      additionalProperties: false
+      properties:
+        distance:
+          enum:
+            - m
+            - km
+            - mi
+          type: string
+        precipitation:
+          enum:
+            - mm
+            - in
+          type: string
+        pressure:
+          enum:
+            - hpa
+            - inhg
+            - mmhg
+          type: string
+        snow:
+          enum:
+            - cm
+            - in
+          type: string
+        temperature:
+          enum:
+            - celsius
+            - fahrenheit
+          type: string
+        wind_speed:
+          enum:
+            - ms
+            - kmh
+            - mph
+            - kn
+          type: string
+      required:
+        - temperature
+        - wind_speed
+        - precipitation
+        - snow
+        - pressure
+        - distance
+      type: object
+    WebhookCreatedBody:
+      additionalProperties: false
+      properties:
+        secret:
+          description: Signing secret; shown only now
+          type: string
+        webhook:
+          $ref: "#/components/schemas/PublishWebhook"
+      required:
+        - webhook
+        - secret
+      type: object
+    WxstoreSnapshot:
+      additionalProperties: false
+      properties:
+        daily_count:
+          format: int64
+          type: integer
+        first_valid:
+          format: date-time
+          type: string
+        hourly_count:
+          format: int64
+          type: integer
+        id:
+          format: int64
+          type: integer
+        issued_at:
+          description: When the provider issued the forecast, when it says
+          format: date-time
+          type: string
+        last_seen_at:
+          description: Last fetch that returned this same forecast
+          format: date-time
+          type: string
+        last_valid:
+          format: date-time
+          type: string
+        location_id:
+          type: string
+        model:
+          type: string
+        provider_id:
+          type: string
+        retrieved_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - location_id
+        - provider_id
+        - retrieved_at
+        - last_seen_at
+        - first_valid
+        - last_valid
+        - hourly_count
+        - daily_count
+      type: object
+    WxviewAccuracy:
+      additionalProperties: false
+      properties:
+        from:
+          type: string
+        location:
+          $ref: "#/components/schemas/WxviewLocationRef"
+        metric:
+          type: string
+        note:
+          type: string
+        results:
+          items:
+            $ref: "#/components/schemas/WxviewProviderAccuracy"
+          type:
+            - array
+            - "null"
+        to:
+          type: string
+        truth:
+          description: Provider whose measured observations are the reference
+          type: string
+        unit:
+          description: Unit of MAE, bias and RMSE
+          type: string
+      required:
+        - location
+        - metric
+        - unit
+        - from
+        - to
+        - truth
+        - results
+      type: object
+    WxviewAir:
+      additionalProperties: false
+      properties:
+        considered:
+          items:
+            $ref: "#/components/schemas/WxviewSource"
+          type:
+            - array
+            - "null"
+        current:
+          $ref: "#/components/schemas/WxviewAirPoint"
+        fallback:
+          type: boolean
+        hourly:
+          items:
+            $ref: "#/components/schemas/WxviewAirPoint"
+          type:
+            - array
+            - "null"
+        location:
+          $ref: "#/components/schemas/WxviewLocationRef"
+        source:
+          $ref: "#/components/schemas/WxviewSource"
+        units:
+          additionalProperties:
+            type: string
+          type: object
+      required:
+        - location
+        - source
+        - hourly
+        - units
+        - fallback
+        - considered
+      type: object
+    WxviewAirPoint:
+      additionalProperties: false
+      properties:
+        classification:
+          type: string
+        time:
+          format: date-time
+          type: string
+        values:
+          additionalProperties:
+            format: double
+            type: number
+          type: object
+      required:
+        - time
+        - classification
+        - values
+      type: object
+    WxviewComparison:
+      additionalProperties: false
+      properties:
+        daily:
+          additionalProperties:
+            additionalProperties:
+              $ref: "#/components/schemas/WxviewDay"
+            type: object
+          description: Per provider slug, per date
+          type: object
+        location:
+          $ref: "#/components/schemas/WxviewLocationRef"
+        metric:
+          type: string
+        series:
+          items:
+            $ref: "#/components/schemas/WxviewSeries"
+          type:
+            - array
+            - "null"
+        spread:
+          description: "Lowest and highest forecast per hour: disagreement, not an average"
+          items:
+            $ref: "#/components/schemas/WxviewSpread"
+          type:
+            - array
+            - "null"
+        unit:
+          type: string
+      required:
+        - location
+        - metric
+        - unit
+        - series
+        - spread
+        - daily
+      type: object
+    WxviewCurrent:
+      additionalProperties: false
+      properties:
+        classification:
+          description: "Of the primary source: observed (measured) or modeled_current"
+          type: string
+        condition:
+          type: string
+        condition_text:
+          type: string
+        freshness:
+          enum:
+            - fresh
+            - stale
+            - expired
+            - unavailable
+          type: string
+        is_day:
+          type: boolean
+        location:
+          $ref: "#/components/schemas/WxviewLocationRef"
+        sources:
+          items:
+            $ref: "#/components/schemas/WxviewSource"
+          type:
+            - array
+            - "null"
+        time:
+          format: date-time
+          type: string
+        values:
+          additionalProperties:
+            $ref: "#/components/schemas/WxviewMetricValue"
+          type: object
+      required:
+        - location
+        - freshness
+        - values
+        - sources
+      type: object
+    WxviewDay:
+      additionalProperties: false
+      properties:
+        condition:
+          type: string
+        coverage:
+          description: Share of the day the forecast covers
+          format: double
+          type: number
+        date:
+          type: string
+        derived:
+          description: Computed by Cirrus from the hourly forecast
+          type: boolean
+        sunrise:
+          format: date-time
+          type: string
+        sunset:
+          format: date-time
+          type: string
+        values:
+          additionalProperties:
+            format: double
+            type: number
+          type: object
+      required:
+        - date
+        - values
+        - derived
+        - coverage
+      type: object
+    WxviewForecast:
+      additionalProperties: false
+      properties:
+        considered:
+          items:
+            $ref: "#/components/schemas/WxviewSource"
+          type:
+            - array
+            - "null"
+        daily:
+          items:
+            $ref: "#/components/schemas/WxviewDay"
+          type:
+            - array
+            - "null"
+        fallback:
+          description: The preferred source had nothing usable; a fallback answered
+          type: boolean
+        hourly:
+          items:
+            $ref: "#/components/schemas/WxviewPoint"
+          type:
+            - array
+            - "null"
+        issued_at:
+          format: date-time
+          type: string
+        location:
+          $ref: "#/components/schemas/WxviewLocationRef"
+        model:
+          type: string
+        retrieved_at:
+          format: date-time
+          type: string
+        source:
+          $ref: "#/components/schemas/WxviewSource"
+        units:
+          additionalProperties:
+            type: string
+          type: object
+      required:
+        - location
+        - source
+        - retrieved_at
+        - fallback
+        - hourly
+        - daily
+        - units
+        - considered
+      type: object
+    WxviewHistory:
+      additionalProperties: false
+      properties:
+        from:
+          type: string
+        location:
+          $ref: "#/components/schemas/WxviewLocationRef"
+        resolution:
+          enum:
+            - hourly
+            - daily
+          type: string
+        rows:
+          items:
+            $ref: "#/components/schemas/WxviewHistoryRow"
+          type:
+            - array
+            - "null"
+        sources:
+          items:
+            $ref: "#/components/schemas/WxviewSource"
+          type:
+            - array
+            - "null"
+        to:
+          type: string
+        units:
+          additionalProperties:
+            type: string
+          type: object
+      required:
+        - location
+        - from
+        - to
+        - resolution
+        - rows
+        - units
+        - sources
+      type: object
+    WxviewHistoryRow:
+      additionalProperties: false
+      properties:
+        classification:
+          type: string
+        condition:
+          type: string
+        coverage:
+          description: "Days: share of the day the observations cover"
+          format: double
+          type: number
+        date:
+          type: string
+        provider:
+          type: string
+        revision:
+          description: "Hours: corrections the provider made"
+          format: int64
+          type: integer
+        station:
+          type: string
+        time:
+          format: date-time
+          type: string
+        values:
+          additionalProperties:
+            format: double
+            type: number
+          type: object
+      required:
+        - provider
+        - classification
+        - values
+      type: object
+    WxviewLeadBucket:
+      additionalProperties: false
+      properties:
+        label:
+          description: Such as 0-24h
+          type: string
+        max_hours:
+          format: int64
+          type: integer
+        min_hours:
+          format: int64
+          type: integer
+      required:
+        - label
+        - min_hours
+        - max_hours
+      type: object
+    WxviewLocationRef:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        timezone:
+          type: string
+      required:
+        - id
+        - slug
+        - name
+        - timezone
+      type: object
+    WxviewMetricValue:
+      additionalProperties: false
+      properties:
+        classification:
+          type: string
+        freshness:
+          enum:
+            - fresh
+            - stale
+            - expired
+            - unavailable
+          type: string
+        provider:
+          type: string
+        time:
+          format: date-time
+          type: string
+        unit:
+          type: string
+        value:
+          format: double
+          type: number
+      required:
+        - value
+        - unit
+        - provider
+        - classification
+        - time
+        - freshness
+      type: object
+    WxviewPoint:
+      additionalProperties: false
+      properties:
+        condition:
+          type: string
+        interval_seconds:
+          description: Accumulations cover the interval ending at time
+          format: int64
+          type: integer
+        time:
+          format: date-time
+          type: string
+        values:
+          additionalProperties:
+            format: double
+            type: number
+          type: object
+      required:
+        - time
+        - interval_seconds
+        - values
+      type: object
+    WxviewProviderAccuracy:
+      additionalProperties: false
+      properties:
+        provider:
+          type: string
+        scores:
+          items:
+            $ref: "#/components/schemas/WxviewScore"
+          type:
+            - array
+            - "null"
+      required:
+        - provider
+        - scores
+      type: object
+    WxviewScore:
+      additionalProperties: false
+      properties:
+        bias:
+          description: "Mean of forecast minus observed (positive: forecasts too high)"
+          format: double
+          type: number
+        brier:
+          description: Brier score of precipitation probability; lower is better
+          format: double
+          type: number
+        lead:
+          $ref: "#/components/schemas/WxviewLeadBucket"
+        mae:
+          description: Mean absolute error
+          format: double
+          type: number
+        "n":
+          description: Forecast-observation pairs
+          format: int64
+          type: integer
+        rmse:
+          description: Root mean square error
+          format: double
+          type: number
+      required:
+        - lead
+        - "n"
+      type: object
+    WxviewSeries:
+      additionalProperties: false
+      properties:
+        points:
+          items:
+            $ref: "#/components/schemas/WxviewSeriesPt"
+          type:
+            - array
+            - "null"
+        source:
+          $ref: "#/components/schemas/WxviewSource"
+      required:
+        - source
+        - points
+      type: object
+    WxviewSeriesPt:
+      additionalProperties: false
+      properties:
+        time:
+          format: date-time
+          type: string
+        value:
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - time
+        - value
+      type: object
+    WxviewSource:
+      additionalProperties: false
+      properties:
+        attribution:
+          type: string
+        classification:
+          type: string
+        distance_m:
+          description: Distance of the station from the location
+          format: double
+          type: number
+        freshness:
+          enum:
+            - fresh
+            - stale
+            - expired
+            - unavailable
+          type: string
+        note:
+          type: string
+        provider:
+          description: Provider slug
+          type: string
+        provider_name:
+          type: string
+        station:
+          type: string
+        station_name:
+          type: string
+        time:
+          description: "Time of the data: observation time or forecast issue/retrieval"
+          format: date-time
+          type: string
+        used:
+          description: Some value of the answer comes from this source
+          type: boolean
+      required:
+        - provider
+        - provider_name
+        - freshness
+        - used
+        - attribution
+      type: object
+    WxviewSpread:
+      additionalProperties: false
+      properties:
+        max:
+          format: double
+          type: number
+        min:
+          format: double
+          type: number
+        providers:
+          format: int64
+          type: integer
+        time:
+          format: date-time
+          type: string
+      required:
+        - time
+        - min
+        - max
+        - providers
+      type: object
+    WxviewStat:
+      additionalProperties: false
+      properties:
+        days:
+          description: Days with a value
+          format: int64
+          type: integer
+        max:
+          format: double
+          type: number
+        max_date:
+          type: string
+        mean:
+          format: double
+          type: number
+        metric:
+          type: string
+        min:
+          format: double
+          type: number
+        min_date:
+          type: string
+        sum:
+          description: Accumulations only
+          format: double
+          type: number
+        unit:
+          type: string
+      required:
+        - metric
+        - unit
+        - days
+      type: object
+    WxviewStatistics:
+      additionalProperties: false
+      properties:
+        classification:
+          type: string
+        counts:
+          additionalProperties:
+            format: int64
+            type: integer
+          description: wet_days (≥1 mm), frost_days (min < 0 °C), ice_days (max < 0 °C), warm_days (max ≥ 25 °C), hot_days (max ≥ 30 °C)
+          type: object
+        days_total:
+          format: int64
+          type: integer
+        days_with_data:
+          format: int64
+          type: integer
+        from:
+          type: string
+        location:
+          $ref: "#/components/schemas/WxviewLocationRef"
+        missing_dates:
+          description: Dates without a summary
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        provider:
+          type: string
+        sources:
+          items:
+            $ref: "#/components/schemas/WxviewSource"
+          type:
+            - array
+            - "null"
+        stats:
+          items:
+            $ref: "#/components/schemas/WxviewStat"
+          type:
+            - array
+            - "null"
+        to:
+          type: string
+      required:
+        - location
+        - from
+        - to
+        - days_total
+        - days_with_data
+        - missing_dates
+        - stats
+        - counts
+        - sources
+      type: object
+  securitySchemes:
+    session:
+      description: Browser session; unsafe requests also need X-CSRF-Token.
+      in: cookie
+      name: cirrus_session
+      type: apiKey
+    token:
+      description: API token.
+      scheme: bearer
+      type: http
+info:
+  description: "Self-hosted weather aggregation: providers, locations, history, forecast accuracy, official warnings, rules, MCP clients and event publishing."
+  title: Cirrus
+  version: dev
+openapi: 3.1.0
+paths:
+  /alerts:
+    get:
+      description: Requires `weather:read`.
+      operationId: list-alerts
+      parameters:
+        - explode: false
+          in: query
+          name: location
+          schema:
+            type: string
+        - description: Only upcoming and active warnings
+          explode: false
+          in: query
+          name: in_force
+          schema:
+            description: Only upcoming and active warnings
+            type: boolean
+        - explode: false
+          in: query
+          name: since
+          schema:
+            format: date-time
+            type: string
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 200
+            format: int64
+            maximum: 1000
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListAlertBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List official warnings
+      tags:
+        - Warnings
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /alerts/{id}:
+    get:
+      description: Requires `weather:read`.
+      operationId: get-alert
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Get-alertResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a warning with its history
+      tags:
+        - Warnings
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /audit-events:
+    get:
+      description: Requires `audit:read`.
+      operationId: list-audit-events
+      parameters:
+        - description: Opaque cursor from the next_cursor of a previous page
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from the next_cursor of a previous page
+            type: string
+        - description: Maximum number of items
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: Maximum number of items
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+        - description: Exact action, such as user.update
+          explode: false
+          in: query
+          name: action
+          schema:
+            description: Exact action, such as user.update
+            type: string
+        - explode: false
+          in: query
+          name: actor_id
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: target_kind
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: target_id
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: outcome
+          schema:
+            enum:
+              - success
+              - failure
+              - denied
+            type: string
+        - explode: false
+          in: query
+          name: since
+          schema:
+            format: date-time
+            type: string
+        - explode: false
+          in: query
+          name: until
+          schema:
+            format: date-time
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageAuditEvent"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List audit events, newest first
+      tags:
+        - System
+      x-mcp-class: read
+      x-mcp-permission: audit:read
+  /audit-events/verify:
+    post:
+      description: Requires `audit:read`.
+      operationId: verify-audit-log
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditchainResult"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Check the audit log for tampering
+      tags:
+        - System
+      x-mcp-class: write
+      x-mcp-permission: audit:read
+  /backfills:
+    get:
+      description: Requires `weather:read`.
+      operationId: list-backfills
+      parameters:
+        - explode: false
+          in: query
+          name: location
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListBackfillBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List backfills
+      tags:
+        - Collection
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+    post:
+      description: |-
+        Fetched a day (observations) or a week (modeled history) at a time, within the provider's limits.
+
+        Requires `locations:manage`.
+      operationId: start-backfill
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Start-backfillRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectorBackfill"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Fetch past data of a location
+      tags:
+        - Collection
+      x-mcp-class: write
+      x-mcp-permission: locations:manage
+  /backfills/{id}/cancel:
+    post:
+      description: Requires `locations:manage`.
+      operationId: cancel-backfill
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectorBackfill"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Stop a backfill
+      tags:
+        - Collection
+      x-mcp-class: write
+      x-mcp-permission: locations:manage
+  /health:
+    get:
+      description: Requires `settings:read`.
+      operationId: get-health
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthReport"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Health checks with details
+      tags:
+        - System
+      x-mcp-class: read
+      x-mcp-permission: settings:read
+  /jobs:
+    get:
+      description: Requires `weather:read`.
+      operationId: list-jobs
+      parameters:
+        - description: Only one location's (ID or slug)
+          explode: false
+          in: query
+          name: location
+          schema:
+            description: Only one location's (ID or slug)
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListJobBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List collection jobs
+      tags:
+        - Collection
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /jobs/run:
+    post:
+      description: Requires `locations:manage`.
+      operationId: run-jobs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Run-jobsRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run-jobsResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Collect now
+      tags:
+        - Collection
+      x-mcp-class: write
+      x-mcp-permission: locations:manage
+  /locations:
+    get:
+      description: Requires `weather:read`.
+      operationId: list-locations
+      parameters:
+        - explode: false
+          in: query
+          name: kind
+          schema:
+            default: saved
+            enum:
+              - saved
+              - temporary
+              - all
+            type: string
+        - description: Include removed locations (their history is kept)
+          explode: false
+          in: query
+          name: removed
+          schema:
+            description: Include removed locations (their history is kept)
+            type: boolean
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListLocationBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List locations
+      tags:
+        - Locations
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+    post:
+      description: |-
+        Adding a location whose slug belonged to a removed one revives it with its history.
+
+        Requires `locations:manage`.
+      operationId: create-location
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogLocationInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogLocation"
+          description: Created
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Add a location
+      tags:
+        - Locations
+      x-mcp-class: write
+      x-mcp-permission: locations:manage
+  /locations/{id}:
+    delete:
+      description: |-
+        Stops collecting and hides the location; its history is kept. With purge, a removed location's history is deleted for good.
+
+        Requires `locations:manage`.
+      operationId: remove-location
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: Delete the history of an already removed location
+          explode: false
+          in: query
+          name: purge
+          schema:
+            description: Delete the history of an already removed location
+            type: boolean
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Remove a location
+      tags:
+        - Locations
+      x-mcp-class: destructive
+      x-mcp-permission: locations:manage
+    get:
+      description: Requires `weather:read`.
+      operationId: get-location
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogLocation"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a location by ID, slug or alias
+      tags:
+        - Locations
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+    put:
+      description: |-
+        A new slug keeps the old one as an alias. Moving more than 50 m chooses stations and places again.
+
+        Requires `locations:manage`.
+      operationId: update-location
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogLocationInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogLocation"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change a location
+      tags:
+        - Locations
+      x-mcp-class: write
+      x-mcp-permission: locations:manage
+  /locations/{id}/accuracy:
+    get:
+      description: Requires `weather:read`.
+      operationId: get-accuracy
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: metric
+          schema:
+            default: temperature
+            type: string
+        - explode: false
+          in: query
+          name: from
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: to
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WxviewAccuracy"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Forecast accuracy by provider and lead time
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /locations/{id}/air:
+    get:
+      description: Requires `weather:read`.
+      operationId: get-air-quality
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: hours
+          schema:
+            default: 48
+            format: int64
+            maximum: 120
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WxviewAir"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Air quality and pollen
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /locations/{id}/bindings:
+    post:
+      description: |-
+        An empty code returns to the automatic (nearest) choice.
+
+        Requires `locations:manage`.
+      operationId: bind-location
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogBindInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogLocation"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Choose a provider's station, place or warning area
+      tags:
+        - Locations
+      x-mcp-class: write
+      x-mcp-permission: locations:manage
+  /locations/{id}/compare:
+    get:
+      description: Requires `weather:read`.
+      operationId: compare-forecasts
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: metric
+          schema:
+            default: temperature
+            type: string
+        - explode: false
+          in: query
+          name: hours
+          schema:
+            default: 72
+            format: int64
+            maximum: 240
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WxviewComparison"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Forecasts of every provider side by side
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /locations/{id}/current:
+    get:
+      description: Requires `weather:read`.
+      operationId: get-current
+      parameters:
+        - description: Location ID, slug or alias
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Location ID, slug or alias
+            type: string
+        - description: "Default: the configured units"
+          explode: false
+          in: query
+          name: units
+          schema:
+            description: "Default: the configured units"
+            enum:
+              - metric
+              - imperial
+              - canonical
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WxviewCurrent"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Current conditions
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /locations/{id}/forecast:
+    get:
+      description: Requires `weather:read`.
+      operationId: get-forecast
+      parameters:
+        - description: Location ID, slug or alias
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Location ID, slug or alias
+            type: string
+        - description: "Default: the configured units"
+          explode: false
+          in: query
+          name: units
+          schema:
+            description: "Default: the configured units"
+            enum:
+              - metric
+              - imperial
+              - canonical
+            type: string
+        - explode: false
+          in: query
+          name: provider
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: hours
+          schema:
+            default: 48
+            format: int64
+            maximum: 384
+            minimum: 1
+            type: integer
+        - explode: false
+          in: query
+          name: days
+          schema:
+            default: 10
+            format: int64
+            maximum: 16
+            minimum: 1
+            type: integer
+        - explode: false
+          in: query
+          name: metrics
+          schema:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WxviewForecast"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Forecast of one provider
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /locations/{id}/forecast-at:
+    get:
+      description: Requires `weather:read`.
+      operationId: get-forecast-at
+      parameters:
+        - description: Location ID, slug or alias
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Location ID, slug or alias
+            type: string
+        - description: "Default: the configured units"
+          explode: false
+          in: query
+          name: units
+          schema:
+            description: "Default: the configured units"
+            enum:
+              - metric
+              - imperial
+              - canonical
+            type: string
+        - explode: false
+          in: query
+          name: provider
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: at
+          required: true
+          schema:
+            format: date-time
+            type: string
+        - explode: false
+          in: query
+          name: hours
+          schema:
+            default: 48
+            format: int64
+            maximum: 384
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WxviewForecast"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: The forecast as it was at a past time
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /locations/{id}/history:
+    get:
+      description: Requires `weather:read`.
+      operationId: get-history
+      parameters:
+        - description: Location ID, slug or alias
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Location ID, slug or alias
+            type: string
+        - description: "Default: the configured units"
+          explode: false
+          in: query
+          name: units
+          schema:
+            description: "Default: the configured units"
+            enum:
+              - metric
+              - imperial
+              - canonical
+            type: string
+        - description: First local date
+          explode: false
+          in: query
+          name: from
+          required: true
+          schema:
+            description: First local date
+            type: string
+        - description: Last local date
+          explode: false
+          in: query
+          name: to
+          required: true
+          schema:
+            description: Last local date
+            type: string
+        - explode: false
+          in: query
+          name: resolution
+          schema:
+            default: daily
+            enum:
+              - hourly
+              - daily
+            type: string
+        - explode: false
+          in: query
+          name: provider
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: metrics
+          schema:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+        - description: observed, modeled_current, reanalysis
+          explode: false
+          in: query
+          name: classification
+          schema:
+            description: observed, modeled_current, reanalysis
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WxviewHistory"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: "Past weather: hourly observations or daily summaries"
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /locations/{id}/snapshots:
+    get:
+      description: Requires `weather:read`.
+      operationId: list-snapshots
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: provider
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: from
+          schema:
+            format: date-time
+            type: string
+        - explode: false
+          in: query
+          name: to
+          schema:
+            format: date-time
+            type: string
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            format: int64
+            maximum: 500
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListSnapshotBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Stored forecasts of a provider
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /locations/{id}/statistics:
+    get:
+      description: Requires `weather:read`.
+      operationId: get-statistics
+      parameters:
+        - description: Location ID, slug or alias
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Location ID, slug or alias
+            type: string
+        - description: "Default: the configured units"
+          explode: false
+          in: query
+          name: units
+          schema:
+            description: "Default: the configured units"
+            enum:
+              - metric
+              - imperial
+              - canonical
+            type: string
+        - explode: false
+          in: query
+          name: from
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: to
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: provider
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: metrics
+          schema:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WxviewStatistics"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Statistics of a period
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /locations/{id}/sun:
+    get:
+      description: Requires `weather:read`.
+      operationId: get-sun
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: First local date; default today
+          explode: false
+          in: query
+          name: date
+          schema:
+            description: First local date; default today
+            type: string
+        - explode: false
+          in: query
+          name: days
+          schema:
+            default: 7
+            format: int64
+            maximum: 366
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListSunTimesBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Sunrise and sunset
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /mcp-clients:
+    get:
+      description: Requires `clients:read`.
+      operationId: list-mcp-clients
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListClientBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List MCP clients
+      tags:
+        - MCP clients
+      x-mcp-class: read
+      x-mcp-permission: clients:read
+    post:
+      description: Requires `clients:manage`.
+      operationId: create-mcp-client
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientsInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientsCreated"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Add an MCP client and issue its first token
+      tags:
+        - MCP clients
+      x-mcp-class: write
+      x-mcp-permission: clients:manage
+  /mcp-clients/{id}:
+    delete:
+      description: Requires `clients:manage`.
+      operationId: delete-mcp-client
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Remove an MCP client and revoke its tokens
+      tags:
+        - MCP clients
+      x-mcp-class: destructive
+      x-mcp-permission: clients:manage
+    get:
+      description: Requires `clients:read`.
+      operationId: get-mcp-client
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientsClient"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get an MCP client
+      tags:
+        - MCP clients
+      x-mcp-class: read
+      x-mcp-permission: clients:read
+    put:
+      description: Requires `clients:manage`.
+      operationId: update-mcp-client
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientsInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientsClient"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change an MCP client
+      tags:
+        - MCP clients
+      x-mcp-class: write
+      x-mcp-permission: clients:manage
+  /mcp-clients/{id}/tokens:
+    post:
+      description: Requires `clients:manage`.
+      operationId: issue-mcp-token
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Issue-mcp-tokenRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HttpapiTokenCreated"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Issue another token
+      tags:
+        - MCP clients
+      x-mcp-class: write
+      x-mcp-permission: clients:manage
+  /mcp-clients/{id}/tokens/{token}:
+    delete:
+      description: Requires `clients:manage`.
+      operationId: revoke-mcp-token
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Revoke a token
+      tags:
+        - MCP clients
+      x-mcp-class: destructive
+      x-mcp-permission: clients:manage
+    patch:
+      description: Requires `clients:manage`.
+      operationId: update-mcp-token
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientsTokenChange"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientsToken"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Rename a token or change its expiry
+      tags:
+        - MCP clients
+      x-mcp-class: write
+      x-mcp-permission: clients:manage
+  /mcp-requests:
+    get:
+      description: Requires `clients:read`.
+      operationId: list-mcp-requests
+      parameters:
+        - explode: false
+          in: query
+          name: client
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 200
+            format: int64
+            maximum: 1000
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListRequestBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List recent tool calls (without arguments)
+      tags:
+        - MCP clients
+      x-mcp-class: read
+      x-mcp-permission: clients:read
+  /mcp-tools:
+    get:
+      description: Requires `clients:read`.
+      operationId: list-mcp-tools
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListStringBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List the MCP tools clients may be limited to
+      tags:
+        - MCP clients
+      x-mcp-class: read
+      x-mcp-permission: clients:read
+  /metrics:
+    get:
+      description: Requires `weather:read`.
+      operationId: list-metrics
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListMetricInfoBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: The metrics Cirrus knows
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /places:
+    get:
+      description: Requires `locations:manage`.
+      operationId: search-places
+      parameters:
+        - explode: false
+          in: query
+          name: q
+          required: true
+          schema:
+            maxLength: 100
+            minLength: 2
+            type: string
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 8
+            format: int64
+            maximum: 20
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPlaceResultBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Find places by name, to add as locations
+      tags:
+        - Locations
+      x-mcp-class: read
+      x-mcp-permission: locations:manage
+  /preferences:
+    get:
+      description: |-
+        Service name, time zone, formats and units, for everyone who may see weather.
+
+        Requires `weather:read`.
+      operationId: get-preferences
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HttpapiPreferences"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Display preferences
+      tags:
+        - Settings
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /provider-types:
+    get:
+      description: Requires `weather:read`.
+      operationId: list-provider-types
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListAdapterInfoBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List the kinds of provider Cirrus supports
+      tags:
+        - Providers
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /providers:
+    get:
+      description: Requires `weather:read`.
+      operationId: list-providers
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListProviderBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List providers
+      tags:
+        - Providers
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+    post:
+      description: |-
+        API keys are encrypted and never returned. Providers whose terms need acceptance stay unusable until accept_terms is sent by a person.
+
+        Requires `providers:manage`.
+      operationId: create-provider
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogProviderInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogProvider"
+          description: Created
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Add a provider
+      tags:
+        - Providers
+      x-mcp-class: write
+      x-mcp-permission: providers:manage
+  /providers/{id}:
+    delete:
+      description: |-
+        Collected data stays in the history, labelled with the provider's slug.
+
+        Requires `providers:manage`.
+      operationId: delete-provider
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Remove a provider
+      tags:
+        - Providers
+      x-mcp-class: destructive
+      x-mcp-permission: providers:manage
+    get:
+      description: Requires `weather:read`.
+      operationId: get-provider
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogProvider"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a provider
+      tags:
+        - Providers
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+    put:
+      description: Requires `providers:manage`.
+      operationId: update-provider
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogProviderInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogProvider"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change a provider
+      tags:
+        - Providers
+      x-mcp-class: write
+      x-mcp-permission: providers:manage
+  /providers/{id}/check:
+    post:
+      description: Requires `providers:manage`.
+      operationId: check-provider
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HttpapiProviderCheck"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Make one request to check a provider
+      tags:
+        - Providers
+      x-mcp-class: write
+      x-mcp-permission: providers:manage
+  /providers/{id}/sites:
+    get:
+      description: Requires `weather:read`.
+      operationId: list-provider-sites
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: kind
+          schema:
+            default: station
+            enum:
+              - station
+              - place
+            type: string
+        - explode: false
+          in: query
+          name: latitude
+          schema:
+            format: double
+            type: number
+        - explode: false
+          in: query
+          name: longitude
+          schema:
+            format: double
+            type: number
+        - description: Sort by distance from latitude, longitude
+          explode: false
+          in: query
+          name: near
+          schema:
+            description: Sort by distance from latitude, longitude
+            type: boolean
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 100
+            format: int64
+            maximum: 5000
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListSiteBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List a provider's stations or places
+      tags:
+        - Providers
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /providers/{id}/sites/refresh:
+    post:
+      description: Requires `providers:manage`.
+      operationId: refresh-provider-sites
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Refresh-provider-sitesResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Fetch a provider's stations and places again
+      tags:
+        - Providers
+      x-mcp-class: write
+      x-mcp-permission: providers:manage
+  /publishing/event-types:
+    get:
+      description: Requires `publishing:read`.
+      operationId: list-event-types
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListTypeInfoBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List published event types
+      tags:
+        - Publishing
+      x-mcp-class: read
+      x-mcp-permission: publishing:read
+  /publishing/events:
+    get:
+      description: Requires `publishing:read`.
+      operationId: list-published-events
+      parameters:
+        - explode: false
+          in: query
+          name: location
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 100
+            format: int64
+            maximum: 500
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPublishedBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List recently published events
+      tags:
+        - Publishing
+      x-mcp-class: read
+      x-mcp-permission: publishing:read
+  /publishing/pulse:
+    get:
+      description: Requires `publishing:read`.
+      operationId: get-pulse-status
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishPulseStatus"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Pulse connection and outbox
+      tags:
+        - Publishing
+      x-mcp-class: read
+      x-mcp-permission: publishing:read
+  /publishing/pulse/test:
+    post:
+      description: Requires `publishing:manage`.
+      operationId: test-pulse
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishPulseStatus"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Connect to Pulse with the current settings
+      tags:
+        - Publishing
+      x-mcp-class: write
+      x-mcp-permission: publishing:manage
+  /rule-history:
+    get:
+      description: Requires `rules:read`.
+      operationId: list-rule-history
+      parameters:
+        - explode: false
+          in: query
+          name: rule
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 200
+            format: int64
+            maximum: 1000
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListHistoryEntryBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Rules' state changes, newest first
+      tags:
+        - Rules
+      x-mcp-class: read
+      x-mcp-permission: rules:read
+  /rule-states:
+    get:
+      description: Requires `rules:read`.
+      operationId: list-rule-states
+      parameters:
+        - explode: false
+          in: query
+          name: rule
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: location
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListStateBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Rules' states per location
+      tags:
+        - Rules
+      x-mcp-class: read
+      x-mcp-permission: rules:read
+  /rules:
+    get:
+      description: Requires `rules:read`.
+      operationId: list-rules
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListRuleBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List rules
+      tags:
+        - Rules
+      x-mcp-class: read
+      x-mcp-permission: rules:read
+    post:
+      description: Requires `rules:manage`.
+      operationId: create-rule
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RulesInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RulesRule"
+          description: Created
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Add a rule
+      tags:
+        - Rules
+      x-mcp-class: write
+      x-mcp-permission: rules:manage
+  /rules/evaluate:
+    post:
+      description: Requires `rules:manage`.
+      operationId: evaluate-rules
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Evaluate every rule now
+      tags:
+        - Rules
+      x-mcp-class: write
+      x-mcp-permission: rules:manage
+  /rules/test:
+    post:
+      description: |-
+        Nothing is stored or published.
+
+        Requires `rules:read`.
+      operationId: test-rule
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Test-ruleRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListTestResultBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Evaluate a definition now, without effects
+      tags:
+        - Rules
+      x-mcp-class: write
+      x-mcp-permission: rules:read
+  /rules/{id}:
+    delete:
+      description: Requires `rules:manage`.
+      operationId: delete-rule
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Remove a rule
+      tags:
+        - Rules
+      x-mcp-class: destructive
+      x-mcp-permission: rules:manage
+    get:
+      description: Requires `rules:read`.
+      operationId: get-rule
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RulesRule"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a rule
+      tags:
+        - Rules
+      x-mcp-class: read
+      x-mcp-permission: rules:read
+    put:
+      description: |-
+        Changing the definition starts every location's state afresh.
+
+        Requires `rules:manage`.
+      operationId: update-rule
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RulesInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RulesRule"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change a rule
+      tags:
+        - Rules
+      x-mcp-class: write
+      x-mcp-permission: rules:manage
+  /settings/collection:
+    get:
+      description: Requires `settings:read`.
+      operationId: get-settings-collection
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsCollection"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get collection settings
+      tags:
+        - Settings
+      x-mcp-class: read
+      x-mcp-permission: settings:read
+    put:
+      description: Requires `settings:manage`.
+      operationId: update-settings-collection
+      parameters:
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsCollection"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsCollection"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change collection settings
+      tags:
+        - Settings
+      x-mcp-class: write
+      x-mcp-permission: settings:manage
+  /settings/general:
+    get:
+      description: Requires `settings:read`.
+      operationId: get-settings-general
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsGeneral"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get general settings
+      tags:
+        - Settings
+      x-mcp-class: read
+      x-mcp-permission: settings:read
+    put:
+      description: Requires `settings:manage`.
+      operationId: update-settings-general
+      parameters:
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsGeneral"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsGeneral"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change general settings
+      tags:
+        - Settings
+      x-mcp-class: write
+      x-mcp-permission: settings:manage
+  /settings/network:
+    get:
+      description: Requires `settings:read`.
+      operationId: get-settings-network
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsNetwork"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get outbound network rules (provider endpoints and webhooks)
+      tags:
+        - Settings
+      x-mcp-class: read
+      x-mcp-permission: settings:read
+    put:
+      description: Requires `settings:manage`.
+      operationId: update-settings-network
+      parameters:
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsNetwork"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsNetwork"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change outbound network rules (provider endpoints and webhooks)
+      tags:
+        - Settings
+      x-mcp-class: write
+      x-mcp-permission: settings:manage
+  /settings/pulse:
+    get:
+      description: Requires `publishing:read`.
+      operationId: get-settings-pulse
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsPulse"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get the Pulse connection
+      tags:
+        - Settings
+      x-mcp-class: read
+      x-mcp-permission: publishing:read
+    put:
+      description: Requires `publishing:manage`.
+      operationId: update-settings-pulse
+      parameters:
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsPulse"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsPulse"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change the Pulse connection
+      tags:
+        - Settings
+      x-mcp-class: write
+      x-mcp-permission: publishing:manage
+  /settings/retention:
+    get:
+      description: Requires `settings:read`.
+      operationId: get-settings-retention
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsRetention"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get retention settings
+      tags:
+        - Settings
+      x-mcp-class: read
+      x-mcp-permission: settings:read
+    put:
+      description: Requires `settings:manage`.
+      operationId: update-settings-retention
+      parameters:
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsRetention"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsRetention"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change retention settings
+      tags:
+        - Settings
+      x-mcp-class: write
+      x-mcp-permission: settings:manage
+  /settings/units:
+    get:
+      description: Requires `settings:read`.
+      operationId: get-settings-units
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsUnits"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get display units
+      tags:
+        - Settings
+      x-mcp-class: read
+      x-mcp-permission: settings:read
+    put:
+      description: Requires `settings:manage`.
+      operationId: update-settings-units
+      parameters:
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsUnits"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsUnits"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change display units
+      tags:
+        - Settings
+      x-mcp-class: write
+      x-mcp-permission: settings:manage
+  /users:
+    get:
+      description: Requires `users:manage`.
+      operationId: list-users
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListUserBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List users
+      tags:
+        - Users
+      x-mcp-class: read
+      x-mcp-permission: users:manage
+    post:
+      description: Requires `users:manage`.
+      operationId: create-user
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HttpapiUserBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityUser"
+          description: Created
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Create a user
+      tags:
+        - Users
+      x-mcp-class: write
+      x-mcp-permission: users:manage
+  /users/{id}:
+    delete:
+      description: Requires `users:manage`.
+      operationId: delete-user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Delete a user
+      tags:
+        - Users
+      x-mcp-class: destructive
+      x-mcp-permission: users:manage
+    get:
+      description: Requires `users:manage`.
+      operationId: get-user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityUser"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a user
+      tags:
+        - Users
+      x-mcp-class: read
+      x-mcp-permission: users:manage
+    put:
+      description: |-
+        A new password or disabling the account ends its sessions.
+
+        Requires `users:manage`.
+      operationId: update-user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HttpapiUserBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityUser"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Update a user
+      tags:
+        - Users
+      x-mcp-class: write
+      x-mcp-permission: users:manage
+  /users/{id}/reset-two-factor:
+    post:
+      description: Requires `users:manage`.
+      operationId: reset-user-two-factor
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Turn a user's second factor off
+      tags:
+        - Users
+      x-mcp-class: write
+      x-mcp-permission: users:manage
+  /version:
+    get:
+      operationId: get-version
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuildinfoInfo"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Server version
+      tags:
+        - System
+      x-mcp-class: read
+  /webhook-deliveries/{id}/redeliver:
+    post:
+      description: Requires `publishing:manage`.
+      operationId: redeliver-webhook-delivery
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishDelivery"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Send a delivery again
+      tags:
+        - Webhooks
+      x-mcp-class: write
+      x-mcp-permission: publishing:manage
+  /webhooks:
+    get:
+      description: Requires `publishing:read`.
+      operationId: list-webhooks
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListWebhookBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List webhooks
+      tags:
+        - Webhooks
+      x-mcp-class: read
+      x-mcp-permission: publishing:read
+    post:
+      description: |-
+        Deliveries are signed with HMAC-SHA256 (Cirrus-Signature). Private and loopback addresses are refused unless allowed in Settings → Network.
+
+        Requires `publishing:manage`.
+      operationId: create-webhook
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishWebhookInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookCreatedBody"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Add a webhook
+      tags:
+        - Webhooks
+      x-mcp-class: write
+      x-mcp-permission: publishing:manage
+  /webhooks/{id}:
+    delete:
+      description: Requires `publishing:manage`.
+      operationId: delete-webhook
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Remove a webhook
+      tags:
+        - Webhooks
+      x-mcp-class: destructive
+      x-mcp-permission: publishing:manage
+    get:
+      description: Requires `publishing:read`.
+      operationId: get-webhook
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishWebhook"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Get a webhook
+      tags:
+        - Webhooks
+      x-mcp-class: read
+      x-mcp-permission: publishing:read
+    put:
+      description: Requires `publishing:manage`.
+      operationId: update-webhook
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: Entity tag of the resource version this update is based on
+          in: header
+          name: If-Match
+          schema:
+            description: Entity tag of the resource version this update is based on
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishWebhookInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishWebhook"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Change a webhook
+      tags:
+        - Webhooks
+      x-mcp-class: write
+      x-mcp-permission: publishing:manage
+  /webhooks/{id}/deliveries:
+    get:
+      description: Requires `publishing:read`.
+      operationId: list-webhook-deliveries
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListDeliveryBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: List a webhook's deliveries
+      tags:
+        - Webhooks
+      x-mcp-class: read
+      x-mcp-permission: publishing:read
+  /webhooks/{id}/rotate-secret:
+    post:
+      description: Requires `publishing:manage`.
+      operationId: rotate-webhook-secret
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rotate-webhook-secretResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Replace a webhook's signing secret
+      tags:
+        - Webhooks
+      x-mcp-class: write
+      x-mcp-permission: publishing:manage
+  /webhooks/{id}/test:
+    post:
+      description: Requires `publishing:manage`.
+      operationId: test-webhook
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishDelivery"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: Send a test delivery
+      tags:
+        - Webhooks
+      x-mcp-class: write
+      x-mcp-permission: publishing:manage
+servers:
+  - url: /api/v1

@@ -74,7 +74,7 @@ type ByID struct {
 type userBody struct {
 	Username    string      `json:"username" maxLength:"64"`
 	DisplayName string      `json:"display_name,omitempty" maxLength:"200"`
-	Roles       []rbac.Role `json:"roles" doc:"viewer, operator, editor or admin"`
+	Roles       []rbac.Role `json:"roles" doc:"viewer, operator, manager or admin"`
 	Disabled    bool        `json:"disabled,omitempty"`
 	Password    string      `json:"password,omitempty" writeOnly:"true" doc:"Sets a new password. Leave out to keep it, or for an account that signs in with SSO only."`
 }

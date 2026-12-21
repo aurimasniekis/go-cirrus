@@ -41,7 +41,10 @@ type env struct {
 
 type fakeCollector struct{ calls int }
 
-func (f *fakeCollector) Ensure(context.Context, string, time.Duration) (int, error) { f.calls++; return 0, nil }
+func (f *fakeCollector) Ensure(context.Context, string, time.Duration) (int, error) {
+	f.calls++
+	return 0, nil
+}
 
 func setup(t *testing.T) *env {
 	st := storetest.Open(t)
@@ -58,7 +61,7 @@ func setup(t *testing.T) *env {
 	}
 	e.cabin, _ = e.cat.CreateLocation(e.ctx, catalog.LocationInput{Name: "Cabin", Latitude: 55.1, Longitude: 26.1, Timezone: "Europe/Vilnius"})
 	now := time.Now().Truncate(time.Hour)
-	if _, err := wx.PutObservations(e.ctx, e.home.ID, om.ID, []weather.Observation{{Time: now.Add(-10 * time.Minute), Classification: weather.ModeledCurrent,
+	if _, err := wx.PutObservations(e.ctx, e.home.ID, om.ID, []weather.Observation{{Time: time.Now().Add(-10 * time.Minute), Classification: weather.ModeledCurrent,
 		IntervalSeconds: 900, Values: weather.Values{weather.Temperature: 18.4, weather.WindSpeed: 3.2}, Condition: weather.ConditionPartlyCloudy}},
 		now); err != nil {
 		t.Fatal(err)
@@ -88,7 +91,8 @@ func setup(t *testing.T) *env {
 }
 
 func (e *env) client(t *testing.T, in clients.Input) string {
-	in.Enabled = true
+	in.Enabled = new(bool)
+	*in.Enabled = true
 	c, err := e.cl.Create(e.ctx, in)
 	if err != nil {
 		t.Fatal(err)

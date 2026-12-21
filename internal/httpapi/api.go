@@ -145,7 +145,7 @@ func joinParagraphs(a, b string) string {
 func (ops *Operations) Mount(mux *http.ServeMux, version string) huma.API {
 	humakit.Install()
 	cfg := huma.DefaultConfig("Cirrus", version)
-	cfg.Info.Description = "Self-hosted calendar aggregation with MCP access policies, approvals and event publishing."
+	cfg.Info.Description = "Self-hosted weather aggregation: providers, locations, history, forecast accuracy, official warnings, rules, MCP clients and event publishing."
 	cfg.Components.Schemas = huma.NewMapRegistry("#/components/schemas/", humakit.SchemaNamer)
 	cfg.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
 		"session": {Type: "apiKey", In: "cookie", Name: "cirrus_session", Description: "Browser session; unsafe requests also need X-CSRF-Token."},
