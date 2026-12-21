@@ -432,6 +432,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/locations/{id}/nearby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What sensors near a location read
+         * @description The latest readings of road weather stations and river gauges within a radius of the location, nearest first: extra local numbers (the road's surface, the river's level), not the location's own conditions.
+         *
+         *     Requires `weather:read`.
+         */
+        get: operations["get-nearby"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}/nearby/{provider}/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A nearby sensor's readings over time
+         * @description The readings of one sensor near the location (within 25 km), oldest first: a river's level over the last days, a road's surface temperature overnight.
+         *
+         *     Requires `weather:read`.
+         */
+        get: operations["get-nearby-sensor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/locations/{id}/snapshots": {
         parameters: {
             query?: never;
@@ -2521,7 +2565,7 @@ export interface components {
             deliveries_days: number;
             /**
              * Format: int64
-             * @description Observations and daily summaries; 0: forever
+             * @description Observations, daily summaries and readings of nearby sensors; 0: forever
              */
             observations_days: number;
             /**
@@ -2600,6 +2644,18 @@ export interface components {
             name: string;
             quantity: string;
             scope: string;
+        };
+        WeatherNotice: {
+            /** @description The provider's code */
+            code?: string;
+            /** @description English when Cirrus knows the code, else the provider's own text (untrusted) */
+            text: string;
+        };
+        WeatherState: {
+            /** @description Cirrus's code; empty when the provider's text is not one Cirrus knows */
+            code?: string;
+            /** @description The provider's own text (untrusted; in the provider's language) */
+            text: string;
         };
         WeatherSunTimes: {
             date: string;
@@ -2850,6 +2906,52 @@ export interface components {
             /** Format: double */
             value: number;
         };
+        WxviewNearby: {
+            location: components["schemas"]["WxviewLocationRef"];
+            /** Format: double */
+            radius_m: number;
+            sensors: components["schemas"]["WxviewNearbySensor"][] | null;
+            sources: components["schemas"]["WxviewSource"][] | null;
+            units: {
+                [key: string]: string;
+            };
+        };
+        WxviewNearbySensor: {
+            change_24h?: {
+                [key: string]: number;
+            };
+            code: string;
+            /** @description The road and kilometre, or the river or lake */
+            detail?: string;
+            /** @description Compass direction from the location: N, NE, E, SE, S, SW, W or NW */
+            direction: string;
+            /**
+             * Format: double
+             * @description From the location
+             */
+            distance_m: number;
+            /** @enum {string} */
+            freshness: "fresh" | "stale" | "expired" | "unavailable";
+            /** @enum {string} */
+            kind: "road" | "river";
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            name: string;
+            notices?: components["schemas"]["WeatherNotice"][] | null;
+            /** @description Provider slug */
+            provider: string;
+            provider_name: string;
+            states?: {
+                [key: string]: components["schemas"]["WeatherState"];
+            };
+            /** Format: date-time */
+            time?: string;
+            values?: {
+                [key: string]: number;
+            };
+        };
         WxviewPoint: {
             condition?: string;
             /**
@@ -2894,6 +2996,27 @@ export interface components {
              * @description Root mean square error
              */
             rmse?: number;
+        };
+        WxviewSensorHistory: {
+            location: components["schemas"]["WxviewLocationRef"];
+            /** @description Oldest first */
+            readings: components["schemas"]["WxviewSensorPoint"][] | null;
+            /** @description The sensor and its latest reading */
+            sensor: components["schemas"]["WxviewNearbySensor"];
+            source: components["schemas"]["WxviewSource"];
+            units: {
+                [key: string]: string;
+            };
+        };
+        WxviewSensorPoint: {
+            states?: {
+                [key: string]: components["schemas"]["WeatherState"];
+            };
+            /** Format: date-time */
+            time: string;
+            values: {
+                [key: string]: number;
+            };
         };
         WxviewSeries: {
             points: components["schemas"]["WxviewSeriesPt"][] | null;
@@ -3814,6 +3937,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WxviewHistory"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-nearby": {
+        parameters: {
+            query?: {
+                /** @description Default: the configured units */
+                units?: "metric" | "imperial" | "canonical";
+                /** @description How far from the location */
+                radius_km?: number;
+                /** @description Kinds of sensor; default all */
+                kinds?: ("road" | "river")[] | null;
+                /** @description At most this many of each kind, nearest first; 0: all */
+                per_kind?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Location ID, slug or alias */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WxviewNearby"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemError"];
+                };
+            };
+        };
+    };
+    "get-nearby-sensor": {
+        parameters: {
+            query?: {
+                /** @description Default: the configured units */
+                units?: "metric" | "imperial" | "canonical";
+                /** @description How far back */
+                hours?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Location ID, slug or alias */
+                id: string;
+                /** @description Provider slug */
+                provider: string;
+                /** @description The sensor's code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WxviewSensorHistory"];
                 };
             };
             /** @description Error */

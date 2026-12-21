@@ -163,6 +163,12 @@ export const accuracyQuery = (loc: string, q: QueryOf<'/locations/{id}/accuracy'
     placeholderData: keepPreviousData,
   })
 
+export const nearbyQuery = (loc: string, radiusKm = 10) =>
+  queryOptions({
+    queryKey: ['weather', loc, 'nearby', radiusKm],
+    queryFn: ({ signal }) => api.get('/locations/{id}/nearby', { path: { id: loc }, query: { radius_km: radiusKm }, signal }),
+  })
+
 export const airQuery = (loc: string, hours = 48) =>
   queryOptions({ queryKey: ['weather', loc, 'air', hours], queryFn: ({ signal }) => api.get('/locations/{id}/air', { path: { id: loc }, query: { hours }, signal }) })
 

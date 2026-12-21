@@ -11,6 +11,7 @@ import { localDate } from '@/features/weather/format'
 import { usePrefs } from '@/features/weather/hooks'
 import { CurrentPanel } from '@/features/forecast/CurrentPanel'
 import { HourlyForecast } from '@/features/forecast/HourlyForecast'
+import { NearbyCard } from './NearbyCard'
 
 /** OverviewTab is a location at a glance: now, the next two days, warnings in force and what changed lately. */
 export function OverviewTab({ location }: { location: Location }) {
@@ -63,6 +64,7 @@ export function OverviewTab({ location }: { location: Location }) {
           <HourlyForecast forecast={forecast.data} timeZone={location.timezone} prefs={prefs} sun={sun.data} hours={48} />
         )}
       </Card>
+      <NearbyCard location={location} />
       {canEvents && (
         <Card className="p-4">
           <h2 className="mb-2 text-section text-primary">Recent changes</h2>

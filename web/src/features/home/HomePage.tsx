@@ -22,6 +22,7 @@ import { DailyForecast } from '@/features/forecast/DailyForecast'
 import { HourlyForecast } from '@/features/forecast/HourlyForecast'
 import { CollectionHealth } from '@/features/locations/LocationsList'
 import { useLocationStatus } from '@/features/locations/model'
+import { NearbyCard } from '@/features/locations/NearbyCard'
 import { OpsHealth } from './OpsHealth'
 import { homeSelection } from './side'
 import { SideBySide } from './SideBySide'
@@ -158,6 +159,7 @@ export function HomePage({ location, onLocation }: { location?: string; onLocati
           </section>
         )}
         <Primary location={chosen} />
+        <NearbyCard location={chosen} compact />
         {list.length > 1 && <OtherLocations locations={list.filter((l) => l.id !== chosen.id)} onPick={onLocation} />}
         <OpsHealth />
       </div>
