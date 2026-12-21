@@ -13,8 +13,8 @@ import { fileURLToPath } from 'node:url'
  */
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const BIN = process.env.CIRRUS_BIN ?? path.join(here, '..', '..', 'bin', 'cirrus')
-const DATA_ROOT = process.env.E2E_DATA_DIR ?? path.join(here, '..', '.e2e')
+export const BIN = process.env.CIRRUS_BIN ?? path.join(here, '..', '..', 'bin', 'cirrus')
+export const DATA_ROOT = process.env.E2E_DATA_DIR ?? path.join(here, '..', '.e2e')
 
 export const ADMIN = { username: 'admin', password: 'e2e-admin-password' }
 
@@ -62,6 +62,11 @@ export interface ServerOptions {
   config?: string
   /** More environment variables, such as the secrets the YAML refers to. */
   env?: Record<string, string>
+  /**
+   * Runs with the data directory made and the environment the server will get, before the server starts: the place
+   * to prepare the database (see e2e/shots).
+   */
+  prepare?: (env: Record<string, string>) => void | Promise<void>
 }
 
 /** startServer starts Cirrus on a free port with a fresh data directory named after `name`. */
@@ -76,19 +81,17 @@ export async function startServer(name: string, o: ServerOptions = {}): Promise<
   const fd = openSync(logFile, 'a')
   // Settings of the developer's own Cirrus must not leak into the tests.
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('CIRRUS_')))
-  const child = spawn(BIN, ['serve'], {
-    cwd: dir,
-    stdio: ['ignore', fd, fd],
-    env: {
-      ...env,
-      ...o.env,
-      CIRRUS_HTTP_LISTEN: listen,
-      CIRRUS_HTTP_EXTERNAL_URL: url,
-      CIRRUS_DATA_DIR: path.join(dir, 'data'),
-      CIRRUS_BOOTSTRAP_USERNAME: ADMIN.username,
-      CIRRUS_BOOTSTRAP_PASSWORD: ADMIN.password,
-    },
-  })
+  const serverEnv = {
+    ...env,
+    ...o.env,
+    CIRRUS_HTTP_LISTEN: listen,
+    CIRRUS_HTTP_EXTERNAL_URL: url,
+    CIRRUS_DATA_DIR: path.join(dir, 'data'),
+    CIRRUS_BOOTSTRAP_USERNAME: ADMIN.username,
+    CIRRUS_BOOTSTRAP_PASSWORD: ADMIN.password,
+  }
+  await o.prepare?.(serverEnv)
+  const child = spawn(BIN, ['serve'], { cwd: dir, stdio: ['ignore', fd, fd], env: serverEnv })
   closeSync(fd)
   running.add(child)
   child.on('exit', () => running.delete(child))

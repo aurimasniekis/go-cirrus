@@ -62,6 +62,8 @@ Mark breaking changes with `!` after the type or a `BREAKING CHANGE:` footer.
   Changes to an adapter should also pass `make live`, which runs the
   adapters' live tests against the real provider APIs (network).
 - `make dev` runs the server behind Vite's dev server for web work.
+- `make shots` regenerates the screenshots of the README and the site on invented data (see
+  `web/e2e/shots/`); review every image by eye before committing it.
 - Web changes: `make web-check` (type check, lint, unit tests); `make e2e`
   for the Playwright tests.
 

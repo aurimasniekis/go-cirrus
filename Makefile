@@ -4,7 +4,7 @@ LDFLAGS := -s -w -X main.version=$(VERSION)
 GO ?= go
 GOLANGCI := $(GO) run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 
-.PHONY: all build test race live lint gen check image site site-dev
+.PHONY: all build test race live lint gen check image site site-dev site-check
 
 all: check build
 
@@ -41,7 +41,7 @@ image:
 # ---- Web interface (needs Node and pnpm) ----
 WEB := cd web && pnpm
 
-.PHONY: web web-types web-check e2e dev
+.PHONY: web web-types web-check e2e shots dev
 
 web/node_modules: web/package.json web/pnpm-lock.yaml
 	$(WEB) install --frozen-lockfile
@@ -61,6 +61,11 @@ web-check: web/node_modules
 e2e: web build
 	$(WEB) run e2e
 
+# Regenerates the screenshots of the README and the site (site/public/screenshots) from the real web interface on
+# invented data; no provider is asked for anything. Needs Chromium once: cd web && pnpm exec playwright install chromium
+shots: web build
+	$(WEB) run shots
+
 # The server behind Vite's dev server, which reloads web changes at once.
 # Sign-in works only at the address opened, so name it for other machines:
 # make dev DEV_HOST=10.68.128.101 DEV_PORT=9595
@@ -77,6 +82,10 @@ dev: web/node_modules
 
 site:
 	cd site && pnpm install --frozen-lockfile && pnpm run build
+
+# The screenshot references alone, without a build.
+site-check:
+	cd site && pnpm run check:shots
 
 site-dev:
 	cd site && pnpm install --frozen-lockfile && pnpm run dev

@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test'
 // fixture), so there is no webServer here.
 export default defineConfig({
   testDir: './e2e',
+  // The documentation screenshots have their own config (playwright.shots.config.ts, `make shots`).
+  testIgnore: '**/shots/**',
   outputDir: 'test-results',
   fullyParallel: false,
   workers: process.env.CI ? 1 : 3,

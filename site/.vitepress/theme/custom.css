@@ -141,3 +141,40 @@ body {
   width: 24px;
   height: 24px;
 }
+
+/* Screenshots of the web interface (<Shot>). */
+.cirrus-shot {
+  margin: 24px 0;
+}
+.cirrus-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+.cirrus-shot figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+  text-align: center;
+}
+.cirrus-shot-phone img {
+  max-width: 320px;
+  margin: 0 auto;
+}
+.cirrus-shots-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: center;
+}
+.cirrus-shots-pair .cirrus-shot {
+  flex: 0 1 320px;
+}
+.VPHome .cirrus-home-shots {
+  max-width: 1152px;
+  margin: 0 auto;
+  padding: 0 24px 64px;
+}

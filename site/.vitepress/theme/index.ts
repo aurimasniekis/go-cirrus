@@ -7,7 +7,12 @@ import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 
 import './custom.css';
+import Shot from './Shot.vue';
 
 export default {
   extends: DefaultTheme,
+  enhanceApp({ app }) {
+    // <Shot name="home" alt="..." /> in any page: a screenshot of the web interface.
+    app.component('Shot', Shot);
+  },
 } satisfies Theme;

@@ -109,6 +109,7 @@ export default defineConfig({
         text: 'Guide',
         items: [
           { text: 'What is Cirrus?', link: '/guide/what-is-cirrus' },
+          { text: 'A tour of the web interface', link: '/guide/tour' },
           { text: 'Concepts', link: '/guide/concepts' },
           { text: 'Weather model', link: '/guide/weather-model' },
           { text: 'Providers and source order', link: '/guide/providers' },
