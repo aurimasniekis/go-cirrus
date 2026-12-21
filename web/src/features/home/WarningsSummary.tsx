@@ -42,17 +42,27 @@ export function WarningsSummary({ alerts, locationNames, prefs, showLocations }:
   const loud = alerts.filter(isExpandedByDefault)
   const quiet = alerts.filter((a) => !isExpandedByDefault(a))
   if (alerts.length === 0) return null
+  const notices = [...new Set(alerts.map((a) => a.notice).filter((n): n is string => !!n))]
   return (
     <section aria-labelledby="home-warnings" className="flex flex-col gap-2">
       <h2 id="home-warnings" className="text-section text-primary">
         Warnings in force
       </h2>
       {loud.map((a) => (
-        <AlertCard key={a.id} alert={a} locationNames={locationNames} compact />
+        <AlertCard key={a.id} alert={a} locationNames={locationNames} compact hideNotice />
       ))}
       {quiet.length > 0 ? (
         <SummaryBox more={loud.length > 0} alerts={quiet} locationNames={locationNames} prefs={prefs} showLocations={showLocations} />
       ) : null}
+      {/* The provider's notice and attribution, once for the section, open box or closed. */}
+      <div className="flex flex-col gap-1">
+        {notices.map((n) => (
+          <p key={n} className="text-micro leading-4 font-normal text-muted">
+            {n}
+          </p>
+        ))}
+        <Attribution attributions={alerts.map((a) => a.attribution)} />
+      </div>
     </section>
   )
 }
@@ -61,7 +71,6 @@ function SummaryBox({ alerts, more, locationNames, prefs, showLocations }: { mor
   const [open, setOpen] = React.useState(false)
   const id = React.useId()
   const counts = severityCounts(alerts)
-  const notices = [...new Set(alerts.map((a) => a.notice).filter((n): n is string => !!n))]
   return (
     <div className="overflow-hidden rounded-lg border border-subtle bg-surface">
       <button
@@ -96,14 +105,6 @@ function SummaryBox({ alerts, more, locationNames, prefs, showLocations }: { mor
           </ul>
         )}
       </div>
-      {notices.map((n) => (
-        <p key={n} className="border-t border-subtle px-3 py-1.5 text-micro leading-4 font-normal text-muted">
-          {n}
-        </p>
-      ))}
-      <div className="border-t border-subtle px-3 py-1.5">
-        <Attribution attributions={alerts.map((a) => a.attribution)} />
-      </div>
     </div>
   )
 }
@@ -129,14 +130,14 @@ function WarningRow({ alert: a, locationNames, prefs, showLocations }: { alert: 
           {a.event || a.headline}
           {where && <span className="font-normal text-muted"> · {where}</span>}
         </span>
-        <span className="basis-full text-meta font-normal text-secondary tabular sm:basis-auto">
-          {from ? formatDateTimeIn(from, tz, prefs) : 'Now'} – {a.expires ? formatDateTimeIn(a.expires, tz, prefs) : 'until further notice'}
-        </span>
         <AlertStatusBadge status={a.status} />
         <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', open && 'rotate-180')} aria-hidden="true" />
+        <span className="basis-full text-meta font-normal text-secondary tabular">
+          {from ? formatDateTimeIn(from, tz, prefs) : 'Now'} – {a.expires ? formatDateTimeIn(a.expires, tz, prefs) : 'until further notice'}
+        </span>
       </button>
       <div id={id} hidden={!open} className="px-3 pb-2">
-        {open && <AlertCard alert={a} locationNames={locationNames} />}
+        {open && <AlertCard alert={a} locationNames={locationNames} hideNotice />}
       </div>
     </li>
   )

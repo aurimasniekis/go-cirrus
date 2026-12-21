@@ -19,6 +19,7 @@ export function AlertCard({
   alert,
   locationNames,
   compact,
+  hideNotice,
   className,
 }: {
   alert: Alert
@@ -26,6 +27,8 @@ export function AlertCard({
   locationNames?: Record<string, string>
   /** Only headline, validity and issuer, with the text behind a toggle. */
   compact?: boolean
+  /** Leave out the provider's notice because the page shows it once for several cards. */
+  hideNotice?: boolean
   className?: string
 }) {
   const prefs = usePrefs()
@@ -110,7 +113,7 @@ export function AlertCard({
             )}
           </div>
         )}
-        {alert.notice && <p className="rounded-sm bg-surface-hover px-2 py-1.5 text-micro leading-4 font-normal text-muted">{alert.notice}</p>}
+        {alert.notice && !hideNotice && <p className="rounded-sm bg-surface-hover px-2 py-1.5 text-micro leading-4 font-normal text-muted">{alert.notice}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Attribution attributions={[alert.attribution]} />
           {alert.web && (

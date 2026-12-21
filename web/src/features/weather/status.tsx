@@ -64,7 +64,7 @@ export const healthLabel = (h: ProviderHealth) => (HEALTH[h] ?? HEALTH.unknown).
 const SEVERITY: Record<AlertSeverity, { label: string; tone: Tone; bar: string }> = {
   extreme: { label: 'Extreme', tone: 'danger', bar: 'bg-danger' },
   severe: { label: 'Severe', tone: 'danger', bar: 'bg-danger' },
-  moderate: { label: 'Moderate', tone: 'warning', bar: 'bg-warning' },
+  moderate: { label: 'Moderate', tone: 'warning', bar: 'bg-ember' },
   minor: { label: 'Minor', tone: 'warning', bar: 'bg-warning' },
   unknown: { label: 'Unknown severity', tone: 'neutral', bar: 'bg-muted' },
 }
