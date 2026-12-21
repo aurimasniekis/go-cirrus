@@ -10,5 +10,5 @@ export CIRRUS_HTTP_EXTERNAL_URL="${DEV_PUBLIC:-http://localhost:5173}"
 export CIRRUS_HTTP_TRUSTED_PROXIES="127.0.0.1/32"
 export CIRRUS_DATA_DIR="${CIRRUS_DATA_DIR:-.data/dev}"
 export CIRRUS_LOG_FORMAT=text
-export CIRRUS_BOOTSTRAP_PASSWORD="${CIRRUS_BOOTSTRAP_PASSWORD:-cirrus-dev}"
+export CIRRUS_BOOTSTRAP_PASSWORD="${CIRRUS_BOOTSTRAP_PASSWORD:-cirrus-dev-password}"
 exec ./bin/cirrus serve

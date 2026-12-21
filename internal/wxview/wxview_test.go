@@ -202,6 +202,11 @@ func TestForecastSupplementsMissingMetrics(t *testing.T) {
 	if used != 2 {
 		t.Errorf("the supplementing source is not credited: %+v", fc.Considered)
 	}
+	for _, x := range fc.Supplements {
+		if !x.Source.Used {
+			t.Errorf("a supplement's source is not marked used: %+v", x)
+		}
+	}
 	alone, _ := f.view.Forecast(f.ctx, f.loc, wxview.ForecastOptions{Alone: true})
 	if len(alone.Supplements) != 0 || len(alone.Hourly[0].Values) != 2 {
 		t.Errorf("alone %+v", alone.Hourly[0].Values)

@@ -742,6 +742,9 @@ type HistoryEntry struct {
 	From     string    `json:"from"`
 	To       string    `json:"to"`
 	Value    *float64  `json:"value,omitempty"`
+	// Evaluation is what the rule saw when the state changed: each
+	// condition, its value, its source and why it was unknown.
+	Evaluation *Evaluation `json:"evaluation,omitempty"`
 }
 
 // History lists state changes, newest first.
@@ -749,7 +752,7 @@ func (s *Service) History(ctx context.Context, ruleRef string, limit int) ([]His
 	if limit <= 0 || limit > 1000 {
 		limit = 200
 	}
-	q := `SELECT r.slug, COALESCE(l.slug, h.location_id), h.at, h.from_state, h.to_state, h.value FROM weather_rule_history h
+	q := `SELECT r.slug, COALESCE(l.slug, h.location_id), h.at, h.from_state, h.to_state, h.value, h.details FROM weather_rule_history h
 		JOIN weather_rules r ON r.id = h.rule_id LEFT JOIN locations l ON l.id = h.location_id`
 	var args []any
 	if ruleRef != "" {
@@ -761,10 +764,15 @@ func (s *Service) History(ctx context.Context, ruleRef string, limit int) ([]His
 		var h HistoryEntry
 		var at int64
 		var val sql.NullFloat64
-		err := r.Scan(&h.Rule, &h.Location, &at, &h.From, &h.To, &val)
+		var details string
+		err := r.Scan(&h.Rule, &h.Location, &at, &h.From, &h.To, &val, &details)
 		h.At = time.UnixMilli(at).UTC()
 		if val.Valid {
 			h.Value = &val.Float64
+		}
+		var ev Evaluation
+		if json.Unmarshal([]byte(details), &ev) == nil && len(ev.Conditions) > 0 {
+			h.Evaluation = &ev
 		}
 		return h, err
 	})

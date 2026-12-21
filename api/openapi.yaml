@@ -2202,6 +2202,8 @@ components:
         at:
           format: date-time
           type: string
+        evaluation:
+          $ref: "#/components/schemas/RulesEvaluation"
         from:
           type: string
         location:
@@ -3013,6 +3015,53 @@ components:
         - classification
         - values
       type: object
+    WxviewChange:
+      additionalProperties: false
+      properties:
+        after:
+          format: double
+          type: number
+        before:
+          format: double
+          type: number
+        delta:
+          format: double
+          type: number
+        time:
+          format: date-time
+          type: string
+      required:
+        - time
+        - before
+        - after
+        - delta
+      type: object
+    WxviewChanges:
+      additionalProperties: false
+      properties:
+        after:
+          $ref: "#/components/schemas/WxstoreSnapshot"
+        before:
+          $ref: "#/components/schemas/WxstoreSnapshot"
+        location:
+          $ref: "#/components/schemas/WxviewLocationRef"
+        metrics:
+          items:
+            $ref: "#/components/schemas/WxviewMetricChanges"
+          type:
+            - array
+            - "null"
+        note:
+          type: string
+        provider:
+          type: string
+      required:
+        - location
+        - provider
+        - before
+        - after
+        - metrics
+      type: object
     WxviewComparison:
       additionalProperties: false
       properties:
@@ -3284,6 +3333,35 @@ components:
         - slug
         - name
         - timezone
+      type: object
+    WxviewMetricChanges:
+      additionalProperties: false
+      properties:
+        changes:
+          description: Hours that changed by at least the threshold
+          items:
+            $ref: "#/components/schemas/WxviewChange"
+          type:
+            - array
+            - "null"
+        max_abs_delta:
+          description: Largest change, absolute
+          format: double
+          type: number
+        mean_delta:
+          description: "Average change: positive means the newer forecast is higher"
+          format: double
+          type: number
+        metric:
+          type: string
+        unit:
+          type: string
+      required:
+        - metric
+        - unit
+        - max_abs_delta
+        - mean_delta
+        - changes
       type: object
     WxviewMetricValue:
       additionalProperties: false
@@ -4533,6 +4611,88 @@ paths:
         - session: []
         - token: []
       summary: The forecast as it was at a past time
+      tags:
+        - Weather
+      x-mcp-class: read
+      x-mcp-permission: weather:read
+  /locations/{id}/forecast-changes:
+    get:
+      description: |-
+        Compares the latest forecast with the one in force at since (default: the previous distinct forecast), hour by hour: the largest changes and the hours the forecast moved most.
+
+        Requires `weather:read`.
+      operationId: get-forecast-changes
+      parameters:
+        - description: Location ID, slug or alias
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Location ID, slug or alias
+            type: string
+        - description: "Default: the configured units"
+          explode: false
+          in: query
+          name: units
+          schema:
+            description: "Default: the configured units"
+            enum:
+              - metric
+              - imperial
+              - canonical
+            type: string
+        - description: Provider slug; default the preferred forecast source
+          explode: false
+          in: query
+          name: provider
+          schema:
+            description: Provider slug; default the preferred forecast source
+            type: string
+        - description: "Default: the previous distinct forecast"
+          explode: false
+          in: query
+          name: since
+          schema:
+            description: "Default: the previous distinct forecast"
+            format: date-time
+            type: string
+        - description: Point metrics; default temperature, precipitation, precipitation_probability, wind_speed
+          explode: false
+          in: query
+          name: metrics
+          schema:
+            description: Point metrics; default temperature, precipitation, precipitation_probability, wind_speed
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+        - explode: false
+          in: query
+          name: hours
+          schema:
+            default: 48
+            format: int64
+            maximum: 240
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WxviewChanges"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      security:
+        - session: []
+        - token: []
+      summary: How a provider's forecast changed
       tags:
         - Weather
       x-mcp-class: read

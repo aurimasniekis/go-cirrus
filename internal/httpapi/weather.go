@@ -445,6 +445,31 @@ func (w Weather) addReads(ops *Operations) {
 			fc, err := w.View.ForecastAt(ctx, l, in.Provider, in.At, wxview.ForecastOptions{Hours: in.Hours, Days: 16, Units: in.units(ctx, w)})
 			return &struct{ Body wxview.Forecast }{fc}, err
 		})
+	Add(ops, huma.Operation{OperationID: "get-forecast-changes", Method: http.MethodGet, Path: "/locations/{id}/forecast-changes",
+		Summary: "How a provider's forecast changed", Description: "Compares the latest forecast with the one in force at since (default: the previous distinct forecast), " +
+			"hour by hour: the largest changes and the hours the forecast moved most.", Tags: tags}, read,
+		func(ctx context.Context, in *struct {
+			LocQuery
+			Provider string    `query:"provider" doc:"Provider slug; default the preferred forecast source"`
+			Since    time.Time `query:"since" doc:"Default: the previous distinct forecast"`
+			Metrics  []string  `query:"metrics" explode:"false" doc:"Point metrics; default temperature, precipitation, precipitation_probability, wind_speed"`
+			Hours    int       `query:"hours" minimum:"1" maximum:"240" default:"48"`
+		}) (*struct{ Body wxview.Changes }, error) {
+			l, err := loc(ctx, in.ID)
+			if err != nil {
+				return nil, err
+			}
+			ms, err := parseMetrics(in.Metrics, weather.ScopePoint)
+			if err != nil {
+				return nil, err
+			}
+			var since *time.Time
+			if !in.Since.IsZero() {
+				since = &in.Since
+			}
+			ch, err := w.View.ForecastChanges(ctx, l, in.Provider, since, ms, in.Hours, in.units(ctx, w))
+			return &struct{ Body wxview.Changes }{ch}, err
+		})
 	Add(ops, huma.Operation{OperationID: "get-sun", Method: http.MethodGet, Path: "/locations/{id}/sun", Summary: "Sunrise and sunset", Tags: tags}, read,
 		func(ctx context.Context, in *struct {
 			ID   string `path:"id"`

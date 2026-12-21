@@ -121,6 +121,22 @@ func TestHysteresisUnitsAndUnknown(t *testing.T) {
 	}
 	e.in.fresh = weather.Expired
 	step(f(35), rules.StateUnknown) // expired data is not used
+
+	// The history says what the rule saw at each change, newest first.
+	hist, err := e.svc.History(e.ctx, "hot", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hist) != 4 || hist[0].To != rules.StateUnknown || hist[1].To != rules.StateInactive {
+		t.Fatalf("history %+v", hist)
+	}
+	if ev := hist[1].Evaluation; ev == nil || len(ev.Conditions) != 1 || ev.Conditions[0].Value == nil || *ev.Conditions[0].Value != 28.9 ||
+		ev.Conditions[0].Condition != "current temperature > 86 °F" {
+		t.Fatalf("evaluation %+v", hist[1].Evaluation)
+	}
+	if ev := hist[0].Evaluation; ev == nil || ev.Conditions[0].Reason == "" {
+		t.Fatalf("an unknown state says why: %+v", hist[0].Evaluation)
+	}
 }
 
 func deref(p *float64) any {

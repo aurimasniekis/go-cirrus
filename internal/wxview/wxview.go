@@ -427,8 +427,9 @@ func (s *Service) supplement(ctx context.Context, l catalog.Location, out *Forec
 			}
 		}
 		if len(addedH)+len(addedD) > 0 {
+			src.Used = true
 			used := src
-			used.Used, used.Note = true, "supplements metrics the answering source lacks"
+			used.Note = "supplements metrics the answering source lacks"
 			out.Considered = append(out.Considered, used)
 		}
 		for _, m := range sortedMetrics(addedH) {
