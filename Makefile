@@ -70,20 +70,3 @@ dev: web/node_modules
 	@trap 'kill 0' EXIT; \
 	DEV_PUBLIC=http://$(DEV_HOST):$(DEV_PORT) ./scripts/dev-backend.sh & \
 	cd web && CIRRUS_API=http://127.0.0.1:8097 pnpm exec vite --host $(DEV_HOST) --port $(DEV_PORT) --strictPort
-
-# ---- Documentation website (site/, VitePress; needs Node and pnpm) ----
-# Built from docs/, README.md, CONTRIBUTING.md, SECURITY.md and api/openapi.yaml; the build fails on a dead link, a
-# link to a heading no page shows, or a missing screenshot. Output: site/.vitepress/dist.
-
-.PHONY: site site-dev site-check
-
-site:
-	cd site && pnpm install --frozen-lockfile && pnpm run build
-
-site-dev:
-	cd site && pnpm install --frozen-lockfile && pnpm run dev
-
-# The screenshot references alone, without a build.
-site-check:
-	cd site && pnpm run check:shots
-

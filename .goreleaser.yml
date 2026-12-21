@@ -32,7 +32,6 @@ archives:
       - LICENSE
       - NOTICE
       - README.md
-      - CHANGELOG.md
       - SECURITY.md
       - docs/*.md
 

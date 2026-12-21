@@ -21,9 +21,13 @@ COPY migrations/ migrations/
 COPY --from=web /src/internal/webui/dist/ internal/webui/dist/
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/cirrus ./cmd/cirrus
+# The data directory exists in the image, owned by nonroot, so a new volume
+# mounted there starts writable (Docker copies the ownership into it).
+RUN mkdir -p /out/data
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/cirrus /usr/local/bin/cirrus
+COPY --from=build --chown=65532:65532 /out/data /data
 COPY LICENSE NOTICE /usr/share/doc/cirrus/
 ENV CIRRUS_HTTP_LISTEN=0.0.0.0:8090 \
     CIRRUS_DATA_DIR=/data
