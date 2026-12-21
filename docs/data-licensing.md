@@ -179,6 +179,13 @@ MeteoAlarm's redistribution terms carry specific obligations.
 | Publish MeteoAlarm's disclaimer | Stored as the provider's notice. The UI shows it with warnings, and the `get_weather_alerts` tool returns it. |
 | Redistribute with an average delay under 5 minutes | The feed is polled every 3 minutes. Events go out in the same transaction that stores a change, so the delay is the poll interval plus delivery. Keep Pulse and webhook receivers healthy: a backlog in the outbox adds to the delay. |
 
+- **Embedded warning areas.** Cirrus embeds MeteoAlarm's EMMA_ID geocodes
+  (release `MeteoAlarm_Geocodes_2026_11_13.json`, published by EUMETNET –
+  MeteoAlarm) to tell which warning areas contain a location.
+  - The polygons are simplified to about 300 m with `scripts/geocodes`
+    and stored in `internal/provider/meteoalarm/geocodes.json.gz`
+    (about 600 KB). Regenerate it from a newer release the same way.
+  - The areas are matching data only. Warnings still come from the feed.
 - **What counts as cancelled.** Only the issuer can cancel a warning,
   with a Cancel message or an all-clear update.
   - A warning that disappears from the feed stays in force through a

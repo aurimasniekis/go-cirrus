@@ -75,6 +75,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 	rows, err := c.st.Read().QueryContext(ctx, `SELECT p.slug, j.capability, MAX(j.last_data_at) FROM collection_jobs j
 		JOIN providers p ON p.id = j.provider_id WHERE j.last_data_at > 0 GROUP BY 1, 2`)
 	if err == nil {
+		defer rows.Close() //nolint:errcheck // read-only query
 		for rows.Next() {
 			var prov, cap string
 			var at int64
@@ -82,7 +83,9 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 				ch <- prometheus.MustNewConstMetric(c.dataAge, prometheus.GaugeValue, now.Sub(time.UnixMilli(at)).Seconds(), prov, cap)
 			}
 		}
-		_ = rows.Close()
+		if err := rows.Err(); err != nil {
+			c.log.Warn("metrics query failed", "metric", "data age", "err", err)
+		}
 	} else {
 		c.log.Warn("metrics query failed", "metric", "data age", "err", err)
 	}
