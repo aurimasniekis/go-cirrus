@@ -35,16 +35,22 @@ const (
 
 // shift moves the fixtures' dates and unix times forward by whole days, so
 // recorded forecasts and warnings are current whenever the test runs.
-type shift struct{ days int }
+type shift struct {
+	days int
+	// now is the fixtures' clock: the recorded instant moved by days, so the
+	// time of day never depends on when the test runs.
+	now time.Time
+}
 
 var (
 	isoDate  = regexp.MustCompile(`\b(20\d\d)-(\d\d)-(\d\d)\b`)
 	unixTime = regexp.MustCompile(`\b1[78]\d{8}\b`)
 )
 
-func newShift() shift {
-	d := int(time.Since(time.Unix(recorded, 0)).Hours() / 24)
-	return shift{days: max(d, 0)}
+// newShift aligns the fixtures to the wall-clock instant wall.
+func newShift(wall time.Time) shift {
+	d := max(int(wall.Sub(time.Unix(recorded, 0)).Hours()/24), 0)
+	return shift{days: d, now: time.Unix(recorded, 0).UTC().AddDate(0, 0, d)}
 }
 
 func (s shift) apply(body string) string {
@@ -141,6 +147,9 @@ func open(t *testing.T, dir string, p *providers) *server {
 	if err != nil {
 		t.Fatal(err)
 	}
+	a.View.SetClock(func() time.Time { return p.shift.now })
+	a.Alerts.SetClock(func() time.Time { return p.shift.now })
+	a.Rules.SetClock(func() time.Time { return p.shift.now })
 	srv := httptest.NewServer(a.Handler())
 	jar, _ := cookiejar.New(nil)
 	s := &server{t: t, a: a, srv: srv, c: &http.Client{Jar: jar}}
@@ -321,9 +330,29 @@ func (m *mcp) tool(name string, args obj) (obj, string) {
 // provider responses: first location (A), several providers (B), MCP
 // access (C), history and export (D), a warning (G), an outage (I) and a
 // restart that keeps the data.
-func TestScenarios(t *testing.T) {
+func TestScenarios(t *testing.T) { scenarios(t, time.Now()) }
+
+// TestScenariosAtTimes runs the scenarios as if the wall clock were at
+// different times of day and across date boundaries; the fixtures' clock is
+// fixed, so every run must pass. The providers' own clock (the real one)
+// stays put, so the simulated dates stay within a day of it.
+func TestScenariosAtTimes(t *testing.T) {
+	for _, wall := range []string{
+		"2026-12-21T00:00:01Z", "2026-12-21T14:30:00Z", "2026-12-21T23:59:59Z", "2026-12-22T00:00:01Z",
+	} {
+		t.Run(wall, func(t *testing.T) {
+			w, err := time.Parse(time.RFC3339, wall)
+			if err != nil {
+				t.Fatal(err)
+			}
+			scenarios(t, w)
+		})
+	}
+}
+
+func scenarios(t *testing.T, wall time.Time) {
 	dir := t.TempDir()
-	p := &providers{t: t, shift: newShift(), calls: map[string]int{}}
+	p := &providers{t: t, shift: newShift(wall), calls: map[string]int{}}
 	s := open(t, dir, p)
 
 	// A.1: sign in.
