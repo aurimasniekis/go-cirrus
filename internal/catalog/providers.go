@@ -304,6 +304,7 @@ func (c *Catalog) CreateProvider(ctx context.Context, in ProviderInput) (Provide
 	if err != nil {
 		return Provider{}, err
 	}
+	c.rebindAll(ctx)
 	c.changed()
 	return c.Provider(ctx, id)
 }
@@ -395,6 +396,7 @@ func (c *Catalog) UpdateProvider(ctx context.Context, ref string, in ProviderInp
 		return cur, err
 	}
 	c.Invalidate(cur.ID)
+	c.rebindAll(ctx)
 	c.changed()
 	return c.Provider(ctx, cur.ID)
 }
@@ -518,4 +520,21 @@ func (c *Catalog) Seed(ctx context.Context, types []string) error {
 	}
 	_, err := c.st.Write().ExecContext(ctx, `INSERT INTO settings (section, value, updated_at) VALUES (?, '{}', ?)`, seededKey, time.Now().UnixMilli())
 	return err
+}
+
+// rebindAll binds every active location to the sites and warning areas of
+// the providers as they now are: a provider added (or enabled, or given a
+// new endpoint) after the locations would otherwise know none of them. It
+// reads only stored sites and embedded areas, never the network.
+func (c *Catalog) rebindAll(ctx context.Context) {
+	locs, err := c.Locations(ctx, LocationFilter{})
+	if err != nil {
+		c.log.WarnContext(ctx, "list locations to rebind", "error", err)
+		return
+	}
+	for _, l := range locs {
+		if err := c.AutoBind(ctx, l.ID); err != nil {
+			c.log.WarnContext(ctx, "rebind location", "location", l.Slug, "error", err)
+		}
+	}
 }
