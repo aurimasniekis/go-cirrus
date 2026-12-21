@@ -6,7 +6,7 @@ generated from Conventional Commits by the release workflow.
 
 ## [Unreleased]
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-21
 
 The first release.
 
