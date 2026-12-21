@@ -9,9 +9,9 @@ import { Segmented } from '@/components/ui/segmented'
 import { activeAlertsQuery, airQuery, currentQuery, forecastQuery, sunQuery } from '@/lib/api/queries'
 import type { Forecast, Location } from '@/lib/api/types'
 import { useCan } from '@/lib/session'
-import { setHomeView, useUI, type HomeView } from '@/lib/ui-store'
+import { setHomeLocation, setHomeView, useUI, type HomeView } from '@/lib/ui-store'
 import { cn } from '@/lib/utils'
-import { AlertCard, sortAlerts } from '@/features/weather/AlertCard'
+import { sortAlerts } from '@/features/weather/AlertCard'
 import { ConditionIcon, conditionLabel, currentIsDay } from '@/features/weather/conditions'
 import { METRIC_ICONS, WeatherIcon } from '@/features/weather/icons'
 import { formatTemp, formatValue, isValue, localDate, MISSING } from '@/features/weather/format'
@@ -26,6 +26,7 @@ import { NearbyCard } from '@/features/locations/NearbyCard'
 import { OpsHealth } from './OpsHealth'
 import { homeSelection } from './side'
 import { SideBySide } from './SideBySide'
+import { WarningsSummary } from './WarningsSummary'
 
 /**
  * HomePage is the weather at a glance: the chosen location now, its next two
@@ -38,6 +39,7 @@ export function HomePage({ location, onLocation }: { location?: string; onLocati
   const alerts = useQuery(activeAlertsQuery)
   const view = useUI((s) => s.homeView)
   const picked = useUI((s) => s.homeLocations)
+  const remembered = useUI((s) => s.homeLocation)
 
   if (locations.isPending)
     return (
@@ -75,9 +77,13 @@ export function HomePage({ location, onLocation }: { location?: string; onLocati
     )
 
   const list = locations.data!
-  const chosen = list.find((l) => l.slug === location) ?? locations.primary!
+  const chosen = list.find((l) => l.slug === location) ?? list.find((l) => l.slug === remembered) ?? locations.primary!
   const names = Object.fromEntries(list.map((l) => [l.slug, l.name]))
   const warnings = sortAlerts(alerts.data ?? [])
+  const pick = (slug: string) => {
+    setHomeLocation(slug)
+    onLocation(slug === locations.primary?.slug ? undefined : slug)
+  }
   const side = view === 'side' && list.length > 1
   const viewSwitch = list.length > 1 && (
     <Segmented<HomeView>
@@ -99,16 +105,7 @@ export function HomePage({ location, onLocation }: { location?: string; onLocati
       <PageContainer>
         <PageHeader title="Home" icon={House} description={`${shown.length} of ${list.length} locations side by side`} actions={viewSwitch} />
         <div className="flex flex-col gap-4 pb-8">
-          {here.length > 0 && (
-            <section aria-labelledby="home-warnings" className="flex flex-col gap-2">
-              <h2 id="home-warnings" className="text-section text-primary">
-                Warnings in force
-              </h2>
-              {here.map((a) => (
-                <AlertCard key={a.id} alert={a} locationNames={names} compact />
-              ))}
-            </section>
-          )}
+          <WarningsSummary alerts={here} locationNames={names} prefs={locations.prefs} showLocations />
           <SideBySide all={list} shown={shown} prefs={locations.prefs} warnings={warnings} />
           <OpsHealth />
         </div>
@@ -136,7 +133,7 @@ export function HomePage({ location, onLocation }: { location?: string; onLocati
                 className="w-44"
                 locations={list}
                 value={chosen.slug}
-                onChange={(slug) => onLocation(slug === locations.primary?.slug ? undefined : slug)}
+                onChange={pick}
               />
               {viewSwitch}
             </div>
@@ -144,19 +141,10 @@ export function HomePage({ location, onLocation }: { location?: string; onLocati
         }
       />
       <div className="flex flex-col gap-4 pb-8">
-        {mine.length > 0 && (
-          <section aria-labelledby="home-warnings" className="flex flex-col gap-2">
-            <h2 id="home-warnings" className="text-section text-primary">
-              Warnings in force
-            </h2>
-            {mine.map((a) => (
-              <AlertCard key={a.id} alert={a} locationNames={names} compact />
-            ))}
-          </section>
-        )}
+        <WarningsSummary alerts={mine} locationNames={names} prefs={locations.prefs} />
         <Primary location={chosen} />
         <NearbyCard location={chosen} compact />
-        {list.length > 1 && <OtherLocations locations={list.filter((l) => l.id !== chosen.id)} onPick={onLocation} />}
+        {list.length > 1 && <OtherLocations locations={list.filter((l) => l.id !== chosen.id)} onPick={pick} />}
         <OpsHealth />
       </div>
     </PageContainer>

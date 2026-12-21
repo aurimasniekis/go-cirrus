@@ -32,7 +32,7 @@ vi.mock('@/lib/session', () => ({ useCan: () => false }))
 
 const loc = (slug: string, name: string) => ({ id: slug, slug, name, timezone: 'UTC', country: '' }) as unknown as Location
 const alert = (id: string, headline: string, ...slugs: string[]) =>
-  ({ id, headline, locations: slugs.map((s) => ({ location: s })) }) as unknown as Alert
+  ({ id, headline, severity: 'severe', locations: slugs.map((s) => ({ location: s })) }) as unknown as Alert
 
 const renderHome = () =>
   render(

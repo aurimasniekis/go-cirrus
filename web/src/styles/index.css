@@ -140,6 +140,9 @@
   --color-warning: var(--accent-warning);
   --color-warning-fg: var(--accent-warning-fg);
   --color-warning-soft: var(--accent-warning-bg);
+  --color-ember: var(--accent-ember);
+  --color-ember-fg: var(--accent-ember-fg);
+  --color-ember-soft: var(--accent-ember-bg);
   --color-success: var(--accent-success);
   --color-success-fg: var(--accent-success-fg);
   --color-success-soft: var(--accent-success-bg);

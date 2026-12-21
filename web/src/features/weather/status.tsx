@@ -64,7 +64,7 @@ export const healthLabel = (h: ProviderHealth) => (HEALTH[h] ?? HEALTH.unknown).
 const SEVERITY: Record<AlertSeverity, { label: string; tone: Tone; bar: string }> = {
   extreme: { label: 'Extreme', tone: 'danger', bar: 'bg-danger' },
   severe: { label: 'Severe', tone: 'danger', bar: 'bg-danger' },
-  moderate: { label: 'Moderate', tone: 'warning', bar: 'bg-warning' },
+  moderate: { label: 'Moderate', tone: 'warning', bar: 'bg-ember' },
   minor: { label: 'Minor', tone: 'warning', bar: 'bg-warning' },
   unknown: { label: 'Unknown severity', tone: 'neutral', bar: 'bg-muted' },
 }
@@ -72,8 +72,18 @@ const SEVERITY: Record<AlertSeverity, { label: string; tone: Tone; bar: string }
 /** SeverityBadge is the severity of an official warning, as issued. */
 export function SeverityBadge({ severity }: { severity: AlertSeverity }) {
   const s = SEVERITY[severity] ?? SEVERITY.unknown
-  return <Badge tone={s.tone}>{s.label}</Badge>
+  return (
+    <Badge tone={s.tone} className={severity === 'moderate' ? 'bg-ember-soft text-ember-fg' : undefined}>
+      {s.label}
+    </Badge>
+  )
 }
+
+/** severityLabel names a severity, as the badge does. */
+export const severityLabel = (severity: AlertSeverity) => (SEVERITY[severity] ?? SEVERITY.unknown).label
+
+/** severityTone is the colour family of a severity's badge. */
+export const severityTone = (severity: AlertSeverity) => (SEVERITY[severity] ?? SEVERITY.unknown).tone
 
 /** severityBar is the colour of the edge of a warning's card. */
 export const severityBar = (severity: AlertSeverity) => (SEVERITY[severity] ?? SEVERITY.unknown).bar
