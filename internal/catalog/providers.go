@@ -475,6 +475,18 @@ func (c *Catalog) Client(ctx context.Context, p Provider) (provider.Client, erro
 	return cl, nil
 }
 
+// RegionAliaser returns the warning-area aliases known for the provider's
+// type, or nil. Unlike Client it needs no usable instance: aliases are static
+// adapter data, so a disabled provider still matches its warnings.
+func (c *Catalog) RegionAliaser(p Provider) provider.RegionAliaser {
+	a, ok := c.registry.Get(p.Type)
+	if !ok {
+		return nil
+	}
+	al, _ := a.(provider.RegionAliaser)
+	return al
+}
+
 // RecordHealth notes the outcome of a request to an instance and reports
 // whether its health changed (for system events).
 func (c *Catalog) RecordHealth(ctx context.Context, id string, failure error) (before, after string, err error) {

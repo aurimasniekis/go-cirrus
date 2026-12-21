@@ -251,8 +251,9 @@ Stored data:
   the feeds of some countries (BE, BG, FR, HU, IE) carry only those; the
   codes are expanded when warnings are matched, so also for a region chosen
   by hand. A warning can reach more than its own area where MeteoAlarm
-  maps one EMMA_ID to several NUTS areas (BE004, DK008, GR002, NL019). The home page lists, for the chosen location,
-  only the warnings that cover it, never those of other locations.
+  maps one EMMA_ID to several NUTS areas (BE004, DK008, GR002, NL019).
+  The home page lists, for the chosen location, only the warnings that
+  cover it, never those of other locations.
 - **Lifecycle.** A warning is `upcoming` before its onset, `active` until
   it expires, then `expired`. An issuer's message can also make it
   `ended`, `cancelled`, `superseded` or `withdrawn`.

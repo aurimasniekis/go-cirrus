@@ -332,10 +332,7 @@ func expand(codes []string, a provider.RegionAliaser) []string {
 func (s *Service) match(ctx context.Context, tx *sqlitedb.Tx, alertID string, p catalog.Provider, country string, a weather.Alert,
 	locs []catalog.Location) ([]catalog.Location, error) {
 	var out []catalog.Location
-	var aliaser provider.RegionAliaser
-	if cl, err := s.cat.Client(ctx, p); err == nil {
-		aliaser, _ = cl.(provider.RegionAliaser)
-	}
+	aliaser := s.cat.RegionAliaser(p)
 	for _, l := range locs {
 		if l.Country != "" && country != "" && !strings.EqualFold(l.Country, country) {
 			continue
