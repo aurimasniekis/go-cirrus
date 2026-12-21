@@ -3157,6 +3157,12 @@ components:
           type: string
         source:
           $ref: "#/components/schemas/WxviewSource"
+        supplements:
+          items:
+            $ref: "#/components/schemas/WxviewSupplement"
+          type:
+            - array
+            - "null"
         units:
           additionalProperties:
             type: string
@@ -3170,6 +3176,7 @@ components:
         - daily
         - units
         - considered
+        - supplements
       type: object
     WxviewHistory:
       additionalProperties: false
@@ -3555,6 +3562,20 @@ components:
         - stats
         - counts
         - sources
+      type: object
+    WxviewSupplement:
+      additionalProperties: false
+      properties:
+        daily:
+          description: A daily metric, rather than hourly
+          type: boolean
+        metric:
+          type: string
+        source:
+          $ref: "#/components/schemas/WxviewSource"
+      required:
+        - metric
+        - source
       type: object
   securitySchemes:
     session:

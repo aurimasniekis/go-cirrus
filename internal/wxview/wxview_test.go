@@ -147,3 +147,59 @@ func TestAccuracy(t *testing.T) {
 		}
 	}
 }
+
+// TestForecastSupplementsMissingMetrics: Meteo.lt (preferred in Lithuania)
+// gives no precipitation probability; Open-Meteo's fills it in at the same
+// hours and intervals, labelled, and never overrides what Meteo.lt has.
+func TestForecastSupplementsMissingMetrics(t *testing.T) {
+	f := setup(t)
+	h1, h2 := f.now.Add(time.Hour), f.now.Add(2*time.Hour)
+	lt := weather.ForecastSet{Hourly: []weather.ForecastPoint{
+		{Time: h1, IntervalSeconds: 3600, Values: weather.Values{weather.Temperature: 2}},
+		{Time: h2, IntervalSeconds: 3600, Values: weather.Values{weather.Temperature: 3}},
+	}, Daily: []weather.DailyPoint{{Date: "2026-12-21", Values: weather.Values{weather.TemperatureMax: 4}}}}
+	om := weather.ForecastSet{Hourly: []weather.ForecastPoint{
+		{Time: h1, IntervalSeconds: 3600, Values: weather.Values{weather.Temperature: 9, weather.PrecipitationProbability: 40}},
+		// A three-hour step means something else: not joined.
+		{Time: h2, IntervalSeconds: 10800, Values: weather.Values{weather.PrecipitationProbability: 90}},
+	}, Daily: []weather.DailyPoint{{Date: "2026-12-21", Values: weather.Values{weather.TemperatureMax: 9, weather.UVIndexMax: 1}}}}
+	if _, _, err := f.wx.PutForecast(f.ctx, f.loc.ID, f.lt.ID, lt, f.now.Add(-time.Hour), time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := f.wx.PutForecast(f.ctx, f.loc.ID, f.om.ID, om, f.now.Add(-time.Hour), time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	fc, err := f.view.Forecast(f.ctx, f.loc, wxview.ForecastOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fc.Source.Provider != "meteo-lt" || fc.Fallback || len(fc.Hourly) != 2 {
+		t.Fatalf("%+v", fc)
+	}
+	if v := fc.Hourly[0].Values; v[weather.Temperature] != 2 || v[weather.PrecipitationProbability] != 40 {
+		t.Errorf("hour 1 %+v", v)
+	}
+	if _, ok := fc.Hourly[1].Values[weather.PrecipitationProbability]; ok {
+		t.Errorf("joined a value of another interval: %+v", fc.Hourly[1].Values)
+	}
+	if d := fc.Daily[0].Values; d[weather.TemperatureMax] != 4 || d[weather.UVIndexMax] != 1 {
+		t.Errorf("day %+v", d)
+	}
+	if fc.ProviderOf(weather.PrecipitationProbability, false) != "open-meteo" || fc.ProviderOf(weather.UVIndexMax, true) != "open-meteo" ||
+		fc.ProviderOf(weather.Temperature, false) != "meteo-lt" || fc.Units[weather.PrecipitationProbability] != "%" {
+		t.Errorf("provenance %+v units %v", fc.Supplements, fc.Units)
+	}
+	used := 0
+	for _, s := range fc.Considered {
+		if s.Used {
+			used++
+		}
+	}
+	if used != 2 {
+		t.Errorf("the supplementing source is not credited: %+v", fc.Considered)
+	}
+	alone, _ := f.view.Forecast(f.ctx, f.loc, wxview.ForecastOptions{Alone: true})
+	if len(alone.Supplements) != 0 || len(alone.Hourly[0].Values) != 1 {
+		t.Errorf("alone %+v", alone.Hourly[0].Values)
+	}
+}

@@ -301,6 +301,7 @@ type ForecastOut struct {
 	Hourly      []wxview.Point            `json:"hourly,omitempty" doc:"Each step's accumulations cover the interval ending at its time"`
 	Daily       []wxview.Day              `json:"daily,omitempty"`
 	Units       map[weather.Metric]string `json:"units"`
+	Supplements []wxview.Supplement       `json:"supplements,omitempty" doc:"Metrics the source lacks, filled in from another provider at the same times; cite that provider for them"`
 	Attribution []string                  `json:"attribution"`
 	Notes       []string                  `json:"notes,omitempty"`
 }
@@ -554,7 +555,7 @@ func (a *api) forecast(ctx context.Context, c clients.Client, r resolved, in *Fo
 		return nil, err
 	}
 	out := &ForecastOut{Location: locationView(c, l, a.defaultSlug(ctx)), Source: fc.Source, IssuedAt: fc.IssuedAt, RetrievedAt: fc.RetrievedAt,
-		Fallback: fc.Fallback, Units: fc.Units, Attribution: attributions(fc.Considered), Notes: r.notes}
+		Fallback: fc.Fallback, Units: fc.Units, Supplements: fc.Supplements, Attribution: attributions(fc.Considered), Notes: r.notes}
 	if res != "daily" {
 		out.Hourly = []wxview.Point{}
 		for _, p := range fc.Hourly {

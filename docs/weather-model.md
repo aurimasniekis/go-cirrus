@@ -160,6 +160,15 @@ not from when Cirrus last asked.
   - Current conditions prefer fresh over stale data, and measured over
     modeled data.
   - A forecast answer uses the first source with a usable forecast.
+    Metrics that source has at no hour (or no day) are filled in from the
+    location's next sources, in order. For example, Meteo.lt gives no
+    precipitation probability, so Open-Meteo's is used. Filled values join
+    only at the same time and the same step length (the same local date
+    for days), and the first source that has a metric supplies all of it.
+    The answer lists each filled metric under `supplements` with its
+    source and credits that source. Rules attribute a condition to the
+    provider whose values it read. A value the answering source has is
+    never replaced, and values are never averaged.
   - Comparisons use every source.
 
 ## Collection

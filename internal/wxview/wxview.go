@@ -13,6 +13,7 @@ package wxview
 import (
 	"context"
 	"math"
+	"slices"
 	"sort"
 	"time"
 
@@ -247,6 +248,27 @@ type Forecast struct {
 	Units       map[weather.Metric]string `json:"units"`
 	// Considered lists the sources tried, in order.
 	Considered []Source `json:"considered"`
+	// Supplements name the metrics the answering source lacks entirely and
+	// another source filled in, at the same times and intervals.
+	Supplements []Supplement `json:"supplements"`
+}
+
+// Supplement is a metric of a forecast taken from another source.
+type Supplement struct {
+	Metric weather.Metric `json:"metric"`
+	Daily  bool           `json:"daily,omitempty" doc:"A daily metric, rather than hourly"`
+	Source Source         `json:"source"`
+}
+
+// ProviderOf names the provider (slug) whose values of m the forecast
+// holds: a supplement's, or else the answering source's.
+func (f Forecast) ProviderOf(m weather.Metric, daily bool) string {
+	for _, x := range f.Supplements {
+		if x.Metric == m && x.Daily == daily {
+			return x.Source.Provider
+		}
+	}
+	return f.Source.Provider
 }
 
 // ForecastOptions narrow a forecast.
@@ -260,6 +282,9 @@ type ForecastOptions struct {
 	Canonical bool
 	// Units overrides the configured units (zero: configured).
 	Units weather.UnitPrefs
+	// Alone answers only the chosen source's metrics: nothing is
+	// supplemented from the location's other sources.
+	Alone bool
 }
 
 // Forecast answers the forecast of the first source with a usable one.
@@ -276,7 +301,7 @@ func (s *Service) Forecast(ctx context.Context, l catalog.Location, o ForecastOp
 	if o.Canonical {
 		units = weather.CanonicalUnits
 	}
-	out := Forecast{Location: refOf(l), Hourly: []Point{}, Daily: []Day{}, Considered: []Source{}}
+	out := Forecast{Location: refOf(l), Hourly: []Point{}, Daily: []Day{}, Considered: []Source{}, Supplements: []Supplement{}}
 	sources := l.SourcesFor(provider.HourlyForecast, provs)
 	if o.Provider != "" {
 		sources = nil
@@ -309,10 +334,120 @@ func (s *Service) Forecast(ctx context.Context, l catalog.Location, o ForecastOp
 		out.Considered = append(out.Considered, src)
 		out.Source, out.Model, out.IssuedAt, out.RetrievedAt, out.Fallback = src, snap.Model, snap.IssuedAt, snap.RetrievedAt, i > 0
 		fill(&out, snap, o, units, now, l.Zone())
+		if o.Provider == "" && !o.Alone {
+			if err := s.supplement(ctx, l, &out, sources[i+1:], o, units, now); err != nil {
+				return out, err
+			}
+		}
 		return out, nil
 	}
 	out.Source = Source{Freshness: weather.Unavailable}
 	return out, nil
+}
+
+// supplement fills the metrics the answering source has at no hour (or no
+// day) from the location's further sources, in order. Values join only at
+// the same time and the same interval (the same local date for days), so
+// a supplied metric always means what it means at its source; the first
+// source that has a metric supplies all of it.
+func (s *Service) supplement(ctx context.Context, l catalog.Location, out *Forecast, rest []catalog.Provider, o ForecastOptions, units weather.UnitPrefs, now time.Time) error {
+	if len(rest) == 0 || (len(out.Hourly) == 0 && len(out.Daily) == 0) {
+		return nil
+	}
+	haveH, haveD := map[weather.Metric]bool{}, map[weather.Metric]bool{}
+	hour := map[int64]int{}
+	for i, p := range out.Hourly {
+		hour[p.Time.UnixMilli()] = i
+		for m := range p.Values {
+			haveH[m] = true
+		}
+	}
+	day := map[string]int{}
+	for i, d := range out.Daily {
+		day[d.Date] = i
+		for m := range d.Values {
+			haveD[m] = true
+		}
+	}
+	wanted := func(m weather.Metric) bool {
+		_, ok := weather.Info(m)
+		return ok && (len(o.Metrics) == 0 || contains(o.Metrics, m))
+	}
+	for _, p := range rest {
+		snap, err := s.wx.LatestForecast(ctx, l.ID, p.ID)
+		if err != nil {
+			return err
+		}
+		if snap == nil {
+			continue
+		}
+		src := sourceOf(p)
+		src.Classification = weather.Forecast
+		ref := snap.LastSeenAt
+		src.Time = &ref
+		src.Freshness = freshness(p, provider.HourlyForecast, snap.LastSeenAt, now)
+		if src.Freshness == weather.Expired {
+			continue
+		}
+		addedH, addedD := map[weather.Metric]bool{}, map[weather.Metric]bool{}
+		for _, sp := range snap.Hourly {
+			i, ok := hour[sp.Time.UnixMilli()]
+			if !ok || out.Hourly[i].IntervalSeconds != sp.IntervalSeconds {
+				continue
+			}
+			for m, x := range sp.Values {
+				if haveH[m] || !wanted(m) {
+					continue
+				}
+				info := weather.MustInfo(m)
+				out.Hourly[i].Values[m] = present(info, units.For(info.Quantity), x)
+				addedH[m] = true
+			}
+		}
+		for _, sd := range snap.Daily {
+			i, ok := day[sd.Date]
+			if !ok {
+				continue
+			}
+			for m, x := range sd.Values {
+				if haveD[m] || !wanted(m) {
+					continue
+				}
+				info := weather.MustInfo(m)
+				out.Daily[i].Values[m] = present(info, units.For(info.Quantity), x)
+				addedD[m] = true
+			}
+		}
+		if len(addedH)+len(addedD) > 0 {
+			used := src
+			used.Used, used.Note = true, "supplements metrics the answering source lacks"
+			out.Considered = append(out.Considered, used)
+		}
+		for _, m := range sortedMetrics(addedH) {
+			haveH[m] = true
+			out.Supplements = append(out.Supplements, Supplement{Metric: m, Source: src})
+		}
+		for _, m := range sortedMetrics(addedD) {
+			haveD[m] = true
+			out.Supplements = append(out.Supplements, Supplement{Metric: m, Daily: true, Source: src})
+		}
+		for m := range addedH {
+			out.Units[m] = weather.Symbol(units.For(weather.MustInfo(m).Quantity))
+		}
+		for m := range addedD {
+			out.Units[m] = weather.Symbol(units.For(weather.MustInfo(m).Quantity))
+		}
+	}
+	return nil
+}
+
+func sortedMetrics(set map[weather.Metric]bool) []weather.Metric {
+	out := make([]weather.Metric, 0, len(set))
+	for m := range set {
+		out = append(out, m)
+	}
+	slices.Sort(out)
+	return out
 }
 
 func fill(out *Forecast, snap *wxstore.Snapshot, o ForecastOptions, units weather.UnitPrefs, now time.Time, loc *time.Location) {

@@ -441,7 +441,7 @@ func evalCondition(c Condition, d Definition, in *data, resolving bool, now time
 			r.Reason = "no forecast"
 			return r
 		}
-		r.Source = in.fc.Source.Provider
+		r.Source = in.fc.ProviderOf(c.Metric, false)
 		until := now.Add(time.Duration(c.WindowHours) * time.Hour)
 		var vals []float64
 		anyHit := false
@@ -484,7 +484,7 @@ func evalCondition(c Condition, d Definition, in *data, resolving bool, now time
 			r.Reason = "the daily forecast has no " + string(c.Metric)
 			return r
 		}
-		r.Value, r.Source, r.Met = &v, in.fc.Source.Provider, boolp(c.test(v, resolving))
+		r.Value, r.Source, r.Met = &v, in.fc.ProviderOf(c.Metric, true), boolp(c.test(v, resolving))
 	case SourceAlerts:
 		if in.alertErr != nil {
 			r.Reason = "warnings could not be read"
