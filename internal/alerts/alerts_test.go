@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -151,6 +152,61 @@ func TestMatchByTypedCodes(t *testing.T) {
 	}
 	if got := covered["w-wrong-type"]; len(got) != 0 {
 		t.Errorf("a NUTS3 code matched by its spelling: %v", got)
+	}
+}
+
+// A region bound by hand is one bare EMMA_ID; warnings carrying its NUTS or
+// FIPS codes still reach the location, and no alias is stored as a binding.
+func TestManualBindMatchesAliasesAndBindingsHaveNoAliasRows(t *testing.T) {
+	e := setup(t)
+	// A place outside Brussels, bound by hand to Brussels's area.
+	l, err := e.cat.CreateLocation(e.ctx, catalog.LocationInput{Name: "Elsewhere", Latitude: 50.9, Longitude: 5.0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.cat.Bind(e.ctx, l.ID, catalog.BindInput{Provider: e.alarm.Slug, Kind: "region", Code: "BE004"}); err != nil {
+		t.Fatal(err)
+	}
+	w := warning("w-be", e.now.Add(-time.Hour), "Alert")
+	w.Areas = []weather.AlertArea{{Description: "Brussels", Geocodes: map[string]string{"NUTS2": "BE10"}}}
+	if _, err := e.svc.Ingest(e.ctx, e.alarm, "BE", []weather.Alert{w}); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, ch := range e.changes {
+		for _, x := range ch.Locations {
+			got = append(got, x.Name)
+		}
+	}
+	if len(got) != 1 || got[0] != "Elsewhere" {
+		t.Errorf("manual BE bind: warning reached %v", got)
+	}
+	// The same on a rematch.
+	if err := e.svc.Rematch(e.ctx); err != nil {
+		t.Fatal(err)
+	}
+	// An automatic binding lists one row per area, whatever its aliases.
+	b, err := e.cat.Location(e.ctx, "elsewhere")
+	if err != nil {
+		t.Fatal(err)
+	}
+	brussels, err := e.cat.CreateLocation(e.ctx, catalog.LocationInput{Name: "Brussels", Latitude: 50.8503, Longitude: 4.3517})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, loc := range []catalog.Location{b, brussels} {
+		regions := 0
+		for _, x := range loc.Bindings {
+			if x.Kind == "region" {
+				regions++
+				if strings.Contains(x.Code, ":") {
+					t.Errorf("%s: alias binding %q", loc.Name, x.Code)
+				}
+			}
+		}
+		if regions != 1 {
+			t.Errorf("%s: %d region bindings, want 1", loc.Name, regions)
+		}
 	}
 }
 

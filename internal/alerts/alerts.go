@@ -315,17 +315,33 @@ func areaCodes(a weather.Alert) []string {
 	return out
 }
 
+// expand adds the other codes the provider knows the bound areas by.
+func expand(codes []string, a provider.RegionAliaser) []string {
+	if a == nil {
+		return codes
+	}
+	out := slices.Clone(codes)
+	for _, c := range codes {
+		out = append(out, a.RegionAliases(c)...)
+	}
+	return out
+}
+
 // match links a warning to the locations it covers: by the provider's
 // warning area of the location, by polygon, or (without areas) by country.
 func (s *Service) match(ctx context.Context, tx *sqlitedb.Tx, alertID string, p catalog.Provider, country string, a weather.Alert,
 	locs []catalog.Location) ([]catalog.Location, error) {
 	var out []catalog.Location
+	var aliaser provider.RegionAliaser
+	if cl, err := s.cat.Client(ctx, p); err == nil {
+		aliaser, _ = cl.(provider.RegionAliaser)
+	}
 	for _, l := range locs {
 		if l.Country != "" && country != "" && !strings.EqualFold(l.Country, country) {
 			continue
 		}
 		how := ""
-		regions := l.Regions(p.ID)
+		regions := expand(l.Regions(p.ID), aliaser)
 		for _, ar := range a.Areas {
 			for typ, code := range ar.Geocodes {
 				// By (type, code): a NUTS3 code never equals an EMMA_ID.

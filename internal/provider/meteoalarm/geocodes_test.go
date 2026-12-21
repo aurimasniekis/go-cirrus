@@ -8,7 +8,8 @@ import (
 )
 
 // Public city coordinates and the codes MeteoAlarm lists for their areas.
-func TestLocateTypedCodes(t *testing.T) {
+func TestLocateAndAliases(t *testing.T) {
+	var c Client
 	tests := []struct {
 		name     string
 		lat, lon float64
@@ -26,6 +27,7 @@ func TestLocateTypedCodes(t *testing.T) {
 		var keys []string
 		for _, r := range Locate(tt.lat, tt.lon) {
 			keys = append(keys, r.Key())
+			keys = append(keys, c.RegionAliases(r.Code)...)
 		}
 		for _, w := range tt.want {
 			if !slices.Contains(keys, w) {

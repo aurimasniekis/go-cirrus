@@ -563,9 +563,6 @@ func (a *App) Run(ctx context.Context) error {
 	go a.Webhooks.Run(ctx)
 	go a.Collector.Run(ctx)
 	go a.rematchLoop(ctx)
-	// Locations bound by an earlier release lack the NUTS and FIPS warning
-	// areas; bind them again once and match the warnings in force.
-	go func() { a.Catalog.Rebind(System(ctx, "rebind")); a.kickRematch() }()
 	a.health.MarkReady()
 	a.log.Info("cirrus is ready", "url", a.cfg.PublicURL(), "listen", group.Addr("api").String())
 	context.AfterFunc(ctx, a.health.MarkStopping)
