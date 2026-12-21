@@ -13,6 +13,12 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
+// mcpserver v0.2 hands a tool with a request body one "body" argument
+// ({"body": {"location": "home"}}), which agents often get wrong. The
+// shim below lifts the body's properties to top-level arguments. It is to
+// go once mcpserver can flatten an object request body into top-level
+// tool arguments itself.
+
 // argHeader prefixes the headers that carry lifted body arguments from the
 // MCP dispatcher to the agent API, numbered by property.
 const argHeader = "X-Cirrus-Arg-"
