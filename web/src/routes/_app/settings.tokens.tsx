@@ -57,12 +57,14 @@ function Tokens() {
           <span className="truncate font-mono text-micro font-normal text-muted">
             …{t.hint}
             {/* Below the width where the Last used column is shown, the last use is named here. */}
-            {t.last_used_at && (
-              <span className="hidden font-sans md:inline xl:hidden">
-                {' '}
-                · used <RelativeTime value={t.last_used_at} />
-              </span>
-            )}
+            <span className="hidden font-sans md:inline xl:hidden">
+              {' '}
+              {t.last_used_at ? (
+                <>· used <RelativeTime value={t.last_used_at} /></>
+              ) : (
+                '· never used'
+              )}
+            </span>
           </span>
         </span>
       ),

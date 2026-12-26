@@ -10,22 +10,16 @@ generated from Conventional Commits by the release workflow.
 
 ### Changed
 
-- The desktop shell matches Orbit, PlayHead and Foreman: a wider sidebar, larger navigation text and more room.
-- Page titles have their section's icon beside them.
-- The location page is wider.
-- Tables keep their columns in view and show cut-off text on hover.
-
-### Fixed
-
-- Locations → Removed also listed locations that had not been removed, offering to restore them or delete their history.
-
-### Changed
-
 - On desktop the sidebar and page headers are roomier, the History, Rules & Alerts and MCP & Events pages show their
   section's icon beside the title, and a location's page is as wide as the list of locations.
 - In tables, the column of long text is cut off instead of pushing other columns out of view. On narrower desktop
   windows the audit log names the target under the action, and collection jobs and backfills name their error the same
   way. Cut-off text can be read by hovering over it.
+- On narrower desktop windows API tokens show "Last used" under the name.
+
+### Fixed
+
+- Locations → Removed also listed locations that had not been removed, offering to restore them or delete their history.
 
 ## [0.2.0] - 2026-12-21
 
