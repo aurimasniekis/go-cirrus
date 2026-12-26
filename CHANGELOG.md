@@ -6,6 +6,19 @@ generated from Conventional Commits by the release workflow.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Changed
+
+- The desktop shell matches Orbit, PlayHead and Foreman: a wider sidebar, larger navigation text and more room.
+- Page titles have their section's icon beside them.
+- The location page is wider.
+- Tables keep their columns in view and show cut-off text on hover.
+
+### Fixed
+
+- Locations → Removed also listed locations that had not been removed, offering to restore them or delete their history.
+
 ### Changed
 
 - On desktop the sidebar and page headers are roomier, the History, Rules & Alerts and MCP & Events pages show their
@@ -63,6 +76,7 @@ The first release.
 - Documentation: installation, configuration, architecture, weather model, providers, data licensing, events, Pulse,
   integrations, MCP, TerraLink and backup and restore.
 
-[Unreleased]: https://github.com/aurimasniekis/go-cirrus/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/aurimasniekis/go-cirrus/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/aurimasniekis/go-cirrus/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aurimasniekis/go-cirrus/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/aurimasniekis/go-cirrus/releases/tag/v0.1.0
