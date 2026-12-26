@@ -313,15 +313,14 @@ function RemovedList({ q }: { q?: string }) {
     {
       id: 'name',
       header: 'Name',
-      grow: true,
       cell: (l) => (
         <span className="flex flex-col">
-          <span className="font-medium text-primary md:truncate">{l.name}</span>
-          <span className="font-mono text-meta font-normal text-muted md:truncate">{l.slug}</span>
+          <span className="font-medium text-primary">{l.name}</span>
+          <span className="font-mono text-meta font-normal text-muted">{l.slug}</span>
         </span>
       ),
     },
-    { id: 'place', header: 'Place', from: 'md', cell: (l) => <span className="text-secondary md:block md:max-w-48 md:truncate">{[l.admin, l.country].filter(Boolean).join(', ') || MISSING}</span> },
+    { id: 'place', header: 'Place', from: 'md', cell: (l) => <span className="text-secondary">{[l.admin, l.country].filter(Boolean).join(', ') || MISSING}</span> },
     { id: 'removed', header: 'Removed', cell: (l) => (l.removed_at ? <RelativeTime value={l.removed_at} className="text-secondary" /> : MISSING) },
     {
       id: 'actions',

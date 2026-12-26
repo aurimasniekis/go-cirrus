@@ -11,7 +11,8 @@ generated from Conventional Commits by the release workflow.
 - On desktop the sidebar and page headers are roomier, the History, Rules & Alerts and MCP & Events pages show their
   section's icon beside the title, and a location's page is as wide as the list of locations.
 - In tables, the column of long text is cut off instead of pushing other columns out of view. On narrower desktop
-  windows the audit log names the target under the action.
+  windows the audit log names the target under the action, and collection jobs and backfills name their error the same
+  way. Cut-off text can be read by hovering over it.
 
 ## [0.2.0] - 2026-12-21
 

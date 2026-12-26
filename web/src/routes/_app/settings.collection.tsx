@@ -147,10 +147,16 @@ function Diagnostics() {
       grow: true,
       cell: (j) => (
         <span className="min-w-0">
-          <span className="block truncate text-primary">{capabilityLabel(j.capability)}</span>
-          <span className="block truncate text-micro font-normal text-muted">
+          <span className="block truncate text-primary" title={capabilityLabel(j.capability)}>{capabilityLabel(j.capability)}</span>
+          <span className="block truncate text-micro font-normal text-muted" title={`${j.provider} · ${name(j)}`}>
             {j.provider} · {name(j)}
           </span>
+          {/* Below the width where the Error column is shown, the error is named here. */}
+          {j.last_error && (
+            <span className="hidden truncate text-micro font-normal text-danger-fg md:block xl:hidden" title={j.last_error}>
+              {j.last_error}
+            </span>
+          )}
         </span>
       ),
     },
@@ -168,7 +174,7 @@ function Diagnostics() {
         ),
     },
     ...(list.some((j) => j.last_error)
-      ? [{ id: 'error', header: 'Error', from: 'md', className: 'break-words md:min-w-40 md:whitespace-normal', cell: (j: Job) => j.last_error || <span className="text-muted">—</span> } satisfies Column<Job>]
+      ? [{ id: 'error', header: 'Error', from: 'xl', className: 'break-words md:min-w-40 md:whitespace-normal', cell: (j: Job) => j.last_error || <span className="text-muted">—</span> } satisfies Column<Job>]
       : []),
     { id: 'every', header: 'Every', width: '6rem', from: 'sm', className: 'tabular', cell: (j) => every(j.interval_seconds) },
     { id: 'last', header: 'Last run', width: '7rem', from: 'lg', className: 'whitespace-nowrap', cell: (j) => <RelativeTime value={j.last_run_at} /> },
@@ -248,29 +254,42 @@ function Backfills() {
       id: 'what',
       header: 'Backfill',
       grow: true,
-      cell: (b) => (
-        <span className="min-w-0">
-          <span className="block truncate text-primary">{locations.data?.find((l) => l.id === b.location_id)?.name ?? 'Removed location'}</span>
-          <span className="block truncate text-micro font-normal text-muted">
-            {providers.data?.find((p) => p.id === b.provider_id)?.name ?? 'Removed provider'} · {capabilityLabel(b.capability)}
+      cell: (b) => {
+        const place = locations.data?.find((l) => l.id === b.location_id)?.name ?? 'Removed location'
+        const source = `${providers.data?.find((p) => p.id === b.provider_id)?.name ?? 'Removed provider'} · ${capabilityLabel(b.capability)}`
+        return (
+          <span className="min-w-0">
+            <span className="block truncate text-primary" title={place}>{place}</span>
+            <span className="block truncate text-micro font-normal text-muted" title={source}>{source}</span>
+            {/* Below the width where the Error column is shown, the error is named here. */}
+            {b.error && (
+              <span className="hidden truncate text-micro font-normal text-danger-fg md:block xl:hidden" title={b.error}>
+                {b.error}
+              </span>
+            )}
           </span>
-        </span>
-      ),
+        )
+      },
     },
     {
       id: 'period',
       header: 'Period',
       width: '14.5rem',
       from: 'sm',
-      className: 'tabular whitespace-nowrap',
-      cell: (b) => `${formatLocalDate(b.from, prefs)} – ${formatLocalDate(b.to, prefs)}`,
+      // The period breaks between its dates where the table is short of room.
+      className: 'tabular whitespace-nowrap md:whitespace-normal 2xl:whitespace-nowrap',
+      cell: (b) => (
+        <>
+          <span className="whitespace-nowrap">{formatLocalDate(b.from, prefs)} –</span> <span className="whitespace-nowrap">{formatLocalDate(b.to, prefs)}</span>
+        </>
+      ),
     },
     {
       id: 'status',
       header: 'Status',
       width: '9.5rem',
       cell: (b) => (
-        <span className="flex items-center gap-2 whitespace-nowrap">
+        <span className="flex items-center gap-2 whitespace-nowrap md:max-xl:flex-col md:max-xl:items-start md:max-xl:gap-0.5">
           <Badge tone={BACKFILL_TONE[b.status]}>{b.status}</Badge>
           <span className="text-micro text-muted tabular">
             {b.days_done}/{b.days_total} d
@@ -279,7 +298,7 @@ function Backfills() {
       ),
     },
     { id: 'records', header: 'Records', width: '6rem', align: 'right', from: 'md', className: 'tabular', cell: (b) => formatCount(b.records) },
-    { id: 'error', header: 'Error', from: 'lg', className: 'break-words md:min-w-40 md:whitespace-normal', cell: (b) => b.error || <span className="text-muted">—</span> },
+    { id: 'error', header: 'Error', from: 'xl', className: 'break-words md:min-w-40 md:whitespace-normal', cell: (b) => b.error || <span className="text-muted">—</span> },
     {
       id: 'actions',
       header: '',
