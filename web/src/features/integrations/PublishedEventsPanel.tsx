@@ -26,8 +26,8 @@ export function PublishedEventsPanel() {
       grow: true,
       cell: (e) => (
         <div className="min-w-0 py-1">
-          <span className="block truncate text-primary">{e.summary || '—'}</span>
-          <span className="block truncate font-mono text-micro font-normal text-muted">{e.subject}</span>
+          <span className="block truncate text-primary" title={e.summary}>{e.summary || '—'}</span>
+          <span className="block truncate font-mono text-micro font-normal text-muted" title={e.subject}>{e.subject}</span>
         </div>
       ),
     },
@@ -40,11 +40,11 @@ export function PublishedEventsPanel() {
         if (!e.location) return <span className="text-muted">—</span>
         const l = bySlug.get(e.location)
         return l ? (
-          <Link to="/locations/$id" params={{ id: l.slug }} className="truncate text-secondary hover:text-primary hover:underline md:block md:max-w-40">
+          <Link to="/locations/$id" params={{ id: l.slug }} title={l.name} className="truncate text-secondary hover:text-primary hover:underline md:block md:max-w-40">
             {l.name}
           </Link>
         ) : (
-          <span className="truncate text-muted">{e.location}</span>
+          <span className="truncate text-muted" title={e.location}>{e.location}</span>
         )
       },
     },

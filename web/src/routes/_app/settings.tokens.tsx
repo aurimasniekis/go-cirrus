@@ -53,7 +53,7 @@ function Tokens() {
       grow: true,
       cell: (t) => (
         <span className="flex min-w-0 flex-col py-0.5">
-          <span className="truncate font-medium text-primary">{t.name}</span>
+          <span className="truncate font-medium text-primary" title={t.name}>{t.name}</span>
           <span className="font-mono text-micro font-normal text-muted">…{t.hint}</span>
         </span>
       ),
