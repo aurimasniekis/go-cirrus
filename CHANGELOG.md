@@ -6,6 +6,8 @@ generated from Conventional Commits by the release workflow.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 ### Changed
 
 - On desktop the sidebar and page headers are roomier, the History, Rules & Alerts and MCP & Events pages show their
@@ -13,6 +15,11 @@ generated from Conventional Commits by the release workflow.
 - In tables, the column of long text is cut off instead of pushing other columns out of view. On narrower desktop
   windows the audit log names the target under the action, and collection jobs and backfills name their error the same
   way. Cut-off text can be read by hovering over it.
+- On narrower desktop windows API tokens show "Last used" under the name.
+
+### Fixed
+
+- Locations → Removed also listed locations that had not been removed, offering to restore them or delete their history.
 
 ## [0.2.0] - 2026-12-21
 
@@ -63,6 +70,7 @@ The first release.
 - Documentation: installation, configuration, architecture, weather model, providers, data licensing, events, Pulse,
   integrations, MCP, TerraLink and backup and restore.
 
-[Unreleased]: https://github.com/aurimasniekis/go-cirrus/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/aurimasniekis/go-cirrus/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/aurimasniekis/go-cirrus/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aurimasniekis/go-cirrus/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/aurimasniekis/go-cirrus/releases/tag/v0.1.0

@@ -308,7 +308,8 @@ function RemovedList({ q }: { q?: string }) {
   const remove = useRemoveLocation()
   const [purging, setPurging] = React.useState<Location>()
   if (removed.isError) return <ErrorState title="The removed locations could not be loaded" error={removed.error} onRetry={() => void removed.refetch()} />
-  const rows = removed.data?.filter((l) => matches(l, q))
+  // The API's removed=true includes the removed locations; it does not leave the others out.
+  const rows = removed.data?.filter((l) => !!l.removed_at && matches(l, q))
   const columns: Column<Location>[] = [
     {
       id: 'name',

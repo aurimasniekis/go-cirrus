@@ -19,7 +19,7 @@ export function PublishedEventsPanel() {
   const bySlug = new Map((locations.data ?? []).map((l) => [l.slug, l]))
   const columns: Column<PublishedEvent>[] = [
     { id: 'time', header: 'Time', width: '7.5rem', cell: (e) => <RelativeTime value={e.created_at} className="text-meta font-normal tabular text-muted" /> },
-    { id: 'type', header: 'Event', width: '14rem', cell: (e) => <span className="truncate font-mono text-[12px] text-primary">{eventName(e.type)}</span> },
+    { id: 'type', header: 'Event', width: '14rem', cell: (e) => <span className="truncate font-mono text-[12px] text-primary md:block md:max-w-40 xl:max-w-none" title={eventName(e.type)}>{eventName(e.type)}</span> },
     {
       id: 'summary',
       header: 'Summary',
@@ -40,11 +40,11 @@ export function PublishedEventsPanel() {
         if (!e.location) return <span className="text-muted">—</span>
         const l = bySlug.get(e.location)
         return l ? (
-          <Link to="/locations/$id" params={{ id: l.slug }} title={l.name} className="truncate text-secondary hover:text-primary hover:underline md:block md:max-w-40">
+          <Link to="/locations/$id" params={{ id: l.slug }} title={l.name} className="truncate text-secondary hover:text-primary hover:underline md:block md:max-w-32 xl:max-w-40">
             {l.name}
           </Link>
         ) : (
-          <span className="truncate text-muted" title={e.location}>{e.location}</span>
+          <span className="truncate text-muted md:block md:max-w-32 xl:max-w-40" title={e.location}>{e.location}</span>
         )
       },
     },
