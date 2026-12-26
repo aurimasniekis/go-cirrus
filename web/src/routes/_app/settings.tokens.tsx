@@ -50,6 +50,7 @@ function Tokens() {
     {
       id: 'name',
       header: 'Name',
+      grow: true,
       cell: (t) => (
         <span className="flex min-w-0 flex-col py-0.5">
           <span className="truncate font-medium text-primary">{t.name}</span>
@@ -57,7 +58,7 @@ function Tokens() {
         </span>
       ),
     },
-    { id: 'scope', header: 'May do', width: '13rem', from: 'sm', cell: (t) => <Scope token={t} /> },
+    { id: 'scope', header: 'May do', width: '13rem', from: 'sm', className: 'md:whitespace-normal', cell: (t) => <Scope token={t} /> },
     { id: 'used', header: 'Last used', width: '8rem', from: 'md', className: 'whitespace-nowrap', cell: (t) => (t.last_used_at ? <RelativeTime value={t.last_used_at} /> : 'Never') },
     {
       id: 'expires',

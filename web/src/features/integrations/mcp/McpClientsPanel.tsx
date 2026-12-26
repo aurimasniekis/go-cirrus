@@ -57,6 +57,7 @@ export function McpClientsPanel({ selected, onSelect }: { selected: Selection; o
     {
       id: 'name',
       header: 'Client',
+      grow: true,
       cell: (c) => (
         <div className="min-w-0 py-1">
           <button type="button" onClick={() => show(c)} className="block max-w-full truncate text-left text-[13px] font-medium text-mcp-fg hover:underline">

@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
+import { ChartLine } from 'lucide-react'
 import { PageContainer, PageHeader } from '@/components/shell/PageHeader'
 import { HistoryView } from '@/features/history/HistoryExplorer'
 import { parseFilters, type HistoryFilters } from '@/features/history/filters'
@@ -24,7 +25,7 @@ function HistoryPage() {
   )
   return (
     <PageContainer>
-      <PageHeader title="History" description="What was measured and modeled at a location, how periods compare, and how good the forecasts were." />
+      <PageHeader title="History" icon={ChartLine} description="What was measured and modeled at a location, how periods compare, and how good the forecasts were." />
       <HistoryView filters={filters} set={set} />
     </PageContainer>
   )

@@ -46,13 +46,14 @@ export function RuleHistoryPanel({ rule, onRule }: { rule: string; onRule: (slug
     {
       id: 'rule',
       header: 'Rule',
+      grow: true,
       cell: (h) => (
         <Link to="/rules/$id" params={{ id: h.rule }} className="truncate text-primary hover:underline" onClick={(e) => e.stopPropagation()}>
           {bySlug.get(h.rule)?.name ?? h.rule}
         </Link>
       ),
     },
-    { id: 'location', header: 'Location', width: '9rem', from: 'sm', cell: (h) => names[h.location] ?? h.location },
+    { id: 'location', header: 'Location', width: '9rem', from: 'sm', className: 'md:whitespace-normal', cell: (h) => names[h.location] ?? h.location },
     {
       id: 'change',
       header: 'Change',

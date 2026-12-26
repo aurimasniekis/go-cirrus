@@ -144,6 +144,7 @@ function Diagnostics() {
     {
       id: 'job',
       header: 'Job',
+      grow: true,
       cell: (j) => (
         <span className="min-w-0">
           <span className="block truncate text-primary">{capabilityLabel(j.capability)}</span>
@@ -167,7 +168,7 @@ function Diagnostics() {
         ),
     },
     ...(list.some((j) => j.last_error)
-      ? [{ id: 'error', header: 'Error', from: 'md', className: 'break-words', cell: (j: Job) => j.last_error || <span className="text-muted">—</span> } satisfies Column<Job>]
+      ? [{ id: 'error', header: 'Error', from: 'md', className: 'break-words md:min-w-40 md:whitespace-normal', cell: (j: Job) => j.last_error || <span className="text-muted">—</span> } satisfies Column<Job>]
       : []),
     { id: 'every', header: 'Every', width: '6rem', from: 'sm', className: 'tabular', cell: (j) => every(j.interval_seconds) },
     { id: 'last', header: 'Last run', width: '7rem', from: 'lg', className: 'whitespace-nowrap', cell: (j) => <RelativeTime value={j.last_run_at} /> },
@@ -246,6 +247,7 @@ function Backfills() {
     {
       id: 'what',
       header: 'Backfill',
+      grow: true,
       cell: (b) => (
         <span className="min-w-0">
           <span className="block truncate text-primary">{locations.data?.find((l) => l.id === b.location_id)?.name ?? 'Removed location'}</span>
@@ -277,7 +279,7 @@ function Backfills() {
       ),
     },
     { id: 'records', header: 'Records', width: '6rem', align: 'right', from: 'md', className: 'tabular', cell: (b) => formatCount(b.records) },
-    { id: 'error', header: 'Error', from: 'lg', className: 'break-words', cell: (b) => b.error || <span className="text-muted">—</span> },
+    { id: 'error', header: 'Error', from: 'lg', className: 'break-words md:min-w-40 md:whitespace-normal', cell: (b) => b.error || <span className="text-muted">—</span> },
     {
       id: 'actions',
       header: '',

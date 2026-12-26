@@ -51,6 +51,7 @@ function Rules() {
     <PageContainer wide>
       <PageHeader
         title="Rules & Alerts"
+        icon={BellRing}
         description="Your own weather rules and their state, next to the official warnings issued for your locations. The two are kept apart: a rule is never a warning."
       />
       <Tabs value={tab} onValueChange={(t) => void navigate({ search: (s) => ({ ...s, tab: t === first ? undefined : (t as Tab), alert: undefined }), replace: true })}>

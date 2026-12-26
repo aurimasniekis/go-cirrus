@@ -138,6 +138,7 @@ function SavedList({ search, onSearch }: { search: LocationsSearch; onSearch: (s
       id: 'name',
       header: 'Name',
       sortable: true,
+      grow: true,
       cell: ({ l }) => (
         <span className="flex min-w-0 flex-col">
           <Link to="/locations/$id" params={{ id: l.slug }} className="truncate font-medium text-primary hover:text-accent-fg" onClick={(e) => e.stopPropagation()}>
@@ -148,7 +149,7 @@ function SavedList({ search, onSearch }: { search: LocationsSearch; onSearch: (s
       ),
     },
     { id: 'current', header: 'Now', cell: ({ l }) => <CurrentCell location={l} /> },
-    { id: 'timezone', header: 'Time zone', sortable: true, from: 'lg', cell: ({ l }) => <span className="text-secondary">{l.timezone.replaceAll('_', ' ')}</span> },
+    { id: 'timezone', header: 'Time zone', sortable: true, from: 'lg', cell: ({ l }) => <span className="text-secondary md:block md:max-w-[7.5rem] md:truncate xl:max-w-none" title={l.timezone}>{l.timezone.replaceAll('_', ' ')}</span> },
     {
       id: 'source',
       header: 'Forecast source',
@@ -312,14 +313,15 @@ function RemovedList({ q }: { q?: string }) {
     {
       id: 'name',
       header: 'Name',
+      grow: true,
       cell: (l) => (
         <span className="flex flex-col">
-          <span className="font-medium text-primary">{l.name}</span>
-          <span className="font-mono text-meta font-normal text-muted">{l.slug}</span>
+          <span className="font-medium text-primary md:truncate">{l.name}</span>
+          <span className="font-mono text-meta font-normal text-muted md:truncate">{l.slug}</span>
         </span>
       ),
     },
-    { id: 'place', header: 'Place', from: 'md', cell: (l) => <span className="text-secondary">{[l.admin, l.country].filter(Boolean).join(', ') || MISSING}</span> },
+    { id: 'place', header: 'Place', from: 'md', cell: (l) => <span className="text-secondary md:block md:max-w-48 md:truncate">{[l.admin, l.country].filter(Boolean).join(', ') || MISSING}</span> },
     { id: 'removed', header: 'Removed', cell: (l) => (l.removed_at ? <RelativeTime value={l.removed_at} className="text-secondary" /> : MISSING) },
     {
       id: 'actions',

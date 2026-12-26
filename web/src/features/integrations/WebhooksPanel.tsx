@@ -70,6 +70,7 @@ export function WebhooksPanel({ selected, onSelect }: { selected?: string; onSel
     {
       id: 'name',
       header: 'Webhook',
+      grow: true,
       cell: (w) => (
         <div className="min-w-0 py-1">
           <button type="button" onClick={() => onSelect(w.id)} className="block max-w-full truncate text-left text-[13px] font-medium text-primary hover:underline">

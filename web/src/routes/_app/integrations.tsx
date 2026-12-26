@@ -66,7 +66,7 @@ function Integrations() {
   return (
     <FreshTokenProvider>
     <PageContainer wide>
-      <PageHeader title="MCP & Events" description="Assistants that read the weather over MCP, and where Cirrus publishes events: Pulse and webhooks." />
+      <PageHeader title="MCP & Events" icon={Radio} description="Assistants that read the weather over MCP, and where Cirrus publishes events: Pulse and webhooks." />
       <Tabs value={tab} onValueChange={(t) => void navigate({ search: { tab: t === first ? undefined : (t as Tab) }, replace: true })}>
         <TabsList>
           {tabs.map((t) => (

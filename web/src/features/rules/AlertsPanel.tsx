@@ -99,16 +99,17 @@ export function AlertHistoryPanel({ location, onLocation, selected, onSelect }: 
     {
       id: 'warning',
       header: 'Warning',
+      grow: true,
       cell: (a) => (
-        <button type="button" onClick={() => onSelect(a.id)} className="block max-w-full truncate text-left text-primary hover:underline">
+        <button type="button" onClick={() => onSelect(a.id)} className="block max-w-full truncate text-left text-primary hover:underline md:line-clamp-2 md:whitespace-normal">
           {a.headline || a.event}
         </button>
       ),
     },
     { id: 'severity', header: 'Severity', width: '7.5rem', cell: (a) => <SeverityBadge severity={a.severity} /> },
     { id: 'status', header: 'Status', width: '9rem', cell: (a) => <AlertStatusBadge status={a.status} /> },
-    { id: 'valid', header: 'Valid', width: '15rem', from: 'lg', cell: (a) => <span className="tabular">{`${formatDateTimeIn(a.onset ?? a.effective ?? a.sent, tz, prefs)} – ${a.expires ? formatDateTimeIn(a.expires, tz, prefs) : '…'}`}</span> },
-    { id: 'locations', header: 'Locations', from: 'md', width: '12rem', cell: (a) => <span className="truncate">{(a.locations ?? []).map((l) => names[l.location] ?? l.location).join(', ') || '—'}</span> },
+    { id: 'valid', header: 'Valid', width: '15rem', from: 'lg', className: 'md:min-w-44 md:whitespace-normal', cell: (a) => <span className="tabular">{`${formatDateTimeIn(a.onset ?? a.effective ?? a.sent, tz, prefs)} – ${a.expires ? formatDateTimeIn(a.expires, tz, prefs) : '…'}`}</span> },
+    { id: 'locations', header: 'Locations', from: 'md', width: '12rem', className: 'md:whitespace-normal', cell: (a) => <span className="md:line-clamp-2">{(a.locations ?? []).map((l) => names[l.location] ?? l.location).join(', ') || '—'}</span> },
     { id: 'issuer', header: 'Issued by', from: 'xl', width: '8rem', cell: (a) => a.sender || a.authority },
     { id: 'sent', header: 'Issued', width: '9rem', from: 'sm', cell: (a) => <span className="tabular">{formatDateTimeIn(a.sent, tz, prefs)}</span> },
   ]
