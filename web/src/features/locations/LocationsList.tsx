@@ -138,6 +138,7 @@ function SavedList({ search, onSearch }: { search: LocationsSearch; onSearch: (s
       id: 'name',
       header: 'Name',
       sortable: true,
+      grow: true,
       cell: ({ l }) => (
         <span className="flex min-w-0 flex-col">
           <Link to="/locations/$id" params={{ id: l.slug }} className="truncate font-medium text-primary hover:text-accent-fg" onClick={(e) => e.stopPropagation()}>
@@ -148,7 +149,7 @@ function SavedList({ search, onSearch }: { search: LocationsSearch; onSearch: (s
       ),
     },
     { id: 'current', header: 'Now', cell: ({ l }) => <CurrentCell location={l} /> },
-    { id: 'timezone', header: 'Time zone', sortable: true, from: 'lg', cell: ({ l }) => <span className="text-secondary">{l.timezone.replaceAll('_', ' ')}</span> },
+    { id: 'timezone', header: 'Time zone', sortable: true, from: 'lg', cell: ({ l }) => <span className="text-secondary md:block md:max-w-[7.5rem] md:truncate xl:max-w-none" title={l.timezone}>{l.timezone.replaceAll('_', ' ')}</span> },
     {
       id: 'source',
       header: 'Forecast source',

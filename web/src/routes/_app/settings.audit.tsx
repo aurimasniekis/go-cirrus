@@ -70,18 +70,23 @@ function Audit() {
 
   const columns = React.useMemo<Column<AuditEvent>[]>(
     () => [
-      { id: 'time', header: 'Time', width: '11rem', className: 'tabular sm:whitespace-nowrap', cell: (e) => formatDateTime(e.time) },
+      { id: 'time', header: 'Time', width: '11rem', className: 'tabular sm:whitespace-nowrap md:max-xl:min-w-28 md:max-xl:whitespace-normal', cell: (e) => formatDateTime(e.time) },
       {
         id: 'action',
         header: 'Action',
+        grow: true,
         cell: (e) => (
-          <button type="button" onClick={() => setSelected(e)} className="rounded-xs text-left font-mono text-[12.5px] break-all text-primary hover:underline sm:break-normal sm:whitespace-nowrap">
-            {e.action}
-          </button>
+          <>
+            <button type="button" onClick={() => setSelected(e)} className="rounded-xs text-left font-mono text-[12.5px] break-all text-primary hover:underline sm:break-normal sm:whitespace-nowrap">
+              {e.action}
+            </button>
+            {/* Between the widths where the Target column is hidden, it is named here. */}
+            {e.target?.kind && <span className="hidden truncate text-micro font-normal text-muted lg:block xl:hidden">{targetOf(e)}</span>}
+          </>
         ),
       },
       { id: 'actor', header: 'Actor', from: 'sm', cell: (e) => e.actor?.name || e.actor?.id || '–' },
-      { id: 'target', header: 'Target', from: 'lg', cell: (e) => (e.target?.kind ? `${e.target.kind} ${e.target.name || e.target.id || ''}` : '–') },
+      { id: 'target', header: 'Target', from: 'xl', className: 'xl:max-w-64 xl:truncate', cell: (e) => targetOf(e) },
       { id: 'ip', header: 'Address', width: '9rem', from: 'xl', cell: (e) => <span className="font-mono text-[12.5px]">{e.meta?.ip ?? '–'}</span> },
       { id: 'outcome', header: 'Outcome', width: '6rem', cell: (e) => <OutcomeBadge outcome={e.outcome} /> },
     ],
@@ -181,5 +186,7 @@ function Audit() {
     </SettingsPage>
   )
 }
+
+const targetOf = (e: AuditEvent) => (e.target?.kind ? `${e.target.kind} ${e.target.name || e.target.id || ''}` : '–')
 
 const sinceOf = (p: Period | undefined) => p && new Date(Date.now() - PERIODS[p].ms).toISOString()

@@ -19,6 +19,13 @@ export interface Column<T> {
   /** Hide below this screen width. */
   from?: 'sm' | 'md' | 'lg' | 'xl'
   className?: string
+  /**
+   * The column of long text. From md it takes the room the others leave, at
+   * least 8rem, and its content is cut off rather than widening the table;
+   * the other columns stay on one line unless their className says otherwise.
+   * One per table.
+   */
+  grow?: boolean
 }
 
 /** Sort is a column and direction; tables keep it in the URL and the server sorts. */
@@ -77,7 +84,8 @@ export function DataTable<T extends RowData>({ label, columns, rows, rowId, onRo
   const shown = virtualHeight ? items.map((i) => all[i.index]!) : all
   const before = items[0]?.start ?? 0
   const after = virtualHeight ? virtual.getTotalSize() - (items.at(-1)?.end ?? 0) : 0
-  const cellClass = (c: Column<T>) => cn(c.align === 'right' && 'text-right', c.from && hidden[c.from], c.className)
+  const grows = columns.some((c) => c.grow)
+  const cellClass = (c: Column<T>) => cn(c.align === 'right' && 'text-right', c.from && hidden[c.from], grows && 'md:max-xl:px-2', grows && (c.grow ? 'md:w-full' : 'md:whitespace-nowrap'), c.className)
 
   return (
     <div
@@ -144,7 +152,14 @@ export function DataTable<T extends RowData>({ label, columns, rows, rowId, onRo
             >
               {columns.map((c) => (
                 <td key={c.id} style={{ height: rowHeight }} className={cn('border-b border-subtle px-3 py-1 text-secondary group-last:border-b-0', cellClass(c))}>
-                  {c.cell(r.original)}
+                  {c.grow ? (
+                    // The inner box adds nothing to the column's width, so truncation inside it works.
+                    <div className="md:min-w-32">
+                      <div className="md:w-0 md:min-w-full md:truncate">{c.cell(r.original)}</div>
+                    </div>
+                  ) : (
+                    c.cell(r.original)
+                  )}
                 </td>
               ))}
             </tr>

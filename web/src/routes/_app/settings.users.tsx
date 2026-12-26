@@ -62,6 +62,7 @@ function Users() {
     {
       id: 'user',
       header: 'User',
+      grow: true,
       cell: (u) => (
         <div className="flex min-w-0 flex-col py-0.5">
           <span className="flex flex-wrap items-center gap-2">
@@ -76,7 +77,7 @@ function Users() {
       ),
     },
     { id: 'role', header: 'Role', width: '8rem', cell: (u) => roleLabel(strongestRole(u.roles)) },
-    { id: 'signin', header: 'Sign-in', width: '15rem', from: 'md', cell: (u) => [u.has_password ? 'Password' : 'Single sign-on only', u.two_factor_enabled && 'two-factor'].filter(Boolean).join(', ') },
+    { id: 'signin', header: 'Sign-in', from: 'md', className: 'md:whitespace-normal xl:w-60', cell: (u) => [u.has_password ? 'Password' : 'Single sign-on only', u.two_factor_enabled && 'two-factor'].filter(Boolean).join(', ') },
     { id: 'created', header: 'Created', width: '8rem', from: 'lg', className: 'whitespace-nowrap', cell: (u) => formatDate(u.created_at) },
     { id: 'menu', header: '', width: '3rem', align: 'right', cell: (u) => <RowMenu user={u} self={u.id === me?.user?.id} onEdit={() => void edit(u)} onOpen={(kind) => setOpen({ kind, user: u })} onEnable={() => setDisabled.mutate({ user: u, disabled: false })} /> },
   ]

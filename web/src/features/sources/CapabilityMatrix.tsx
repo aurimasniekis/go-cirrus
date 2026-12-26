@@ -46,8 +46,8 @@ export function CapabilityMatrix({ location, providers, types, jobs }: { locatio
               Capability
             </th>
             {columns.map((c) => (
-              <th key={c.key} scope="col" className="border-b border-subtle px-3 py-2 text-left align-bottom">
-                <span className={cn('block font-medium whitespace-nowrap', c.provider ? 'text-primary' : 'text-muted')}>{c.name}</span>
+              <th key={c.key} scope="col" className="border-b border-subtle px-3 py-2 text-left align-bottom md:max-xl:px-2">
+                <span className={cn('block font-medium whitespace-nowrap md:max-xl:whitespace-normal', c.provider ? 'text-primary' : 'text-muted')}>{c.name}</span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-1 text-micro font-normal text-muted">
                   {!c.provider ? 'not set up' : !c.provider.enabled ? 'off' : <HealthBadge health={c.provider.health} />}
                 </span>
@@ -62,7 +62,7 @@ export function CapabilityMatrix({ location, providers, types, jobs }: { locatio
                 {capabilityLabel(cap)}
               </th>
               {columns.map((c) => (
-                <td key={c.key} className="border-b border-subtle px-3 py-1.5 group-last:border-b-0">
+                <td key={c.key} className="border-b border-subtle px-3 py-1.5 group-last:border-b-0 md:max-xl:px-2">
                   <MatrixCell cell={cellOf(cap, c.type, c.provider, location, jobs)} />
                 </td>
               ))}

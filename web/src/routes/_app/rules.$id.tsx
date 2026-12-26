@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { History } from 'lucide-react'
+import { BellRing, History } from 'lucide-react'
 import { PageContainer, PageHeader } from '@/components/shell/PageHeader'
 import { Button } from '@/components/ui/button'
 import { ErrorState, Skeleton } from '@/components/ui/feedback'
@@ -26,7 +26,7 @@ function RulePage() {
   if (id === 'new') {
     return (
       <PageContainer wide>
-        <PageHeader title="New rule" back={{ to: '/rules', label: 'Rules' }} description="Conditions on the forecast or the observations that you want to know about." />
+        <PageHeader title="New rule" icon={BellRing} back={{ to: '/rules', label: 'Rules' }} description="Conditions on the forecast or the observations that you want to know about." />
         <RuleEditor location={location} />
       </PageContainer>
     )
@@ -44,6 +44,7 @@ function ExistingRule({ id }: { id: string }) {
     <PageContainer wide>
       <PageHeader
         title={rule?.name ?? 'Rule'}
+        icon={BellRing}
         back={{ to: '/rules', label: 'Rules' }}
         description={rule?.description || undefined}
         actions={

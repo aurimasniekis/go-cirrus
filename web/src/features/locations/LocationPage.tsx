@@ -30,16 +30,16 @@ export function LocationPage({ id, tab, onTab }: { id: string; tab: LocationTab;
   const q = useQuery(locationQuery(id))
   if (q.isPending)
     return (
-      <PageContainer>
-        <Skeleton className="mt-6 h-10 w-64" />
+      <PageContainer wide>
+        <Skeleton className="mt-6 h-10 w-64 md:mt-9" />
         <Skeleton className="mt-6 h-64" />
       </PageContainer>
     )
   if (q.isError) {
     const missing = q.error instanceof ApiError && q.error.status === 404
     return (
-      <PageContainer>
-        <PageHeader title="Location" back={{ to: '/locations', label: 'Locations' }} />
+      <PageContainer wide>
+        <PageHeader title="Location" icon={MapPin} back={{ to: '/locations', label: 'Locations' }} />
         {missing ? (
           <EmptyState
             icon={MapPin}
@@ -59,7 +59,7 @@ export function LocationPage({ id, tab, onTab }: { id: string; tab: LocationTab;
   }
   const l = q.data.data
   return (
-    <PageContainer>
+    <PageContainer wide>
       <Header location={l} onEdit={() => onTab('settings')} />
       <Tabs value={tab} onValueChange={(v) => onTab(v as LocationTab)}>
         <TabsList aria-label="Location">
