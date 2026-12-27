@@ -435,9 +435,23 @@ data: {"seq":5,"at":1797847369620,"type":"settings","id":"network","action":"upd
   you cache. The feed keeps the latest 50,000 changes.
 - **Visibility.** A caller sees only changes of resource types it may
   read: for example `webhook` needs `publishing:read`, `user` needs
-  `users:manage`.
-- **End.** A session stream ends with an `end` event when the session is
-  revoked or expires.
+  `users:manage`. An open stream follows the caller's roles, and an API
+  token hears no more than its permissions. New roles count for every change
+  made after them; a stream that is behind may still name changes made before
+  a role was removed.
+- **End.** The connection closes, without a last event, when:
+  - the session ends: at once after a sign-out or a revocation, otherwise
+    within 30 seconds. A password change gives the session a new cookie and
+    closes its streams too;
+  - the API token is revoked or expires, or its owner is disabled: within 30
+    seconds;
+  - the caller's roles cannot be read;
+  - Cirrus shuts down.
+
+  Reconnect with the last `seq` you received, waiting longer after each
+  failure. A session or token that is no longer valid is answered `401`. The
+  web interface does this by itself, and shows the sign-in page when the
+  session is over.
 
 ## Export
 

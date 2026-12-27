@@ -89,6 +89,19 @@ func (s *Users) Get(ctx context.Context, id string) (User, error) {
 	return getUser(ctx, s.store.db.Read(), id)
 }
 
+// RolesNow returns the roles an account holds as they are stored: none while it
+// is disabled, or when it does not exist. An open change stream follows them by
+// the "user" entries of the change feed, so whatever changes the roles or the
+// state of an existing account records one in the same transaction.
+func (s *Users) RolesNow(ctx context.Context, id string) ([]rbac.Role, error) {
+	rows, err := s.store.db.Read().QueryContext(ctx, `SELECT r.role FROM user_roles r JOIN users u ON u.id = r.user_id
+		WHERE u.id = ? AND u.disabled = 0`, id)
+	return store.Collect(rows, err, func(r *sql.Rows) (role rbac.Role, err error) {
+		err = r.Scan(&role)
+		return role, err
+	})
+}
+
 // RolesTx returns the roles an account holds as tx reads them, and whether it
 // exists and is enabled.
 func RolesTx(ctx context.Context, tx *sqlitedb.Tx, id string) (roles []rbac.Role, enabled bool, err error) {

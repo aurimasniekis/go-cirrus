@@ -131,6 +131,10 @@ and limits.
 ## Security notes
 
 - Tokens are stored only as keyed digests, and can be revoked at once.
+- A subscription (`subscriptions/listen`) stays open and ends within 30
+  seconds when its token is revoked or expires, or the client is disabled,
+  deleted or expires. A tool call that is already running finishes and is
+  answered.
 - Provider credentials never appear in answers. Neither do a location's
   coordinates beyond what the client may see.
 - Answers that contain provider text (place, station and warning texts)
