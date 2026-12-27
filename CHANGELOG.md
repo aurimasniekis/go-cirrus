@@ -6,6 +6,11 @@ generated from Conventional Commits by the release workflow.
 
 ## [Unreleased]
 
+### Changed
+
+- When people issue or revoke an API token of their own, their session and account are confirmed in the same
+  transaction that stores or revokes it.
+
 ## [0.4.0] - 2026-12-27
 
 ### Changed

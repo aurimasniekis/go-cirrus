@@ -305,7 +305,8 @@ func (a *App) wire(ctx context.Context, o Options) error {
 	if err != nil {
 		return err
 	}
-	tokens, err := token.NewManager[webapi.TokenScope](token.MustFormat("cirrus", "at"), sqlstore.Tokens[webapi.TokenScope](a.Store.DB),
+	users := identity.NewStore(a.Store)
+	tokens, err := token.NewManager[webapi.TokenScope](token.MustFormat("cirrus", "at"), identity.NewTokens(users),
 		token.WithHasher(a.Store.Keys.Hasher(store.KeyAPIToken)))
 	if err != nil {
 		return err
@@ -314,7 +315,6 @@ func (a *App) wire(ctx context.Context, o Options) error {
 		t, err := tokens.Get(ctx, id)
 		return t.Scope.Permissions, err
 	}
-	users := identity.NewStore(a.Store)
 	a.engine, err = rbac.New(ctx, identity.Policy(), users, rbac.WithLogger(a.log))
 	if err != nil {
 		return err
