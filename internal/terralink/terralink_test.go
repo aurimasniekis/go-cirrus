@@ -59,7 +59,7 @@ func setup(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	e := &env{st: st, cat: cat, rules: rules.New(st, cat, nil), clients: cl, webhooks: publish.NewWebhooks(st, publish.NewPublisher(st, log)),
-		ctx: store.WithActor(t.Context(), audit.Actor{Kind: audit.KindUser, ID: "u1", Name: "alice"}), hooks: map[string]int{}}
+		ctx: store.Unconfirmed(store.WithActor(t.Context(), audit.Actor{Kind: audit.KindUser, ID: "u1", Name: "alice"})), hooks: map[string]int{}}
 	count := func(name string) func() { return func() { e.hooks[name]++ } }
 	e.svc = terralink.Services{Store: st, Catalog: cat, Rules: e.rules, Clients: cl, Webhooks: e.webhooks, Log: log,
 		Hooks: terralink.Hooks{Locations: count("locations"), General: count("general"), Collection: count("collection"), Pulse: count("pulse"), Network: count("network")},

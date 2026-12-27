@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"slices"
 
 	"github.com/aurimasniekis/go-x/audit"
 	"github.com/aurimasniekis/go-x/mcpserver"
@@ -53,7 +52,7 @@ func (a *App) mountAgents(mux *http.ServeMux, version string) error {
 		// A client limited to some tools sees only those.
 		mcpserver.WithToolFilter(func(ctx context.Context, t mcpserver.Tool) bool {
 			c, ok := agentapi.ClientFrom(ctx)
-			return ok && (len(c.Tools) == 0 || slices.Contains(c.Tools, t.Name))
+			return ok && c.MayUse(t.Name)
 		}),
 	)
 	if err != nil {

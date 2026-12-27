@@ -200,13 +200,15 @@ type locationHandler struct{ *handlers }
 // a private one need locations:manage.
 func (h *locationHandler) mayRead(ctx context.Context, l catalog.Location) error {
 	if l.Privacy == catalog.PrivacyPrivate {
-		return h.allow(ctx, identity.LocationsManage)
+		_, err := h.allow(ctx, identity.LocationsManage)
+		return err
 	}
 	return nil
 }
 
 func (h *locationHandler) Create(ctx context.Context, req *link.CreateRequest) (*link.CreateResponse, error) {
-	if err := h.allow(ctx, identity.LocationsManage); err != nil {
+	ctx, err := h.allow(ctx, identity.LocationsManage)
+	if err != nil {
 		return nil, err
 	}
 	var cfg locationState
@@ -234,7 +236,8 @@ func (h *locationHandler) Create(ctx context.Context, req *link.CreateRequest) (
 }
 
 func (h *locationHandler) Read(ctx context.Context, req *link.ReadRequest) (*link.ReadResponse, error) {
-	if err := h.allow(ctx, identity.WeatherRead); err != nil {
+	ctx, err := h.allow(ctx, identity.WeatherRead)
+	if err != nil {
 		return nil, err
 	}
 	var prior locationState
@@ -259,7 +262,8 @@ func (h *locationHandler) Read(ctx context.Context, req *link.ReadRequest) (*lin
 }
 
 func (h *locationHandler) Update(ctx context.Context, req *link.UpdateRequest) (*link.UpdateResponse, error) {
-	if err := h.allow(ctx, identity.LocationsManage); err != nil {
+	ctx, err := h.allow(ctx, identity.LocationsManage)
+	if err != nil {
 		return nil, err
 	}
 	var cfg, prior locationState
@@ -287,7 +291,8 @@ func (h *locationHandler) Update(ctx context.Context, req *link.UpdateRequest) (
 
 // Delete removes the location and keeps its history: never a purge.
 func (h *locationHandler) Delete(ctx context.Context, req *link.DeleteRequest) error {
-	if err := h.allow(ctx, identity.LocationsManage); err != nil {
+	ctx, err := h.allow(ctx, identity.LocationsManage)
+	if err != nil {
 		return err
 	}
 	id, _ := req.Prior.String("id")
@@ -299,7 +304,8 @@ func (h *locationHandler) Delete(ctx context.Context, req *link.DeleteRequest) e
 }
 
 func (h *locationHandler) Import(ctx context.Context, req *link.ImportRequest) (*link.ImportResponse, error) {
-	if err := h.allow(ctx, identity.WeatherRead); err != nil {
+	ctx, err := h.allow(ctx, identity.WeatherRead)
+	if err != nil {
 		return nil, err
 	}
 	l, err := h.s.Catalog.Location(ctx, req.ID)
@@ -362,7 +368,8 @@ type locationItem struct {
 type locationsSource struct{ *handlers }
 
 func (h *locationsSource) Read(ctx context.Context, req *link.DataSourceReadRequest) (*link.DataSourceReadResponse, error) {
-	if err := h.allow(ctx, identity.WeatherRead); err != nil {
+	ctx, err := h.allow(ctx, identity.WeatherRead)
+	if err != nil {
 		return nil, err
 	}
 	var cfg struct {

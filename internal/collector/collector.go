@@ -330,7 +330,8 @@ func tp(ms int64) *time.Time {
 	return &t
 }
 
-// RunNow makes the jobs of a location (or of a provider, or all) due now.
+// RunNow makes the jobs of a location (or of a provider, or all) due now. The
+// caller asks for that; running them is the collector's own work.
 func (c *Collector) RunNow(ctx context.Context, locationID, providerID string) (int, error) {
 	q := `UPDATE collection_jobs SET next_run_at = 0 WHERE capability != 'weather_stations'`
 	var args []any
@@ -342,11 +343,10 @@ func (c *Collector) RunNow(ctx context.Context, locationID, providerID string) (
 		q += ` AND provider_id = ?`
 		args = append(args, providerID)
 	}
-	res, err := c.st.Write().ExecContext(ctx, q, args...)
+	n, err := c.st.Exec(ctx, "job.run", q, args...)
 	if err != nil {
 		return 0, err
 	}
-	n, _ := res.RowsAffected()
 	select {
 	case c.wake <- struct{}{}:
 	default:
@@ -775,7 +775,8 @@ func (c *Collector) nearby(ctx context.Context, cl provider.Client, p catalog.Pr
 // just made (a temporary one). It reports the jobs still pending when the
 // wait ended; their data is simply missing from the answer.
 func (c *Collector) Ensure(ctx context.Context, locationID string, wait time.Duration) (pending int, err error) {
-	if err := c.Plan(ctx); err != nil {
+	// The plan follows the catalog, whoever asks.
+	if err := c.Plan(store.Unconfirmed(ctx)); err != nil {
 		return 0, err
 	}
 	jobs, err := c.Jobs(ctx, locationID)

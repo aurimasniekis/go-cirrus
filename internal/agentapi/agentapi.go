@@ -12,7 +12,6 @@ import (
 	"context"
 	"net/http"
 	"net/netip"
-	"slices"
 	"strings"
 	"time"
 
@@ -21,9 +20,11 @@ import (
 
 	"github.com/aurimasniekis/go-x/apperr"
 	"github.com/aurimasniekis/go-x/audit"
+	"github.com/aurimasniekis/go-x/auth/rbac"
 	"github.com/aurimasniekis/go-x/httpmw"
 	"github.com/aurimasniekis/go-x/humakit"
 	"github.com/aurimasniekis/go-x/mcpserver"
+	"github.com/aurimasniekis/go-x/sqlitedb"
 
 	"github.com/aurimasniekis/go-cirrus/internal/alerts"
 	"github.com/aurimasniekis/go-cirrus/internal/catalog"
@@ -130,10 +131,13 @@ func add[I, O any](a *api, op huma.Operation, class mcpserver.Class, h func(ctx 
 			if !ok {
 				return nil, humakit.Problem(apperr.New(apperr.CodeUnauthenticated, "send an MCP client token"))
 			}
-			if len(c.Tools) > 0 && !slices.Contains(c.Tools, op.OperationID) {
+			if !c.MayUse(op.OperationID) {
 				svc.Log(ctx, c.ID, op.OperationID, "forbidden", http.StatusForbidden, 0, "")
 				return nil, humakit.Problem(apperr.New(apperr.CodeForbidden, "this client may not use %s", op.OperationID))
 			}
+			ctx = store.Require(store.WithConfirm(ctx, func(ctx context.Context, tx *sqlitedb.Tx, _ []rbac.Permission) error {
+				return svc.Confirm(ctx, tx, c, op.OperationID)
+			}))
 			start := time.Now()
 			out, err := h(ctx, c, in)
 			status, outcome := http.StatusOK, "ok"

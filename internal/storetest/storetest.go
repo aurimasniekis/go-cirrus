@@ -32,10 +32,11 @@ var template = sqlitetest.NewTemplate(func(ctx context.Context, db *sqlitedb.DB)
 	return err
 })
 
-// Open returns an empty, migrated store that is closed with the test.
-func Open(tb testing.TB) *store.Store {
+// Open returns an empty, migrated store that is closed with the test. The
+// options set the database's limits, as in sqlitetest.
+func Open(tb testing.TB, opts ...sqlitetest.Option) *store.Store {
 	tb.Helper()
-	s, err := store.New(tb.Context(), template.Open(tb), wrapper(), slog.New(slog.DiscardHandler))
+	s, err := store.New(tb.Context(), template.Open(tb, opts...), wrapper(), slog.New(slog.DiscardHandler))
 	if err != nil {
 		tb.Fatal(err)
 	}

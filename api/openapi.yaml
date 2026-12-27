@@ -6954,7 +6954,10 @@ paths:
       x-mcp-permission: users:manage
   /users/{id}:
     delete:
-      description: Requires `users:manage`.
+      description: |-
+        Also ends the user's sessions and revokes their API tokens.
+
+        Requires `users:manage`.
       operationId: delete-user
       parameters:
         - in: path
@@ -7015,7 +7018,7 @@ paths:
       x-mcp-permission: users:manage
     put:
       description: |-
-        A new password or disabling the account ends its sessions.
+        A new password or disabling the account ends its sessions and revokes its API tokens permanently: enabling the account again brings none back. A change of roles or names revokes nothing.
 
         Requires `users:manage`.
       operationId: update-user
@@ -7064,7 +7067,10 @@ paths:
       x-mcp-permission: users:manage
   /users/{id}/reset-two-factor:
     post:
-      description: Requires `users:manage`.
+      description: |-
+        Also ends the user's sessions and revokes their API tokens permanently.
+
+        Requires `users:manage`.
       operationId: reset-user-two-factor
       parameters:
         - in: path

@@ -70,6 +70,9 @@ type Client struct {
 	Version       int64           `json:"version"`
 	// ETag is the tag to send as If-Match when changing this version.
 	humakit.ETagField
+
+	// tokenID is the token Authenticate accepted.
+	tokenID string
 }
 
 // VersionOf is the ETag source.
@@ -112,9 +115,10 @@ type Scope struct{}
 
 // Service manages clients.
 type Service struct {
-	st     *store.Store
-	cat    *catalog.Catalog
-	tokens *token.Manager[Scope]
+	st      *store.Store
+	cat     *catalog.Catalog
+	tokens  *token.Manager[Scope]
+	records sqlstore.TokenStore[Scope]
 	// Tools lists the names a client may be limited to (validation).
 	Tools []string
 
@@ -124,12 +128,13 @@ type Service struct {
 
 // New returns the service.
 func New(st *store.Store, cat *catalog.Catalog) (*Service, error) {
-	tm, err := token.NewManager[Scope](token.MustFormat("cirrus", "mcp"), sqlstore.Tokens[Scope](st.DB, sqlstore.WithTables(store.MCPTables)),
+	records := sqlstore.Tokens[Scope](st.DB, sqlstore.WithTables(store.MCPTables))
+	tm, err := token.NewManager[Scope](token.MustFormat("cirrus", "mcp"), records,
 		token.WithHasher(st.Keys.Hasher(store.KeyMCPToken)), token.WithNeverExpires(true), token.WithTouchEvery(time.Minute))
 	if err != nil {
 		return nil, err
 	}
-	return &Service{st: st, cat: cat, tokens: tm, buckets: map[string]*bucket{}}, nil
+	return &Service{st: st, cat: cat, tokens: tm, records: records, buckets: map[string]*bucket{}}, nil
 }
 
 const cols = `id, slug, name, description, enabled, tools, all_locations, arbitrary_locations, coordinates, history_days, rate_per_minute, expires_at,
@@ -385,12 +390,12 @@ func (s *Service) Delete(ctx context.Context, ref string) error {
 	if err != nil {
 		return err
 	}
-	for _, t := range cur.Tokens {
-		if err := s.tokens.Revoke(ctx, t.ID); err != nil {
-			return err
-		}
-	}
 	return s.st.Tx(ctx, "mcp_client.delete", func(tx *sqlitedb.Tx) error {
+		for _, t := range cur.Tokens {
+			if err := s.tokens.RevokeTx(ctx, tx, t.ID); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM mcp_clients WHERE id = ?`, cur.ID); err != nil {
 			return err
 		}
@@ -400,6 +405,17 @@ func (s *Service) Delete(ctx context.Context, ref string) error {
 
 // IssueToken issues another token for a client.
 func (s *Service) IssueToken(ctx context.Context, ref, name string, ttl time.Duration) (string, Token, error) {
+	return s.issue(ctx, ref, name, ttl, "")
+}
+
+// ReplaceToken issues a token that never expires and revokes the client's
+// token oldID in the same change: both happen or neither does. An oldID that is
+// empty, or names no working token of the client, leaves nothing to revoke.
+func (s *Service) ReplaceToken(ctx context.Context, ref, name, oldID string) (string, Token, error) {
+	return s.issue(ctx, ref, name, 0, oldID)
+}
+
+func (s *Service) issue(ctx context.Context, ref, name string, ttl time.Duration, replaces string) (string, Token, error) {
 	cur, err := s.Get(ctx, ref)
 	if err != nil {
 		return "", Token{}, err
@@ -408,15 +424,29 @@ func (s *Service) IssueToken(ctx context.Context, ref, name string, ttl time.Dur
 		name = "token"
 	}
 	in := token.IssueInput[Scope]{OwnerID: cur.ID, Name: name, TTL: ttl, NeverExpires: ttl == 0}
-	raw, rec, err := s.tokens.Issue(ctx, in)
+	var raw string
+	var rec token.Record[Scope]
+	err = s.st.Tx(ctx, "mcp_client.issue_token", func(tx *sqlitedb.Tx) (err error) {
+		if raw, rec, err = s.tokens.IssueTx(ctx, tx, in); err != nil {
+			return err
+		}
+		if err := s.st.Record(ctx, tx, store.Change{Kind: "mcp_client", Action: "issue_token", ID: cur.ID, Name: cur.Name,
+			Details: map[string]any{"token": rec.ID, "name": name}}); err != nil || replaces == "" {
+			return err
+		}
+		old, err := s.records.GetTx(ctx, tx, replaces)
+		if errors.Is(err, token.ErrNotFound) || err == nil && (old.OwnerID != cur.ID || old.Revoked()) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		return s.revokeTx(ctx, tx, cur, replaces)
+	})
 	if err != nil {
 		return "", Token{}, err
 	}
-	err = s.st.Tx(ctx, "mcp_client.token", func(tx *sqlitedb.Tx) error {
-		return s.st.Record(ctx, tx, store.Change{Kind: "mcp_client", Action: "issue_token", ID: cur.ID, Name: cur.Name,
-			Details: map[string]any{"token": rec.ID, "name": name}})
-	})
-	return raw, Token{ID: rec.ID, Name: rec.Name, Hint: rec.Hint, CreatedAt: rec.CreatedAt, ExpiresAt: rec.ExpiresAt}, err
+	return raw, Token{ID: rec.ID, Name: rec.Name, Hint: rec.Hint, CreatedAt: rec.CreatedAt, ExpiresAt: rec.ExpiresAt}, nil
 }
 
 // TokenChange renames a token or changes when it expires; nil leaves a field
@@ -437,33 +467,34 @@ func (s *Service) UpdateToken(ctx context.Context, ref, tokenID string, ch Token
 	if err != nil || rec.OwnerID != cur.ID || !rec.RevokedAt.IsZero() {
 		return Token{}, apperr.New(apperr.CodeNotFound, "token %q not found", tokenID)
 	}
-	details := map[string]any{"token": tokenID}
-	if ch.Name != nil {
-		name := strings.TrimSpace(*ch.Name)
-		if name == "" {
-			name = "token"
+	err = s.st.Tx(ctx, "mcp_client.update_token", func(tx *sqlitedb.Tx) error {
+		details := map[string]any{"token": tokenID}
+		if ch.Name != nil {
+			name := strings.TrimSpace(*ch.Name)
+			if name == "" {
+				name = "token"
+			}
+			if err := s.tokens.RenameTx(ctx, tx, tokenID, name); err != nil {
+				return tokenError(err)
+			}
+			details["name"] = name
 		}
-		if err := s.tokens.Rename(ctx, tokenID, name); err != nil {
-			return Token{}, tokenError(err)
+		if ch.TTLDays != nil {
+			var exp time.Time
+			if *ch.TTLDays > 0 {
+				exp = time.Now().Add(time.Duration(*ch.TTLDays) * 24 * time.Hour)
+			}
+			if err := s.tokens.SetExpiryTx(ctx, tx, tokenID, exp); err != nil {
+				return tokenError(err)
+			}
+			details["expires_at"] = exp
 		}
-		details["name"] = name
-	}
-	if ch.TTLDays != nil {
-		var exp time.Time
-		if *ch.TTLDays > 0 {
-			exp = time.Now().Add(time.Duration(*ch.TTLDays) * 24 * time.Hour)
-		}
-		if err := s.tokens.SetExpiry(ctx, tokenID, exp); err != nil {
-			return Token{}, tokenError(err)
-		}
-		details["expires_at"] = exp
-	}
-	if rec, err = s.tokens.Get(ctx, tokenID); err != nil {
-		return Token{}, err
-	}
-	err = s.st.Tx(ctx, "mcp_client.token", func(tx *sqlitedb.Tx) error {
 		return s.st.Record(ctx, tx, store.Change{Kind: "mcp_client", Action: "update_token", ID: cur.ID, Name: cur.Name, Details: details})
 	})
+	if err != nil {
+		return Token{}, err
+	}
+	rec, err = s.tokens.Get(ctx, tokenID)
 	return Token{ID: rec.ID, Name: rec.Name, Hint: rec.Hint, CreatedAt: rec.CreatedAt, ExpiresAt: rec.ExpiresAt, LastUsedAt: rec.LastUsedAt}, err
 }
 
@@ -487,12 +518,16 @@ func (s *Service) RevokeToken(ctx context.Context, ref, tokenID string) error {
 	if err != nil || rec.OwnerID != cur.ID {
 		return apperr.New(apperr.CodeNotFound, "token %q not found", tokenID)
 	}
-	if err := s.tokens.Revoke(ctx, tokenID); err != nil {
+	return s.st.Tx(ctx, "mcp_client.revoke_token", func(tx *sqlitedb.Tx) error {
+		return s.revokeTx(ctx, tx, cur, tokenID)
+	})
+}
+
+func (s *Service) revokeTx(ctx context.Context, tx *sqlitedb.Tx, c Client, tokenID string) error {
+	if err := s.tokens.RevokeTx(ctx, tx, tokenID); err != nil {
 		return err
 	}
-	return s.st.Tx(ctx, "mcp_client.revoke", func(tx *sqlitedb.Tx) error {
-		return s.st.Record(ctx, tx, store.Change{Kind: "mcp_client", Action: "revoke_token", ID: cur.ID, Name: cur.Name, Details: map[string]any{"token": tokenID}})
-	})
+	return s.st.Record(ctx, tx, store.Change{Kind: "mcp_client", Action: "revoke_token", ID: c.ID, Name: c.Name, Details: map[string]any{"token": tokenID}})
 }
 
 // ErrUnauthenticated is returned for unknown, revoked or expired tokens and
@@ -506,10 +541,41 @@ func (s *Service) Authenticate(ctx context.Context, raw string, ip netip.Addr) (
 		return Client{}, ErrUnauthenticated
 	}
 	c, err := s.Get(ctx, rec.OwnerID)
-	if err != nil || !c.Enabled || !c.ExpiresAt.IsZero() && time.Now().After(c.ExpiresAt) {
+	if err != nil || !c.active() {
 		return Client{}, ErrUnauthenticated
 	}
+	c.tokenID = rec.ID
 	return c, nil
+}
+
+func (c Client) active() bool {
+	return c.Enabled && (c.ExpiresAt.IsZero() || !time.Now().After(c.ExpiresAt))
+}
+
+// MayUse reports whether the client may call a tool.
+func (c Client) MayUse(tool string) bool { return len(c.Tools) == 0 || slices.Contains(c.Tools, tool) }
+
+// Confirm checks, in the transaction of a write, that an authenticated client
+// may ask about any point with a tool: the one question that stores something
+// (the point's temporary location, and that its data is wanted now).
+func (s *Service) Confirm(ctx context.Context, tx *sqlitedb.Tx, c Client, tool string) error {
+	t, err := s.records.GetTx(ctx, tx, c.tokenID)
+	if errors.Is(err, token.ErrNotFound) || err == nil && !t.Active(time.Now()) {
+		return store.ErrAccessEnded
+	}
+	if err != nil {
+		return err
+	}
+	now, err := scan(tx.QueryRowContext(ctx, `SELECT `+cols+` FROM mcp_clients WHERE id = ?`, t.OwnerID))
+	switch {
+	case errors.Is(err, sql.ErrNoRows) || err == nil && !now.active():
+		return store.ErrAccessEnded
+	case err != nil:
+		return err
+	case !now.ArbitraryLocations || !now.MayUse(tool):
+		return store.ErrNotAllowed
+	}
+	return nil
 }
 
 // Granted reports whether the client may use a location.
@@ -561,13 +627,13 @@ func (c Client) Disclose(l catalog.Location) (lat, lon *float64) {
 
 // Touch counts a request of a client.
 func (s *Service) Touch(ctx context.Context, clientID string) {
-	_, _ = s.st.Write().ExecContext(ctx, `UPDATE mcp_clients SET last_used_at = ?, request_count = request_count + 1 WHERE id = ?`, time.Now().UnixMilli(), clientID)
+	_, _ = s.st.Exec(store.Unconfirmed(ctx), "mcp_client.touch", `UPDATE mcp_clients SET last_used_at = ?, request_count = request_count + 1 WHERE id = ?`, time.Now().UnixMilli(), clientID)
 }
 
 // Log records one tool call (without arguments: they may hold event
 // content).
 func (s *Service) Log(ctx context.Context, clientID, tool, outcome string, status int, dur time.Duration, requestID string) {
-	_, _ = s.st.Write().ExecContext(ctx, `INSERT INTO mcp_requests (at, client_id, tool, outcome, status, duration_ms, request_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+	_, _ = s.st.Exec(store.Unconfirmed(ctx), "mcp_client.log", `INSERT INTO mcp_requests (at, client_id, tool, outcome, status, duration_ms, request_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		time.Now().UnixMilli(), clientID, tool, outcome, status, dur.Milliseconds(), requestID)
 }
 

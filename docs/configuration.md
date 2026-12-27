@@ -112,10 +112,11 @@ account by e-mail address.
   Settings → Authentication → Single sign-on and chooses
   **Link <label>** (the label is `oidc.label`). The identity provider asks
   them to sign in again, and Cirrus links that identity to the account they
-  are signed in as. After that, the sign-in page's single sign-on button
-  opens the same account. **Unlink** in the same place removes the link. The
-  user's other sessions that signed in through the same issuer end too; the
-  current session stays.
+  are signed in as. When the account has two-factor authentication, the session
+  that links must have passed the second factor. After that, the sign-in page's
+  single sign-on button opens the same account. **Unlink** in the same place
+  removes the link. The user's other sessions that signed in through the same
+  issuer end too; the current session stays.
 - **Only the user can link.** The flow needs the user's own fresh sign-in at
   the identity provider, so an administrator cannot link an identity to
   someone else's account. An account without a password and without a linked

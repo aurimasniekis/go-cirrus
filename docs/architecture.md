@@ -175,7 +175,16 @@ All run inside the server process, started by `App.Run`.
   codes are throttled per account and per network.
 - **API tokens** (`cirrus_at_…`) are stored as keyed digests. A token's
   permissions are capped by what its owner holds at the time of each
-  request.
+  request. An administrator's password or two-factor reset, disabling and
+  deleting an account
+  [revoke its tokens](integrations.md#revocation-by-an-administrator) in the
+  same transaction.
+- **Changes** confirm the caller again in the transaction that writes
+  (`store.Store.Tx`): the session or token, the account and the permissions
+  the operation requires. The context of a write says whose it is: a caller's,
+  Cirrus's own work (`store.System`), or one that follows from a change already
+  stored (`store.Unconfirmed`); any other context writes nothing. See
+  [access while a request runs](integrations.md#access-while-a-request-runs).
 - **Authorization.** Every operation is checked against one permission
   (or only a signed-in caller), and the change feed shows only resource
   types the caller may read. Roles are in
@@ -244,7 +253,18 @@ stored and its last characters.
 ### Audit log
 
 Every change made through the API, TerraLink or the command line records
-who made it (person, token, or Cirrus itself) in a hash-chained audit log.
+who made it (person, MCP client, or Cirrus itself) in a hash-chained audit log.
+For a person, `actor.via` says which credential was used, `session` or
+`token`, and `actor.run` is that session's or API token's ID. Entries written
+by version 0.3.0 and earlier name a token as `token <id>` in `actor.via`.
+Cirrus's own work is recorded under the name of the part that did it, such as
+`collector`, `rules` or `retention`.
+
+A change refused because its caller may not make it any more has the outcome
+`denied` and the reason `access_ended` (session, token, account or MCP client)
+or `permission_removed`. A refused change of one's own account has the outcome
+`failure` and the reason `account_changed`.
+
 `POST /api/v1/audit-events/verify` checks the chain for tampering.
 Retention cuts the chain from its oldest end, so what remains still
 verifies.

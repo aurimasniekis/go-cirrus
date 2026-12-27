@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/aurimasniekis/go-x/apperr"
-
 	"github.com/aurimasniekis/terraform-provider-terralink/sdk/link"
 	"github.com/aurimasniekis/terraform-provider-terralink/sdk/schema"
 
@@ -156,7 +154,8 @@ func clientInput(c clientState, idx locationIndex) (clients.Input, error) {
 type clientHandler struct{ *handlers }
 
 func (h *clientHandler) Create(ctx context.Context, req *link.CreateRequest) (*link.CreateResponse, error) {
-	if err := h.allow(ctx, identity.ClientsManage); err != nil {
+	ctx, err := h.allow(ctx, identity.ClientsManage)
+	if err != nil {
 		return nil, err
 	}
 	var cfg clientState
@@ -183,7 +182,8 @@ func (h *clientHandler) Create(ctx context.Context, req *link.CreateRequest) (*l
 }
 
 func (h *clientHandler) Read(ctx context.Context, req *link.ReadRequest) (*link.ReadResponse, error) {
-	if err := h.allow(ctx, identity.ClientsRead); err != nil {
+	ctx, err := h.allow(ctx, identity.ClientsRead)
+	if err != nil {
 		return nil, err
 	}
 	var prior clientState
@@ -206,7 +206,8 @@ func (h *clientHandler) Read(ctx context.Context, req *link.ReadRequest) (*link.
 }
 
 func (h *clientHandler) Update(ctx context.Context, req *link.UpdateRequest) (*link.UpdateResponse, error) {
-	if err := h.allow(ctx, identity.ClientsManage); err != nil {
+	ctx, err := h.allow(ctx, identity.ClientsManage)
+	if err != nil {
 		return nil, err
 	}
 	var cfg, prior clientState
@@ -234,25 +235,20 @@ func (h *clientHandler) Update(ctx context.Context, req *link.UpdateRequest) (*l
 	priv := readClientApplied(req.Private)
 	token := prior.Token
 	if deref64(cfg.TokenVersion) != deref64(prior.TokenVersion) {
-		raw, tok, err := h.s.Clients.IssueToken(ctx, c.ID, "terraform", 0)
+		// One change, and nothing that can fail after it: a failure leaves the
+		// old token in use and in Terraform's state, for the next apply.
+		raw, tok, err := h.s.Clients.ReplaceToken(ctx, c.ID, "terraform", priv.TokenID)
 		if err != nil {
-			return nil, h.fail(ctx, "issue an MCP client token", err, nil)
-		}
-		if priv.TokenID != "" {
-			if err := h.s.Clients.RevokeToken(ctx, c.ID, priv.TokenID); err != nil && apperr.CodeOf(err) != apperr.CodeNotFound {
-				h.s.Log.WarnContext(ctx, "terralink: revoke a replaced MCP client token", "error", err, "client", c.ID)
-			}
+			return nil, h.fail(ctx, "replace an MCP client token", err, nil)
 		}
 		token, priv.TokenID = &raw, tok.ID
-		if c, err = h.s.Clients.Get(ctx, c.ID); err != nil {
-			return nil, h.fail(ctx, "read an MCP client", err, nil)
-		}
 	}
 	return &link.UpdateResponse{State: clientOf(c, cfg, token, idx), Private: priv}, nil
 }
 
 func (h *clientHandler) Delete(ctx context.Context, req *link.DeleteRequest) error {
-	if err := h.allow(ctx, identity.ClientsManage); err != nil {
+	ctx, err := h.allow(ctx, identity.ClientsManage)
+	if err != nil {
 		return err
 	}
 	id, _ := req.Prior.String("id")
@@ -260,7 +256,8 @@ func (h *clientHandler) Delete(ctx context.Context, req *link.DeleteRequest) err
 }
 
 func (h *clientHandler) Import(ctx context.Context, req *link.ImportRequest) (*link.ImportResponse, error) {
-	if err := h.allow(ctx, identity.ClientsRead); err != nil {
+	ctx, err := h.allow(ctx, identity.ClientsRead)
+	if err != nil {
 		return nil, err
 	}
 	c, err := h.s.Clients.Get(ctx, req.ID)

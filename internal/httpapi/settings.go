@@ -116,7 +116,8 @@ func AddPublishing(ops *Operations, p Publishing) {
 		})
 	Add(ops, huma.Operation{OperationID: "test-pulse", Method: http.MethodPost, Path: "/publishing/pulse/test", Summary: "Connect to Pulse with the current settings", Tags: tags}, manage,
 		func(ctx context.Context, _ *struct{}) (*struct{ Body publish.PulseStatus }, error) {
-			return &struct{ Body publish.PulseStatus }{p.Pulse.Test(ctx)}, nil
+			s, err := p.Pulse.Test(ctx)
+			return &struct{ Body publish.PulseStatus }{s}, err
 		})
 	Add(ops, huma.Operation{OperationID: "list-published-events", Method: http.MethodGet, Path: "/publishing/events", Summary: "List recently published events", Tags: tags}, read,
 		func(ctx context.Context, in *struct {

@@ -66,7 +66,7 @@ func TestCollectEndToEnd(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	cat := catalog.New(st, builtin.Registry(), fc, log)
 	wx := wxstore.New(st)
-	ctx := store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "alice"})
+	ctx := store.Unconfirmed(store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "alice"}))
 	om, _ := cat.CreateProvider(ctx, catalog.ProviderInput{Type: "open_meteo"})
 	lt, _ := cat.CreateProvider(ctx, catalog.ProviderInput{Type: "meteo_lt", Config: provider.Config{RatePerMinute: 6000}})
 	_, _ = cat.CreateProvider(ctx, catalog.ProviderInput{Type: "meteoalarm"})

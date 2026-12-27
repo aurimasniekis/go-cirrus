@@ -61,7 +61,7 @@ type env struct {
 func setup(t *testing.T) *env {
 	st := storetest.Open(t)
 	cat := catalog.New(st, builtin.Registry(), fetch.New(fetch.Options{}), slog.New(slog.DiscardHandler))
-	e := &env{ctx: store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"}),
+	e := &env{ctx: store.Unconfirmed(store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"})),
 		now: time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)}
 	e.in = &fake{fresh: weather.Fresh, now: &e.now}
 	e.svc = rules.New(st, cat, e.in)

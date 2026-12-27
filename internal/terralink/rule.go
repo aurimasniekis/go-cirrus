@@ -138,7 +138,8 @@ func (h *ruleHandler) failRule(ctx context.Context, what string, err error) erro
 }
 
 func (h *ruleHandler) Create(ctx context.Context, req *link.CreateRequest) (*link.CreateResponse, error) {
-	if err := h.allow(ctx, identity.RulesManage); err != nil {
+	ctx, err := h.allow(ctx, identity.RulesManage)
+	if err != nil {
 		return nil, err
 	}
 	var cfg ruleState
@@ -161,7 +162,8 @@ func (h *ruleHandler) Create(ctx context.Context, req *link.CreateRequest) (*lin
 }
 
 func (h *ruleHandler) Read(ctx context.Context, req *link.ReadRequest) (*link.ReadResponse, error) {
-	if err := h.allow(ctx, identity.RulesRead); err != nil {
+	ctx, err := h.allow(ctx, identity.RulesRead)
+	if err != nil {
 		return nil, err
 	}
 	var prior ruleState
@@ -184,7 +186,8 @@ func (h *ruleHandler) Read(ctx context.Context, req *link.ReadRequest) (*link.Re
 }
 
 func (h *ruleHandler) Update(ctx context.Context, req *link.UpdateRequest) (*link.UpdateResponse, error) {
-	if err := h.allow(ctx, identity.RulesManage); err != nil {
+	ctx, err := h.allow(ctx, identity.RulesManage)
+	if err != nil {
 		return nil, err
 	}
 	var cfg, prior ruleState
@@ -213,7 +216,8 @@ func (h *ruleHandler) Update(ctx context.Context, req *link.UpdateRequest) (*lin
 }
 
 func (h *ruleHandler) Delete(ctx context.Context, req *link.DeleteRequest) error {
-	if err := h.allow(ctx, identity.RulesManage); err != nil {
+	ctx, err := h.allow(ctx, identity.RulesManage)
+	if err != nil {
 		return err
 	}
 	id, _ := req.Prior.String("id")
@@ -221,7 +225,8 @@ func (h *ruleHandler) Delete(ctx context.Context, req *link.DeleteRequest) error
 }
 
 func (h *ruleHandler) Import(ctx context.Context, req *link.ImportRequest) (*link.ImportResponse, error) {
-	if err := h.allow(ctx, identity.RulesRead); err != nil {
+	ctx, err := h.allow(ctx, identity.RulesRead)
+	if err != nil {
 		return nil, err
 	}
 	r, err := h.s.Rules.Get(ctx, req.ID)

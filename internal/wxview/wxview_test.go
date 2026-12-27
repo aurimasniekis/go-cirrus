@@ -31,7 +31,7 @@ type fixture struct {
 
 func setup(t *testing.T) *fixture {
 	st := storetest.Open(t)
-	f := &fixture{ctx: store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"}), wx: wxstore.New(st)}
+	f := &fixture{ctx: store.Unconfirmed(store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"})), wx: wxstore.New(st)}
 	f.cat = catalog.New(st, builtin.Registry(), fetch.New(fetch.Options{}), slog.New(slog.DiscardHandler))
 	f.view = wxview.New(st, f.cat, f.wx)
 	f.now = time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)

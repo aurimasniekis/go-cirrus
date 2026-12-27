@@ -532,15 +532,17 @@ func (c *Catalog) Seed(ctx context.Context, types []string) error {
 			return fmt.Errorf("add provider %s: %w", t, err)
 		}
 	}
-	_, err := c.st.Write().ExecContext(ctx, `INSERT INTO settings (section, value, updated_at) VALUES (?, '{}', ?)`, seededKey, time.Now().UnixMilli())
+	_, err := c.st.Exec(ctx, "provider.seed", `INSERT INTO settings (section, value, updated_at) VALUES (?, '{}', ?)`, seededKey, time.Now().UnixMilli())
 	return err
 }
 
 // rebindAll binds every active location to the sites and warning areas of
 // the providers as they now are: a provider added (or enabled, or given a
 // new endpoint) after the locations would otherwise know none of them. It
-// reads only stored sites and embedded areas, never the network.
+// reads only stored sites and embedded areas, never the network. It follows
+// from a change that is stored already, so it confirms nobody.
 func (c *Catalog) rebindAll(ctx context.Context) {
+	ctx = store.Unconfirmed(ctx)
 	locs, err := c.Locations(ctx, LocationFilter{})
 	if err != nil {
 		c.log.WarnContext(ctx, "list locations to rebind", "error", err)
