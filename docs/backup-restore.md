@@ -103,12 +103,14 @@ Before you stop anything, you can
    it in place too.
 4. **Check the master key.** The data directory must hold the
    `master.key` that belongs to this database, or `secrets.master_key`
-   must be that key.
+   must be that key. If neither is there, Cirrus creates a new
+   `master.key` and refuses the database; replace that file with the
+   right key.
 5. **Check ownership.** In the container the files must belong to UID
    65532. A `master.key` put back by hand needs the same owner and must
    not be readable by anyone else: Cirrus refuses a key that another user
-   owns or that group or others can read. The commands also work when
-   there is no `master.key`:
+   owns or that group or others can read. Run these in the data
+   directory; they also work when there is no `master.key`:
 
    ```sh
    chown 65532:65532 cirrus.db*
@@ -134,8 +136,9 @@ Before you stop anything, you can
 
    If you cannot sign in, stop Cirrus, make a local administrator, start
    Cirrus again, and delete the account afterwards under Settings →
-   Users & Access. With Compose, read the password first (in bash or
-   zsh; it is not shown as you type), then create the account:
+   Users & Access. With Compose, read a password of at least 12
+   characters first (in bash or zsh; it is not shown as you type), then
+   create the account:
 
    ```sh
    read -rs password
@@ -155,23 +158,28 @@ After a restore:
   started since. Collection catches up where providers keep history
   (backfills can be started from the web interface or `/api/v1/backfills`);
   forecasts from the gap are not recoverable.
-- API tokens revoked after the backup was made work again, so check the API
-  tokens and revoke those again.
+- Access removed after the backup was made works again: API tokens, MCP
+  client tokens, disabled or deleted users and old passwords. Remove it
+  again.
 - Clients of the [change feed](integrations.md#change-feed) receive a
   `gap` event and re-read what they cache.
 
 ### Trying a restore on a copy
 
-The copy runs on an internal Docker network: it has no route out, so
-it reaches neither the providers nor anything else beyond the Docker
-host, but the host can open it. It can still reach services on the host
-that listen on all addresses, through the network's gateway (here
-`172.31.250.1`). Reaching the copy
-this way needs Linux and a Docker daemon that runs as root, not Docker
-Desktop or rootless Docker.
+The copy runs on an internal Docker network. It cannot reach the
+providers, Pulse or webhooks elsewhere, only services on the Docker host
+that listen on all addresses (through `172.31.250.1`). The host can open
+the copy. This needs Linux and a Docker daemon that runs as root, not
+Docker Desktop or rootless Docker.
 
-Run these as root on the Docker host. Put the backup in `/restore/data`
-as in steps 3 and 4, then:
+Run these as root on the Docker host. **Copy** the backup, and
+`master.key`, into the new directory `/restore/data` as in steps 3 and 4;
+keep the originals. The copy changes while it runs, so use the original
+backup for the real restore.
+
+If the master key comes from `secrets.master_key`, save it as
+`/restore/data/master.key` for this test. Copy it from its file or paste
+it in an editor; don't type it on a command line. Then:
 
 ```sh
 chown -R 65532:65532 /restore/data
@@ -181,8 +189,9 @@ docker network create --internal --subnet 172.31.250.0/24 cirrus-test
 
 Use another subnet and addresses if this one is taken. To sign in you
 need a password of an account in the backup; single sign-on does not work
-on the copy. Without one, make a local administrator now, under a name
-that is not taken yet (usernames ignore case):
+on the copy. Without one, make a local administrator now, with a
+password of at least 12 characters and a name that is not taken yet
+(usernames ignore case):
 
 ```sh
 read -rs password
@@ -205,18 +214,14 @@ docker run -d --name cirrus-test --network cirrus-test --ip 172.31.250.10 \
   -v /restore/data:/data ghcr.io/aurimasniekis/cirrus:<version>
 ```
 
-If the master key comes from `secrets.master_key` rather than
-`master.key`, add `-v /path/to/key-file:/run/secrets/master_key:ro -e
-CIRRUS_SECRETS_MASTER_KEY_FILE=/run/secrets/master_key` to both
-`docker run` commands, with a file that UID 65532 can read.
-
 After a few seconds, open `http://172.31.250.10:8090` in a browser on
 the host and check it as in step 7.
 `curl http://172.31.250.10:8090/readyz` answers 200 with the status
 `ready`. If the backup has Pulse configured, the copy cannot reach it,
 and the status may be `degraded`, still with 200.
 
-Then remove the copy, which holds your data and possibly the master key:
+Then remove the copy, which holds your data and the master key. Check
+first that the original backup and key are still where you keep them:
 
 ```sh
 docker rm -f cirrus-test
