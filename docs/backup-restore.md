@@ -92,19 +92,70 @@ it is only taken when the schema changes.
 1. **Stop Cirrus.**
 2. **Move the current files away:** `cirrus.db`, `cirrus.db-wal` and
    `cirrus.db-shm`.
-3. **Put the backup in place** as `cirrus.db` (with its `cirrus.db-wal`
-   if the backup has one).
+3. **Put the backup in place** as `cirrus.db`. A backup may be an
+   encrypted or compressed file with a dated name, such as
+   `cirrus-20261227-1800.db`, or the archive of the offline method.
+   Decrypt or unpack it first, into an empty directory, and name the
+   database file `cirrus.db`. If the backup has a `cirrus.db-wal`, put
+   it in place too.
 4. **Check the master key.** The data directory must hold the
    `master.key` that belongs to this database, or `secrets.master_key`
    must be that key.
 5. **Check ownership.** In the container the files must belong to UID
-   65532 (`chown 65532:65532 cirrus.db*`).
-6. **Start Cirrus** with the same version that made the backup, or a newer
-   one. A newer version migrates the database, taking a pre-migration
-   snapshot first. An older version refuses a database whose schema is
-   newer than it knows.
+   65532. A `master.key` put back by hand needs the same owner and must
+   not be readable by anyone else: Cirrus refuses a key that another user
+   owns or that group or others can read. The commands also work when
+   there is no `master.key`:
+
+   ```sh
+   chown 65532:65532 cirrus.db*
+   if [ -e master.key ]; then
+     chown 65532:65532 master.key && chmod 600 master.key
+   fi
+   ```
+
+6. **Start Cirrus** with the same version that made the backup, or a
+   newer one. A newer version migrates the database, taking a
+   pre-migration snapshot first. An older version refuses a database
+   whose schema is newer than it knows.
+
+   Starting has effects outside the copy. Events still waiting in the
+   restored outbox and pending webhook deliveries are sent again. They
+   keep their event IDs, so consumers that deduplicate by ID ignore
+   repeats. Weather collection starts against the providers. So try the
+   restore first, on a copy of the data directory with no network access:
+
+   ```sh
+   docker run -d --name cirrus-test --network none \
+     -v /restore/data:/data ghcr.io/aurimasniekis/cirrus:<version>
+   docker exec cirrus-test /usr/local/bin/cirrus healthcheck
+   docker stop cirrus-test
+   ```
+
+   Without a network, Pulse cannot be reached, so `/readyz` reports Pulse
+   as `degraded`. It still answers 200, because Pulse is optional. On the
+   copy that is expected. Then start the real restore.
+
 7. **Check it:** `/readyz` answers 200, you can sign in, and
    `POST /api/v1/audit-events/verify` reports an intact audit log.
+
+   Single sign-on may not work on a copy, because the identity provider
+   sends people back to the real external URL. Then make a local
+   administrator. `create-admin` needs the server stopped, because the
+   database lock lets only one process open the database. Stop the test
+   copy or Cirrus first, then run:
+
+   ```sh
+   printf '%s\n' 'choose-a-long-password' |
+     docker run --rm -i --network none -v /restore/data:/data \
+     ghcr.io/aurimasniekis/cirrus:<version> \
+     create-admin -username restore-check
+   ```
+
+   The name must not be taken yet; usernames are unique, without regard to
+   case. Start Cirrus again and sign in with that account. On a real
+   restore, use the data volume of the installation instead, and delete
+   the account afterwards under Settings → Users.
 
 After a restore:
 
@@ -117,9 +168,6 @@ After a restore:
   tokens and revoke those again.
 - Clients of the [change feed](integrations.md#change-feed) receive a
   `gap` event and re-read what they cache.
-- Events still waiting in the restored outbox and in pending webhook
-  deliveries are sent again. They keep their event IDs, so consumers that
-  deduplicate by ID ignore repeats.
 
 ## Retention
 
