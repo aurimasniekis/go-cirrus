@@ -1,8 +1,6 @@
 package httpapi
 
 import (
-	"context"
-
 	"github.com/aurimasniekis/go-x/auth/rbac"
 
 	"github.com/aurimasniekis/go-cirrus/internal/identity"
@@ -27,9 +25,9 @@ var visibility = map[string]rbac.Permission{
 	"published_event": identity.PublishingRead,
 }
 
-// MaySee reports whether the caller may learn that a resource of this kind
-// changed. An unknown kind is visible to nobody.
-func MaySee(ctx context.Context, kind string) bool {
-	perm, ok := visibility[kind]
-	return ok && Can(perm).Check(ctx) == nil
+// ShownBy returns the permission it takes to learn that a resource of this
+// kind changed. An unknown kind is visible to nobody.
+func ShownBy(kind string) (perm rbac.Permission, known bool) {
+	perm, known = visibility[kind]
+	return perm, known
 }

@@ -6,29 +6,41 @@ generated from Conventional Commits by the release workflow.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
 ### Changed
 
 - A change is stored only while its caller may make it. The session or token, the account and the permission are
   confirmed again in the transaction that writes, for people, API tokens, Terraform and what an MCP client's question
   stores. A request that was let in can be answered `401` or `403`; nothing of the refused change is stored and the
-  audit log records it as `denied`, with the reason `access_ended` or `permission_removed`.
-- Changes of one's own account and API tokens are stored only while the session that asks is still valid; a refused one
-  is in the audit log as `failure` with the reason `account_changed`.
+  audit log records it as `denied`, with the reason `access_ended` or `permission_removed`. Changes people make to
+  their own account and API tokens also need a session that is still valid when they are stored; a refused one is in the
+  audit log as `failure` with the reason `account_changed`.
 - An administrator's reset of a user's two-factor authentication ends all of that user's sessions.
 - An administrator's reset of a user's password or two-factor authentication, and disabling or deleting the account,
-  revoke all of that user's API tokens permanently: scripts and Terraform need a new token. A password people change
-  themselves keeps their tokens. The audit entry says how many in its `tokens_revoked` detail. Tokens of an account that
-  is disabled already are revoked the next time the account is changed.
-- Terraform's replacement of an MCP client token (`token_version`) issues the new token and revokes the old one in one
-  change: if that fails, the apply fails and the old token stays.
+  revoke all of that user's API tokens permanently: scripts and Terraform that use them need a new token. The audit
+  entry gives the number in its `tokens_revoked` detail. If an account is disabled already, its tokens are revoked the
+  next time the account is changed. People who change their own password keep their tokens.
 - Unlinking a single sign-on identity ends the user's other sessions that signed in through that issuer.
-- Linking an identity to an account with two-factor authentication needs a session that passed the second factor.
+- Linking a single sign-on identity to an account with two-factor authentication needs a session that passed the second
+  factor.
 - If the other sessions cannot be ended after a password change, all of the user's sessions end.
-- An `Authorization` header of a scheme other than `Bearer`, such as `Basic`, is ignored, and the session counts.
-  `Bearer` without a token is answered with `401`.
-- In the audit log, `actor.via` is `session` or `token` and `actor.run` holds its ID. Entries written by earlier
-  versions keep `token <id>` in `actor.via`. Cirrus's own work, such as automatic backfills, is recorded under the name
-  of the part that did it.
+- Terraform's replacement of an MCP client token (`token_version`) issues the new token and revokes the old one in one
+  step: if that fails, the apply fails and the old token stays.
+- An `Authorization` header with a scheme other than `Bearer`, such as `Basic`, is ignored, and the request is
+  authenticated by its session. `Bearer` without a token is answered with `401`.
+- In the audit log, `actor.via` is `session` or `token`, and `actor.run` holds the ID of that session or API token.
+  Entries written by earlier versions keep `token <id>` in `actor.via`. Cirrus's own work, such as automatic backfills,
+  is recorded under the name of the part that did it.
+- An open change stream (`GET /api/v1/changes`) follows the caller's current roles, with a session and with an API
+  token. It closes when the session ends (at once after a sign-out), within 30 seconds after an API token is revoked or
+  expires, and when the server shuts down.
+- The change stream's `end` event is gone: treat a closed connection as the end, and reconnect after the last change
+  received.
+- An MCP subscription (`subscriptions/listen`) ends within 30 seconds when its token is revoked or expires, or its
+  client is disabled, deleted or expires.
+- The web interface waits longer between tries when live updates close right after they open, and reads everything again
+  when it missed changes before the first connection.
 
 ## [0.3.0] - 2026-12-26
 
@@ -94,7 +106,8 @@ The first release.
 - Documentation: installation, configuration, architecture, weather model, providers, data licensing, events, Pulse,
   integrations, MCP, TerraLink and backup and restore.
 
-[Unreleased]: https://github.com/aurimasniekis/go-cirrus/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/aurimasniekis/go-cirrus/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/aurimasniekis/go-cirrus/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/aurimasniekis/go-cirrus/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aurimasniekis/go-cirrus/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/aurimasniekis/go-cirrus/releases/tag/v0.1.0

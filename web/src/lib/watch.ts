@@ -4,12 +4,14 @@ import { apiURL } from './api/client'
 /**
  * Live changes: one EventSource on GET /api/v1/changes (go-x changefeed).
  * `position` gives the sequence number to resume from, `change` names a
- * resource that changed, `gap` says changes were missed for good, and `end`
- * that the session is over.
+ * resource that changed, and `gap` says changes were missed for good.
  *
- * Reconnecting is done here instead of by the browser, to back off and to
- * stop when the session ended: a refused stream is a bare error to
- * EventSource, so after one the client asks `checkSession`.
+ * The server closes the stream when the session ends or gets a new cookie and
+ * when it shuts down. Reconnecting is done here instead of by the browser, to
+ * back off and to stop when the session ended: a closed or refused stream is a
+ * bare error to EventSource, so after one the client asks `checkSession`. It
+ * waits first. A new password closes the streams of every tab before the
+ * browser has the new cookie, and a request with the old one signs out.
  */
 
 export type WatchState = 'idle' | 'connecting' | 'online' | 'reconnecting'
@@ -34,7 +36,7 @@ export interface WatchOptions {
   /** Changes were missed: everything shown may be stale. */
   onGap: () => void
   onState?: (s: WatchState) => void
-  /** Whether the session still holds, asked after an error. A throw means "unknown", and the stream retries. */
+  /** Whether the session still holds, asked before a stream that closed is opened again. A throw means "unknown", and the stream retries. */
   checkSession: () => Promise<boolean>
   createEventSource?: (url: string) => EventSourceLike
   random?: () => number
@@ -46,11 +48,17 @@ export function backoffDelay(n: number, random: () => number = Math.random): num
   return Math.round(full / 2 + (random() * full) / 2)
 }
 
+/** A stream that stayed open this long worked: the next wait is the shortest again. */
+export const STEADY_MS = 10_000
+/** The session is asked for this long after a stream closed, however long the wait before the next one is. */
+const CHECK_MS = 1000
+
 export function createWatch(o: WatchOptions) {
   const make = o.createEventSource ?? ((url: string): EventSourceLike => new EventSource(url) as unknown as EventSourceLike)
   let source: EventSourceLike | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let attempt = 0
+  let openedAt: number | undefined
   let last: number | undefined
   let running = false
 
@@ -59,18 +67,22 @@ export function createWatch(o: WatchOptions) {
     o.onState?.(attempt ? 'reconnecting' : 'connecting')
     const src = make(apiURL('/changes', last === undefined ? { live: 1 } : { after: last }))
     source = src
+    openedAt = undefined
+    // Without a position to resume from, what changed since the first try is unknown.
+    const missed = attempt > 0 && last === undefined
     const on = (type: string, fn: (data: string, id: string) => void) =>
       src.addEventListener(type, (e) => {
         if (source === src) fn(e.data, e.lastEventId)
       })
     const online = () => {
-      attempt = 0
+      openedAt ??= Date.now()
       o.onState?.('online')
     }
     on('open', online)
     on('position', (data) => {
       last = (JSON.parse(data) as { seq: number }).seq
       online()
+      if (missed) o.onGap()
     })
     on('change', (data) => {
       const c = JSON.parse(data) as ChangeEvent
@@ -78,20 +90,31 @@ export function createWatch(o: WatchOptions) {
       o.onChange(c)
     })
     on('gap', () => o.onGap())
-    on('end', () => failed(src))
-    src.onerror = () => failed(src)
+    src.onerror = () => closed(src)
   }
 
-  function failed(src: EventSourceLike) {
+  function closed(src: EventSourceLike) {
     if (source !== src) return
     src.close()
     source = undefined
     o.onState?.('reconnecting')
+    if (openedAt !== undefined && Date.now() - openedAt >= STEADY_MS) attempt = 0
     const wait = backoffDelay(attempt++, o.random)
-    const retry = () => {
-      if (running && !source && timer === undefined) timer = setTimeout(connect, wait)
+    const first = Math.min(wait, CHECK_MS)
+    timer = setTimeout(() => check(wait - first), first)
+  }
+
+  /** Stops when the session is over, and else connects after the rest of the wait. */
+  function check(rest: number) {
+    const mine = timer
+    const go = (ok: boolean) => {
+      // Stopped or connected meanwhile.
+      if (!running || source || timer !== mine) return
+      if (!ok) stop()
+      else if (rest) timer = setTimeout(connect, rest)
+      else connect()
     }
-    o.checkSession().then((ok) => (ok ? retry() : stop()), retry)
+    o.checkSession().then(go, () => go(true))
   }
 
   function stop() {

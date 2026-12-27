@@ -58,6 +58,7 @@ func (a *App) mountAgents(mux *http.ServeMux, version string) error {
 	if err != nil {
 		return err
 	}
+	srv.MCP().AddReceivingMiddleware(a.endListenWithClient)
 	h := srv.Handler(mcpserver.HandlerOptions{
 		Realm: "cirrus",
 		Authenticate: func(r *http.Request) bool {

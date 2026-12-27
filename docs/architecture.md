@@ -189,6 +189,15 @@ All run inside the server process, started by `App.Run`.
   (or only a signed-in caller), and the change feed shows only resource
   types the caller may read. Roles are in
   [installation](installation.md#the-first-administrator).
+- **Open change streams** (`internal/app/streams.go`) follow the caller's
+  roles and close with the session or token. A stream remembers the roles it
+  read from the database. Whatever changes the roles or the state of an account
+  writes a `user` entry to the change feed in the same transaction, so the
+  stream reads them again when it reaches one of its caller's own account,
+  before it decides about that entry and those after it. New code that changes
+  roles must record the change too. If the roles cannot be read, the stream
+  closes before the change it could not decide about, and the client resumes
+  there.
 - **TerraLink** also needs `terralink:manage`, which only administrators
   hold, so an ordinary token cannot change configuration through
   Terraform.
@@ -206,6 +215,8 @@ All run inside the server process, started by `App.Run`.
   and the location's privacy allow, and history no further back than the
   client's limit.
 - Requests are rate limited per client and logged without answer bodies.
+- An open MCP subscription ends with its token or client, checked every 30
+  seconds (`internal/app/listen.go`).
 - Provider texts (place names, warning texts) are returned as data, with a
   notice that they are not instructions.
 

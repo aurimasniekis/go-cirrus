@@ -560,22 +560,41 @@ func (c Client) MayUse(tool string) bool { return len(c.Tools) == 0 || slices.Co
 // (the point's temporary location, and that its data is wanted now).
 func (s *Service) Confirm(ctx context.Context, tx *sqlitedb.Tx, c Client, tool string) error {
 	t, err := s.records.GetTx(ctx, tx, c.tokenID)
-	if errors.Is(err, token.ErrNotFound) || err == nil && !t.Active(time.Now()) {
-		return store.ErrAccessEnded
-	}
+	now, err := holder(ctx, tx, t, err)
 	if err != nil {
 		return err
 	}
-	now, err := scan(tx.QueryRowContext(ctx, `SELECT `+cols+` FROM mcp_clients WHERE id = ?`, t.OwnerID))
-	switch {
-	case errors.Is(err, sql.ErrNoRows) || err == nil && !now.active():
-		return store.ErrAccessEnded
-	case err != nil:
-		return err
-	case !now.ArbitraryLocations || !now.MayUse(tool):
+	if !now.ArbitraryLocations || !now.MayUse(tool) {
 		return store.ErrNotAllowed
 	}
 	return nil
+}
+
+// StillValid checks that the token and the client of an authenticated request
+// still are, for what stays open. It answers store.ErrAccessEnded or the error
+// that kept it from telling.
+func (s *Service) StillValid(ctx context.Context, c Client) error {
+	t, err := s.records.Get(ctx, c.tokenID)
+	_, err = holder(ctx, s.st.Read(), t, err)
+	return err
+}
+
+// holder reads the client of a token that was looked up with err. It answers
+// store.ErrAccessEnded unless both are in force.
+func holder(ctx context.Context, q interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}, t token.Record[Scope], err error) (Client, error) {
+	if errors.Is(err, token.ErrNotFound) || err == nil && !t.Active(time.Now()) {
+		return Client{}, store.ErrAccessEnded
+	}
+	if err != nil {
+		return Client{}, err
+	}
+	now, err := scan(q.QueryRowContext(ctx, `SELECT `+cols+` FROM mcp_clients WHERE id = ?`, t.OwnerID))
+	if errors.Is(err, sql.ErrNoRows) || err == nil && !now.active() {
+		return Client{}, store.ErrAccessEnded
+	}
+	return now, err
 }
 
 // Granted reports whether the client may use a location.

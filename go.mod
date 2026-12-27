@@ -36,7 +36,6 @@ require (
 	github.com/aurimasniekis/go-x/sqlitedb v0.3.1
 	github.com/aurimasniekis/go-x/sqlkeystore v0.2.0
 	github.com/aurimasniekis/go-x/sqlmigrate v0.3.0
-	github.com/aurimasniekis/go-x/sse v0.1.0
 	github.com/aurimasniekis/go-x/ulid v0.3.0
 	github.com/aurimasniekis/terraform-provider-terralink/sdk v0.2.0
 	github.com/danielgtaylor/huma/v2 v2.41.0
@@ -55,6 +54,7 @@ require (
 	github.com/aurimasniekis/go-x/backoff v0.2.0 // indirect
 	github.com/aurimasniekis/go-x/clock v0.1.1 // indirect
 	github.com/aurimasniekis/go-x/redact v0.1.2 // indirect
+	github.com/aurimasniekis/go-x/sse v0.1.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/bmatcuk/doublestar/v4 v4.6.1 // indirect
 	github.com/casbin/casbin/v2 v2.135.0 // indirect

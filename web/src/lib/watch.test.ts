@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { backoffDelay, createWatch, type ChangeEvent, type EventSourceLike, type WatchState } from './watch'
+import { STEADY_MS, backoffDelay, createWatch, type ChangeEvent, type EventSourceLike, type WatchState } from './watch'
 
 class FakeSource implements EventSourceLike {
   static all: FakeSource[] = []
@@ -29,6 +29,7 @@ describe('createWatch', () => {
   let session: boolean | Error
   let states: WatchState[]
   let seen: number[]
+  let checks: number
   const onGap = vi.fn()
   let watch: ReturnType<typeof createWatch>
 
@@ -38,12 +39,13 @@ describe('createWatch', () => {
     session = true
     states = []
     seen = []
+    checks = 0
     onGap.mockReset()
     watch = createWatch({
       onChange: (c) => seen.push(c.seq),
       onGap,
       onState: (s) => states.push(s),
-      checkSession: () => (session instanceof Error ? Promise.reject(session) : Promise.resolve(session)),
+      checkSession: () => (checks++, session instanceof Error ? Promise.reject(session) : Promise.resolve(session)),
       createEventSource: (u) => new FakeSource(u),
       random: () => 1,
     })
@@ -73,8 +75,9 @@ describe('createWatch', () => {
     expect(FakeSource.last.url).toBe('/api/v1/changes?after=0')
   })
 
-  it('backs off, and starts over after a success', async () => {
+  it('backs off, also from a stream that closes as soon as it opens, and starts over after a steady one', async () => {
     for (const wait of [1000, 2000, 4000]) {
+      FakeSource.last.emit('open')
       FakeSource.last.onerror?.()
       const n = FakeSource.all.length
       await vi.advanceTimersByTimeAsync(wait - 1)
@@ -83,16 +86,54 @@ describe('createWatch', () => {
       expect(FakeSource.all).toHaveLength(n + 1)
     }
     FakeSource.last.emit('open')
+    await vi.advanceTimersByTimeAsync(STEADY_MS)
     FakeSource.last.onerror?.()
     const n = FakeSource.all.length
     await vi.advanceTimersByTimeAsync(1000)
     expect(FakeSource.all).toHaveLength(n + 1)
   })
 
-  it.each(['end', 'error'])('stops when the session is over (%s)', async (how) => {
+  it('is online again after a normal close', async () => {
+    FakeSource.last.emit('position', { seq: 7 })
+    FakeSource.last.onerror?.()
+    expect(states.at(-1)).toBe('reconnecting')
+    await vi.advanceTimersByTimeAsync(1000)
+    FakeSource.last.emit('open')
+    expect(states.at(-1)).toBe('online')
+    expect(onGap).not.toHaveBeenCalled()
+  })
+
+  it('asks for the session only after the wait, when the browser has a new cookie', async () => {
+    FakeSource.last.onerror?.()
+    await vi.advanceTimersByTimeAsync(999)
+    expect(checks).toBe(0)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(checks).toBe(1)
+    expect(FakeSource.all).toHaveLength(2)
+  })
+
+  it('notices the end of the session early in a long wait', async () => {
+    for (const wait of [1000, 2000, 4000]) {
+      FakeSource.last.onerror?.()
+      await vi.advanceTimersByTimeAsync(wait)
+    }
     session = false
-    if (how === 'end') FakeSource.last.emit('end')
-    else FakeSource.last.onerror?.()
+    FakeSource.last.onerror?.()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(states.at(-1)).toBe('idle')
+  })
+
+  it('reports a gap when the first tries never told a position', async () => {
+    FakeSource.last.onerror?.()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(FakeSource.last.url).toBe('/api/v1/changes?live=1')
+    FakeSource.last.emit('position', { seq: 7 })
+    expect(onGap).toHaveBeenCalledOnce()
+  })
+
+  it('stops when the session is over', async () => {
+    session = false
+    FakeSource.last.onerror?.()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(FakeSource.all).toHaveLength(1)
     expect(states.at(-1)).toBe('idle')
