@@ -602,7 +602,9 @@ func (s *Service) Evaluate(ctx context.Context, locationID string) error {
 			if locationID != "" && l.ID != locationID {
 				continue
 			}
-			if err := s.step(ctx, r, l); err != nil {
+			if err := s.step(ctx, r, l); store.Denied(err) {
+				return err // the same for every other rule
+			} else if err != nil {
 				errs = append(errs, err)
 			}
 		}

@@ -17,7 +17,7 @@ import (
 // removed while it stays enabled.
 func TestPulseNeedsCredentials(t *testing.T) {
 	st := storetest.Open(t)
-	ctx := store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"})
+	ctx := store.Unconfirmed(store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"}))
 	p := settings.Default[settings.Pulse]()
 	p.Enabled = true
 	if _, err := settings.Put(ctx, st, p, nil); apperr.CodeOf(err) != apperr.CodeInvalid {

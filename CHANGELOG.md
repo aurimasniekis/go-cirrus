@@ -6,6 +6,29 @@ generated from Conventional Commits by the release workflow.
 
 ## [Unreleased]
 
+### Changed
+
+- A change is stored only while its caller may make it. The session or token, the account and the permission are
+  confirmed again in the transaction that writes, for people, API tokens, Terraform and what an MCP client's question
+  stores. A request that was let in can be answered `401` or `403`; nothing of the refused change is stored and the
+  audit log records it as `denied`, with the reason `access_ended` or `permission_removed`.
+- Changes of one's own account and API tokens are stored only while the session that asks is still valid; a refused one
+  is in the audit log as `failure` with the reason `account_changed`.
+- An administrator's reset of a user's two-factor authentication ends all of that user's sessions.
+- An administrator's reset of a user's password or two-factor authentication, and disabling or deleting the account,
+  revoke all of that user's API tokens permanently: scripts and Terraform need a new token. A password people change
+  themselves keeps their tokens. The audit entry says how many in its `tokens_revoked` detail.
+- Terraform's replacement of an MCP client token (`token_version`) issues the new token and revokes the old one in one
+  change: if that fails, the apply fails and the old token stays.
+- Unlinking a single sign-on identity ends the user's other sessions that signed in through that issuer.
+- Linking an identity to an account with two-factor authentication needs a session that passed the second factor.
+- If the other sessions cannot be ended after a password change, all of the user's sessions end.
+- An `Authorization` header of a scheme other than `Bearer`, such as `Basic`, is ignored, and the session counts.
+  `Bearer` without a token is answered with `401`.
+- In the audit log, `actor.via` is `session` or `token` and `actor.run` holds its ID. Entries written by earlier
+  versions keep `token <id>` in `actor.via`. Cirrus's own work, such as automatic backfills, is recorded under the name
+  of the part that did it.
+
 ## [0.3.0] - 2026-12-26
 
 ### Changed

@@ -16,6 +16,8 @@ import (
 	"github.com/aurimasniekis/go-x/auth/webapi"
 	"github.com/aurimasniekis/go-x/humakit"
 	"github.com/aurimasniekis/go-x/mcpserver"
+
+	"github.com/aurimasniekis/go-cirrus/internal/store"
 )
 
 // Prefix is the path of the API.
@@ -97,8 +99,16 @@ func Add[I, O any](ops *Operations, op huma.Operation, rule Rule, h func(context
 			op.Description = joinParagraphs(op.Description, "Requires `"+rule.perm.String()+"`.")
 		}
 	}
+	var need []rbac.Permission
+	if rule.perm != (rbac.Permission{}) {
+		need = append(need, rule.perm)
+	}
 	ops.register = append(ops.register, func(api huma.API) {
 		huma.Register(api, op, func(ctx context.Context, in *I) (*O, error) {
+			if !rule.public {
+				// What a change of this operation needs, asked again when it is stored.
+				ctx = store.Require(ctx, need...)
+			}
 			out, err := h(ctx, in)
 			if err != nil {
 				return nil, humakit.Problem(err)

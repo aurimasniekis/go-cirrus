@@ -483,7 +483,8 @@ func (c *Catalog) CreateLocation(ctx context.Context, in LocationInput) (Locatio
 	if err != nil {
 		return Location{}, err
 	}
-	if err := c.AutoBind(ctx, id); err != nil {
+	// Follows from the stored location, as after a move or a new binding below.
+	if err := c.AutoBind(store.Unconfirmed(ctx), id); err != nil {
 		c.log.Warn("binding stations failed", "location", in.Slug, "error", err)
 	}
 	c.changed()
@@ -574,7 +575,7 @@ func (c *Catalog) UpdateLocation(ctx context.Context, ref string, in LocationInp
 		return cur, err
 	}
 	if moved {
-		if err := c.AutoBind(ctx, cur.ID); err != nil {
+		if err := c.AutoBind(store.Unconfirmed(ctx), cur.ID); err != nil {
 			c.log.Warn("binding stations failed", "location", in.Slug, "error", err)
 		}
 	}
@@ -589,7 +590,7 @@ func (c *Catalog) RemoveLocation(ctx context.Context, ref string) error {
 	if err != nil {
 		return err
 	}
-	err = c.st.Tx(ctx, "location.remove", func(tx *sqlitedb.Tx) error {
+	err = c.st.Tx(ctx, "location.delete", func(tx *sqlitedb.Tx) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE locations SET removed_at = ?, version = version + 1, updated_at = ? WHERE id = ?`,
 			tx.NowMillis(), tx.NowMillis(), l.ID); err != nil {
 			return err
@@ -705,7 +706,7 @@ func (c *Catalog) Bind(ctx context.Context, ref string, in BindInput) (Location,
 		return l, err
 	}
 	if in.Code == "" {
-		if err := c.AutoBind(ctx, l.ID); err != nil {
+		if err := c.AutoBind(store.Unconfirmed(ctx), l.ID); err != nil {
 			return l, err
 		}
 	}
@@ -1073,7 +1074,7 @@ func (c *Catalog) Temporary(ctx context.Context, lat, lon float64, name, timezon
 			return l, err
 		}
 		if l.Kind == KindTemporary {
-			_, err = c.st.Write().ExecContext(ctx, `UPDATE locations SET expires_at = ? WHERE id = ? AND kind = 'temporary'`,
+			_, err = c.st.Exec(ctx, "location.extend", `UPDATE locations SET expires_at = ? WHERE id = ? AND kind = 'temporary'`,
 				time.Now().Add(time.Duration(col.TemporaryHours)*time.Hour).UnixMilli(), l.ID)
 		}
 		return l, err

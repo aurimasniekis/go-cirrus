@@ -170,16 +170,14 @@ func (s *Store) Notify(ctx context.Context, tx *sqlitedb.Tx, c Change) error {
 	return err
 }
 
-type actorKey struct{}
-
 // WithActor makes a the one who is recorded for changes.
 func WithActor(ctx context.Context, a audit.Actor) context.Context {
-	return context.WithValue(audit.WithActor(ctx, a), actorKey{}, a)
+	return audit.WithActor(ctx, a)
 }
 
 // ActorName is the name of the actor of ctx, for "created by" columns.
 func ActorName(ctx context.Context) string {
-	a, _ := ctx.Value(actorKey{}).(audit.Actor)
+	a, _ := audit.ActorFrom(ctx)
 	return a.Name
 }
 

@@ -147,25 +147,39 @@ func (p *Pulse) Publish(ctx context.Context, m outbox.Message) error {
 // Reconfigured drops the connection so the next publish uses new settings,
 // makes the events waiting out a backoff due now (the settings that failed
 // them may be fixed), and wakes the relay. Dead-lettered events stay dead.
+// It follows from settings that are stored already, so it confirms nobody.
 func (p *Pulse) Reconfigured() {
+	ctx, cancel := context.WithTimeout(store.Unconfirmed(context.Background()), 10*time.Second)
+	defer cancel()
+	if err := p.retryWaiting(ctx, "pulse.reconfigure"); err != nil {
+		p.log.Warn("pulse: retrying waiting events failed", "err", err)
+	}
+	p.reconnect()
+}
+
+func (p *Pulse) retryWaiting(ctx context.Context, name string) error {
+	now := time.Now().UnixMilli()
+	_, err := p.st.Exec(ctx, name, `UPDATE event_outbox SET next_attempt_at = ?
+		WHERE published_at IS NULL AND dead_at IS NULL AND next_attempt_at > ?`, now, now)
+	return err
+}
+
+func (p *Pulse) reconnect() {
 	p.mu.Lock()
 	p.conf = ""
 	p.mu.Unlock()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	now := time.Now().UnixMilli()
-	if _, err := p.st.Write().ExecContext(ctx, `UPDATE event_outbox SET next_attempt_at = ?
-		WHERE published_at IS NULL AND dead_at IS NULL AND next_attempt_at > ?`, now, now); err != nil {
-		p.log.Warn("pulse: retrying waiting events failed", "err", err)
-	}
 	p.relay.Kick()
 }
 
-// Test connects with the current settings and publishes nothing.
-func (p *Pulse) Test(ctx context.Context) PulseStatus {
-	p.Reconfigured()
+// Test connects with the current settings, which also makes the waiting
+// events due now, and publishes nothing itself.
+func (p *Pulse) Test(ctx context.Context) (PulseStatus, error) {
+	if err := p.retryWaiting(ctx, "pulse.test"); err != nil {
+		return PulseStatus{}, err
+	}
+	p.reconnect()
 	_, _ = p.ensure(ctx)
-	return p.Status(ctx)
+	return p.Status(ctx), nil
 }
 
 // Status reports the connection and the outbox.

@@ -210,7 +210,7 @@ func (s *server) login() {
 // station lists that the second binds to.
 func (s *server) collect() {
 	s.t.Helper()
-	ctx := context.Background()
+	ctx := app.System(context.Background(), "collector")
 	for range 2 {
 		if err := s.a.Collector.Plan(ctx); err != nil {
 			s.t.Fatal(err)

@@ -51,7 +51,7 @@ func TestNearbyReadings(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	cat := catalog.New(st, builtin.Registry(), fc, log)
 	wx := wxstore.New(st)
-	ctx := store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "alice"})
+	ctx := store.Unconfirmed(store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "alice"}))
 	fast := provider.Config{RatePerMinute: 6000}
 	road, err := cat.CreateProvider(ctx, catalog.ProviderInput{Type: "via_lietuva", Config: fast})
 	if err != nil {

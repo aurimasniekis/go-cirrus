@@ -231,7 +231,8 @@ func apiKey(config configDecoder) string {
 type providerHandler struct{ *handlers }
 
 func (h *providerHandler) Create(ctx context.Context, req *link.CreateRequest) (*link.CreateResponse, error) {
-	if err := h.allow(ctx, identity.ProvidersManage); err != nil {
+	ctx, err := h.allow(ctx, identity.ProvidersManage)
+	if err != nil {
 		return nil, err
 	}
 	var cfg providerState
@@ -252,7 +253,8 @@ func (h *providerHandler) Create(ctx context.Context, req *link.CreateRequest) (
 }
 
 func (h *providerHandler) Read(ctx context.Context, req *link.ReadRequest) (*link.ReadResponse, error) {
-	if err := h.allow(ctx, identity.WeatherRead); err != nil {
+	ctx, err := h.allow(ctx, identity.WeatherRead)
+	if err != nil {
 		return nil, err
 	}
 	var prior providerState
@@ -271,7 +273,8 @@ func (h *providerHandler) Read(ctx context.Context, req *link.ReadRequest) (*lin
 }
 
 func (h *providerHandler) Update(ctx context.Context, req *link.UpdateRequest) (*link.UpdateResponse, error) {
-	if err := h.allow(ctx, identity.ProvidersManage); err != nil {
+	ctx, err := h.allow(ctx, identity.ProvidersManage)
+	if err != nil {
 		return nil, err
 	}
 	var cfg, prior providerState
@@ -308,7 +311,8 @@ func (h *providerHandler) Update(ctx context.Context, req *link.UpdateRequest) (
 }
 
 func (h *providerHandler) Delete(ctx context.Context, req *link.DeleteRequest) error {
-	if err := h.allow(ctx, identity.ProvidersManage); err != nil {
+	ctx, err := h.allow(ctx, identity.ProvidersManage)
+	if err != nil {
 		return err
 	}
 	id, _ := req.Prior.String("id")
@@ -320,7 +324,8 @@ func (h *providerHandler) Delete(ctx context.Context, req *link.DeleteRequest) e
 }
 
 func (h *providerHandler) Import(ctx context.Context, req *link.ImportRequest) (*link.ImportResponse, error) {
-	if err := h.allow(ctx, identity.WeatherRead); err != nil {
+	ctx, err := h.allow(ctx, identity.WeatherRead)
+	if err != nil {
 		return nil, err
 	}
 	p, err := h.s.Catalog.Provider(ctx, req.ID)
@@ -373,7 +378,8 @@ type providerItem struct {
 type providersSource struct{ *handlers }
 
 func (h *providersSource) Read(ctx context.Context, _ *link.DataSourceReadRequest) (*link.DataSourceReadResponse, error) {
-	if err := h.allow(ctx, identity.WeatherRead); err != nil {
+	ctx, err := h.allow(ctx, identity.WeatherRead)
+	if err != nil {
 		return nil, err
 	}
 	list, err := h.s.Catalog.Providers(ctx)
@@ -433,7 +439,7 @@ type providerTypeItem struct {
 type providerTypesSource struct{ *handlers }
 
 func (h *providerTypesSource) Read(ctx context.Context, _ *link.DataSourceReadRequest) (*link.DataSourceReadResponse, error) {
-	if err := h.allow(ctx, identity.WeatherRead); err != nil {
+	if _, err := h.allow(ctx, identity.WeatherRead); err != nil {
 		return nil, err
 	}
 	infos := h.s.Catalog.Registry().Infos()

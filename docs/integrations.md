@@ -79,8 +79,47 @@ For requests with the session cookie:
 A request that fails either check gets `403` with the code `csrf_failed`.
 
 **API token.** Send `Authorization: Bearer cirrus_at_…`. No cookies, no
-origin check and no CSRF token are involved. A request with an
-`Authorization` header is always checked as a token request.
+origin check and no CSRF token are involved. A request with a bearer
+`Authorization` header is checked as a token request only, whatever cookie it
+carries. `Bearer` without a token is answered with `401`, also on operations
+that need no sign-in. An `Authorization` header of another scheme, such as
+`Basic` added by a proxy, is ignored: the session cookie counts as usual.
+
+### Access while a request runs
+
+A change is stored only while its caller may make it. The permission is checked
+when the request arrives, and the session or token, the account and the
+permission are confirmed again in the transaction that writes. This holds for
+the management API, for [TerraLink](terralink.md) and for what an [MCP
+client's question](mcp.md#security-notes) stores. A request that was let in can
+therefore still be answered:
+
+| Status | Code | When |
+|---|---|---|
+| `401` | `unauthenticated` | The session or token has ended, or the account is disabled. |
+| `403` | `forbidden` | The caller no longer has a permission the change needs, through their roles or the token's permissions. |
+
+Nothing of a refused change is stored, and the [audit
+log](architecture.md#audit-log) records it as `denied`. Work that is stored in
+several steps, such as refreshing a provider's stations, confirms the caller at
+each step: the steps stored before stay.
+
+### Sessions that end
+
+- A new password set by an administrator, disabling the account and an
+  administrator's two-factor reset end all sessions of the user and
+  [revoke their API tokens](#revocation-by-an-administrator). This also
+  applies to administrators who do it to their own account.
+- A password change by the user keeps the current session, under a new cookie
+  and CSRF token, and ends the others. If those cannot be ended, all sessions
+  of the user end.
+- [Unlinking a single sign-on identity](configuration.md#single-sign-on) ends
+  the user's other sessions that signed in through that issuer.
+
+A change of one's own account (password, two-factor, recovery codes, linked
+identities, API tokens) is stored only while the session that asks for it is
+still valid. A refused one is in the audit log with the outcome `failure` and
+the reason `account_changed`.
 
 ### API tokens
 
@@ -100,6 +139,19 @@ this through the token endpoints of the sign-in API:
 - **Lifetime.** `expires_in` is in seconds. The default is 30 days and the
   maximum 365 days.
 - **Storage.** Cirrus stores only a keyed digest of each token.
+
+#### Revocation by an administrator
+
+An administrator who sets a new password for a user, resets their two-factor
+sign-in, disables the account or deletes it also revokes all of the user's API
+tokens, permanently: enabling the account again brings none back, and scripts
+and Terraform need a new token. This is stored together with the change, so if
+a token cannot be revoked, nothing changes. The audit entry of the change has
+the detail `tokens_revoked`, the number of tokens it revoked.
+
+A password that people change themselves keeps their tokens, and so does a
+change of roles or names. [MCP client tokens](mcp.md) belong to the client, not to a
+user, and are not affected.
 
 Examples of tokens to make:
 

@@ -113,6 +113,8 @@ After a restore:
   started since. Collection catches up where providers keep history
   (backfills can be started from the web interface or `/api/v1/backfills`);
   forecasts from the gap are not recoverable.
+- API tokens revoked after the backup was made work again, so check the API
+  tokens and revoke those again.
 - Clients of the [change feed](integrations.md#change-feed) receive a
   `gap` event and re-read what they cache.
 - Events still waiting in the restored outbox and in pending webhook

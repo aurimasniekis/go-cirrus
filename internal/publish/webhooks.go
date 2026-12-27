@@ -328,7 +328,7 @@ func (w *Webhooks) RotateSecret(ctx context.Context, ref string) (string, error)
 	if err != nil {
 		return "", err
 	}
-	return secret, w.st.Tx(ctx, "webhook.rotate", func(tx *sqlitedb.Tx) error {
+	return secret, w.st.Tx(ctx, "webhook.rotate_secret", func(tx *sqlitedb.Tx) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE webhooks SET secret = ?, secret_hint = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
 			sealed, secret[len(secret)-4:], tx.NowMillis(), cur.ID); err != nil {
 			return err
@@ -496,8 +496,10 @@ func (w *Webhooks) round(ctx context.Context) {
 	}
 }
 
-// deliver makes one attempt.
+// deliver makes one attempt. What it writes is what came of a delivery that
+// was asked for before.
 func (w *Webhooks) deliver(ctx context.Context, id string) (bool, error) {
+	ctx = store.Unconfirmed(ctx)
 	var hookID, eventID, eventType string
 	var payload, sealed []byte
 	var attempts, timeout, maxAttempts int
@@ -512,7 +514,7 @@ func (w *Webhooks) deliver(ctx context.Context, id string) (bool, error) {
 	if !enabled {
 		// Turned off after the delivery was queued: nothing is sent, and the
 		// delivery stops instead of being retried.
-		_, err := w.st.Write().ExecContext(ctx, `UPDATE webhook_deliveries SET status = 'dead', last_error = 'the webhook is disabled'
+		_, err := w.st.Exec(ctx, "webhook.delivery", `UPDATE webhook_deliveries SET status = 'dead', last_error = 'the webhook is disabled'
 			WHERE id = ? AND status IN ('pending', 'failed')`, id)
 		return false, err
 	}

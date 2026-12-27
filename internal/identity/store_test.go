@@ -3,6 +3,7 @@ package identity_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/netip"
 	"testing"
 
@@ -29,7 +30,7 @@ type seeder struct {
 }
 
 func (s seeder) Add(u webapi.User) {
-	err := s.db.Tx(context.Background(), "seed", func(tx *sqlitedb.Tx) error {
+	err := s.db.DB.Tx(context.Background(), "seed", func(tx *sqlitedb.Tx) error {
 		_, err := tx.ExecContext(context.Background(), `INSERT INTO users
 			(id, username, display_name, password_hash, totp_secret, totp_enabled, totp_last_step, created_at, updated_at)
 			VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1)`,
@@ -55,6 +56,102 @@ func TestIdentityLinkerContract(t *testing.T) {
 		db := storetest.Open(t)
 		return seeder{identity.NewStore(db), db, t}
 	})
+}
+
+// The account writes call the check of their request inside their transaction.
+func TestAccountWritesCheckTheirRequest(t *testing.T) {
+	webapitest.RunChangeCheck(t, func(t *testing.T) webapitest.Seeder {
+		db := storetest.Open(t)
+		return seeder{identity.NewStore(db), db, t}
+	})
+}
+
+// The check and the write are one transaction: what the check registers to run
+// after its commit sees what was written.
+func TestAccountCheckSharesTheWrite(t *testing.T) {
+	const id, issuer = "usr_shares", "https://idp.example.com"
+	for _, tc := range []struct {
+		name  string
+		write func(context.Context, seeder) error
+		// stored is true once the write is.
+		stored string
+	}{
+		{"password", func(ctx context.Context, s seeder) error {
+			_, err := s.ReplacePasswordHash(ctx, id, "old", "new")
+			return err
+		}, "password_hash = 'new'"},
+		{"two-factor", func(ctx context.Context, s seeder) error { return s.BeginTOTP(ctx, id, []byte("secret")) }, "totp_secret IS NOT NULL"},
+		{"recovery codes", func(ctx context.Context, s seeder) error {
+			return s.ReplaceRecoveryCodes(ctx, id, [][]byte{[]byte("code")})
+		},
+			"EXISTS (SELECT 1 FROM user_recovery_codes WHERE user_id = users.id)"},
+		{"link", func(ctx context.Context, s seeder) error { return s.LinkIdentity(ctx, id, issuer, "new") },
+			"EXISTS (SELECT 1 FROM user_identities WHERE user_id = users.id AND subject = 'new')"},
+		{"unlink", func(ctx context.Context, s seeder) error { return s.UnlinkIdentity(ctx, id, issuer, "linked") },
+			"NOT EXISTS (SELECT 1 FROM user_identities WHERE user_id = users.id AND subject = 'linked')"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db := storetest.Open(t)
+			s := seeder{identity.NewStore(db), db, t}
+			s.Add(webapi.User{ID: id, Username: "shares", PasswordHash: "old"})
+			if err := s.LinkIdentity(t.Context(), id, issuer, "linked"); err != nil {
+				t.Fatal(err)
+			}
+			stored := func(ctx context.Context) (ok bool) {
+				if err := db.Read().QueryRowContext(ctx, "SELECT "+tc.stored+" FROM users WHERE id = ?", id).Scan(&ok); err != nil {
+					t.Error(err)
+				}
+				return ok
+			}
+			seen := false
+			var refuse error
+			ctx := webapi.ContextWithChangeCheck(t.Context(), func(ctx context.Context, q session.Querier, _ webapi.User) error {
+				tx, ok := q.(*sqlitedb.Tx)
+				if !ok {
+					return fmt.Errorf("the check got %T, not the transaction of the write", q)
+				}
+				tx.AfterCommit(func() { seen = stored(context.WithoutCancel(ctx)) })
+				return refuse
+			})
+			refuse = webapi.ErrAccountChanged
+			if err := tc.write(ctx, s); !errors.Is(err, webapi.ErrAccountChanged) || stored(t.Context()) {
+				t.Errorf("a refused change: stored %v, error %v", stored(t.Context()), err)
+			}
+			refuse = nil
+			if err := tc.write(ctx, s); err != nil {
+				t.Fatal(err)
+			}
+			if !seen {
+				t.Error("the transaction the check got committed without the write")
+			}
+		})
+	}
+}
+
+// The roles in force follow the stored ones also when the request that changed
+// them has ended by the time of the commit.
+func TestRolesLoadOutlivesCaller(t *testing.T) {
+	f, ctx := newFixture(t), store.System(t.Context(), "test")
+	eve, err := f.users.Create(ctx, identity.UserInput{Username: "eve", Roles: []rbac.Role{identity.RoleManager}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.users.Create(ctx, identity.UserInput{Username: "root", Roles: []rbac.Role{identity.RoleAdmin}}); err != nil {
+		t.Fatal(err)
+	}
+	reqCtx, hangUp := context.WithCancel(ctx)
+	defer hangUp()
+	// Runs in the transaction: the commit itself is not stopped by it.
+	confirmed := store.Require(store.WithConfirm(reqCtx, func(_ context.Context, tx *sqlitedb.Tx, _ []rbac.Permission) error {
+		tx.AfterCommit(hangUp)
+		return nil
+	}))
+	if _, err := f.users.Update(confirmed, eve.ID, identity.UserInput{Username: "eve", Roles: []rbac.Role{identity.RoleViewer}}, anyVersion); err != nil {
+		t.Fatal(err)
+	}
+	if reqCtx.Err() == nil || f.engine.Allowed(eve.ID, identity.Domain, identity.RulesManage) {
+		t.Error("the former roles are in force")
+	}
 }
 
 type fixture struct {
@@ -93,7 +190,7 @@ const goodPassword = "a long enough password"
 func anyVersion(identity.User) error { return nil }
 
 func TestLastAdministratorIsKept(t *testing.T) {
-	f, ctx := newFixture(t), t.Context()
+	f, ctx := newFixture(t), store.System(t.Context(), "test")
 	admin, err := f.users.Create(ctx, identity.UserInput{Username: " Admin ", Roles: []rbac.Role{identity.RoleAdmin}, Password: goodPassword})
 	if err != nil {
 		t.Fatal(err)
@@ -122,7 +219,7 @@ func TestLastAdministratorIsKept(t *testing.T) {
 }
 
 func TestDisabledUserLosesAccess(t *testing.T) {
-	f, ctx := newFixture(t), t.Context()
+	f, ctx := newFixture(t), store.System(t.Context(), "test")
 	for _, in := range []identity.UserInput{
 		{Username: "root", Roles: []rbac.Role{identity.RoleAdmin}, Password: goodPassword},
 		{Username: "eve", Roles: []rbac.Role{identity.RoleManager}, Password: goodPassword},
@@ -151,7 +248,7 @@ func TestDisabledUserLosesAccess(t *testing.T) {
 }
 
 func TestRolesOnlyGrow(t *testing.T) {
-	f, ctx := newFixture(t), t.Context()
+	f, ctx := newFixture(t), store.System(t.Context(), "test")
 	ids := map[rbac.Role]string{}
 	for _, r := range identity.Policy().Order {
 		u, err := f.users.Create(ctx, identity.UserInput{Username: string(r), Roles: []rbac.Role{r}})
@@ -177,7 +274,7 @@ func TestRolesOnlyGrow(t *testing.T) {
 }
 
 func TestDeletedUserLosesTokens(t *testing.T) {
-	f, ctx := newFixture(t), t.Context()
+	f, ctx := newFixture(t), store.System(t.Context(), "test")
 	var ids []string
 	for _, name := range []string{"root", "other"} {
 		u, err := f.users.Create(ctx, identity.UserInput{Username: name, Roles: []rbac.Role{identity.RoleAdmin}})

@@ -196,7 +196,7 @@ func (c *Collector) backfillStep(ctx context.Context, b Backfill) {
 		if !errors.Is(err, fetch.ErrRateLimited) && !errors.Is(err, fetch.ErrUnavailable) {
 			status = "failed"
 		}
-		_, _ = c.st.Write().ExecContext(ctx, `UPDATE backfills SET status = ?, error = ?, updated_at = ? WHERE id = ?`, status, truncate(err.Error(), 500),
+		_, _ = c.st.Exec(ctx, "backfill.step", `UPDATE backfills SET status = ?, error = ?, updated_at = ? WHERE id = ?`, status, truncate(err.Error(), 500),
 			time.Now().UnixMilli(), b.ID)
 	}
 	l, err := c.cat.Location(ctx, b.LocationID)
@@ -268,7 +268,7 @@ func (c *Collector) backfillStep(ctx context.Context, b Backfill) {
 	} else {
 		next, status = b.To, "done"
 	}
-	_, _ = c.st.Write().ExecContext(ctx, `UPDATE backfills SET next_date = ?, status = ?, days_done = days_done + ?, records = records + ?, error = '',
+	_, _ = c.st.Exec(ctx, "backfill.step", `UPDATE backfills SET next_date = ?, status = ?, days_done = days_done + ?, records = records + ?, error = '',
 		updated_at = ? WHERE id = ? AND status IN ('pending', 'running')`, next, status, days, res.Inserted+res.Revised, time.Now().UnixMilli(), b.ID)
 }
 

@@ -179,7 +179,8 @@ func (h *settingsHandler) apply(ctx context.Context, cfg settingsState, config c
 	if !ok {
 		return settingsState{}, applied{}, link.InvalidArgument("/section", "no such section", "One of "+joinNames()+".")
 	}
-	if err := h.allow(ctx, sec.manage); err != nil {
+	ctx, err := h.allow(ctx, sec.manage)
+	if err != nil {
 		return settingsState{}, applied{}, err
 	}
 	var c struct {
@@ -235,7 +236,8 @@ func (h *settingsHandler) Read(ctx context.Context, req *link.ReadRequest) (*lin
 	if !ok {
 		return nil, link.NotFound("no settings section %q", prior.Section)
 	}
-	if err := h.allow(ctx, sec.read); err != nil {
+	ctx, err := h.allow(ctx, sec.read)
+	if err != nil {
 		return nil, err
 	}
 	cur, has, err := sec.get(ctx, h.s.Store)
@@ -275,7 +277,8 @@ func (h *settingsHandler) Delete(ctx context.Context, req *link.DeleteRequest) e
 	if !ok {
 		return nil
 	}
-	return h.allow(ctx, sec.manage)
+	_, err := h.allow(ctx, sec.manage)
+	return err
 }
 
 func (h *settingsHandler) Import(ctx context.Context, req *link.ImportRequest) (*link.ImportResponse, error) {
@@ -283,7 +286,8 @@ func (h *settingsHandler) Import(ctx context.Context, req *link.ImportRequest) (
 	if !ok {
 		return nil, link.NotFound("no settings section %q; import one of %s", req.ID, joinNames())
 	}
-	if err := h.allow(ctx, sec.read); err != nil {
+	ctx, err := h.allow(ctx, sec.read)
+	if err != nil {
 		return nil, err
 	}
 	cur, has, err := sec.get(ctx, h.s.Store)

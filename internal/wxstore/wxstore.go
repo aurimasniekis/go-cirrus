@@ -639,7 +639,7 @@ func (s *Store) Summarize(ctx context.Context, locationID, providerID string, da
 				continue
 			}
 			args := append([]any{locationID, providerID, date, string(cls), string(day.Condition), day.Coverage, len(pts)}, dailyCols.args(day.Values)...)
-			_, err := s.st.Write().ExecContext(ctx, `INSERT OR REPLACE INTO daily_summaries (location_id, provider_id, date, classification, condition,
+			_, err := s.st.Exec(ctx, "daily_summaries.put", `INSERT OR REPLACE INTO daily_summaries (location_id, provider_id, date, classification, condition,
 				coverage, hours, `+dailyCols.names+`, computed_at) VALUES (?, ?, ?, ?, ?, ?, ?, `+dailyCols.marks+`, ?)`, append(args, time.Now().UnixMilli())...)
 			if err != nil {
 				return n, err

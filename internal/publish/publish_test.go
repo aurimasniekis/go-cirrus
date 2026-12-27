@@ -50,7 +50,7 @@ func setup(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	fc := fetch.New(fetch.Options{Transport: providertest.Transport(func(*http.Request) (int, string) { return 200, string(feed) })})
-	e := &env{ctx: store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"}), st: st,
+	e := &env{ctx: store.Unconfirmed(store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"})), st: st,
 		now: time.Date(2026, 12, 21, 9, 0, 0, 0, time.UTC)}
 	e.cat = catalog.New(st, builtin.Registry(), fc, slog.New(slog.DiscardHandler))
 	e.pub = publish.NewPublisher(st, slog.New(slog.DiscardHandler))

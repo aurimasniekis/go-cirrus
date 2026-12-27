@@ -95,6 +95,8 @@ type App struct {
 	cfg      config.Config
 	log      *slog.Logger
 	sessions *session.Manager
+	cookie   session.Cookie
+	engine   *rbac.Engine
 	auth     *webapi.API
 	health   *health.Checker
 	metrics  *metrics.Metrics
@@ -117,6 +119,16 @@ type Options struct {
 	// OIDCNetPolicy replaces the network policy of single sign-on discovery
 	// (tests, which run the identity provider on a loopback address).
 	OIDCNetPolicy *netpolicy.Policy
+
+	// wrapUsers puts something between the sign-in API and the users (tests).
+	wrapUsers func(*identity.Store) webapi.UserStore
+}
+
+func (o Options) userStore(st *identity.Store) webapi.UserStore {
+	if o.wrapUsers != nil {
+		return o.wrapUsers(st)
+	}
+	return st
 }
 
 // New opens the database and wires every service. Close releases it.
@@ -294,11 +306,11 @@ func (a *App) wire(ctx context.Context, o Options) error {
 		return err
 	}
 	users := identity.NewStore(a.Store)
-	engine, err := rbac.New(ctx, identity.Policy(), users, rbac.WithLogger(a.log))
+	a.engine, err = rbac.New(ctx, identity.Policy(), users, rbac.WithLogger(a.log))
 	if err != nil {
 		return err
 	}
-	a.Users = identity.NewUsers(users, hasher, a.sessions, tokens, engine)
+	a.Users = identity.NewUsers(users, hasher, a.sessions, tokens, a.engine)
 	if err := a.bootstrap(ctx); err != nil {
 		return err
 	}
@@ -306,11 +318,12 @@ func (a *App) wire(ctx context.Context, o Options) error {
 	if err != nil {
 		return err
 	}
+	a.cookie = session.Cookie{Name: "cirrus_session", Secure: strings.HasPrefix(a.cfg.PublicURL(), "https://"), MaxAge: sessionLifetime}
 	opts := []webapi.Option{
 		webapi.WithPrefix(httpapi.Prefix + "/auth"), webapi.WithIssuer("Cirrus"), webapi.WithLogger(a.log),
 		webapi.WithRecorder(a.Store.Audit), webapi.WithSealer(a.Store.Keys.Sealer(store.KeyTOTP)),
 		webapi.WithThrottle(ratelimit.NewBackoff(sqlstore.Backoff(a.Store.DB))),
-		webapi.WithCookie(session.Cookie{Name: "cirrus_session", Secure: strings.HasPrefix(a.cfg.PublicURL(), "https://"), MaxAge: sessionLifetime}),
+		webapi.WithCookie(a.cookie),
 		// A failed flow lands on the sign-in page, which hands a signed-in
 		// user on to Settings with the error.
 		webapi.WithSSOPaths("/", "/sign-in"),
@@ -334,7 +347,7 @@ func (a *App) wire(ctx context.Context, o Options) error {
 		}
 	}
 	a.auth, err = webapi.New(webapi.Config{
-		PublicURL: a.cfg.PublicURL(), Users: users, Sessions: a.sessions, RBAC: engine, Domain: identity.Domain,
+		PublicURL: a.cfg.PublicURL(), Users: o.userStore(users), Sessions: a.sessions, RBAC: a.engine, Domain: identity.Domain,
 		RecoveryKey: recovery, Hasher: hasher, Tokens: tokens,
 	}, opts...)
 	if err != nil {
@@ -392,10 +405,8 @@ func (a *App) URL() string { return a.cfg.PublicURL() }
 // Log is the server's logger.
 func (a *App) Log() *slog.Logger { return a.log }
 
-// System returns ctx with Cirrus itself as the audit actor.
-func System(ctx context.Context, name string) context.Context {
-	return store.WithActor(ctx, audit.Actor{Kind: "system", ID: name, Name: name})
-}
+// System returns ctx for Cirrus's own work, with Cirrus as the audit actor.
+func System(ctx context.Context, name string) context.Context { return store.System(ctx, name) }
 
 func (a *App) routes(info buildinfo.Info) error {
 	proxies, err := httpmw.ParsePrefixes(a.cfg.HTTP.TrustedProxies...)
@@ -433,7 +444,7 @@ func (a *App) routes(info buildinfo.Info) error {
 	}
 	// Terraform sends a token and no cookies: without one the Link answers
 	// in its own protocol, not with the browser's sign-in checks.
-	bearer := a.auth.Bearer()(withActor(linkH))
+	bearer := a.auth.Bearer()(a.confirming(linkH))
 	linkOpen := linkH
 	linkH = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
@@ -479,30 +490,10 @@ func (a *App) routes(info buildinfo.Info) error {
 func limitBody(next http.Handler) http.Handler { return httpmw.LimitBody(maxBody, nil)(next) }
 
 // authenticate uses the API token when one is sent and the session otherwise,
-// and makes the caller the audit actor.
+// makes the caller the audit actor and gives their changes the way to confirm
+// them.
 func (a *App) authenticate(next http.Handler) http.Handler {
-	next = withActor(next)
-	browser, bearer := a.auth.Browser()(next), a.auth.Bearer()(next)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "" {
-			bearer.ServeHTTP(w, r)
-			return
-		}
-		browser.ServeHTTP(w, r)
-	})
-}
-
-func withActor(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if p, ok := webapi.PrincipalFrom(r.Context()); ok {
-			actor := audit.Actor{Kind: audit.KindUser, ID: p.UserID, Name: p.Username}
-			if p.FromToken() {
-				actor.Via = "token " + p.TokenID
-			}
-			r = r.WithContext(store.WithActor(r.Context(), actor))
-		}
-		next.ServeHTTP(w, r)
-	})
+	return a.auth.Authenticate()(a.confirming(next))
 }
 
 func (a *App) auditMeta(next http.Handler) http.Handler {
@@ -558,10 +549,12 @@ func (a *App) Run(ctx context.Context) error {
 	go func() { _ = jobs.Periodic(ctx, "housekeeping", housekeeping, a.housekeeping) }()
 	go func() { _ = jobs.Periodic(ctx, "retention", 10*time.Minute, a.Retain) }()
 	go func() { _ = jobs.Periodic(ctx, "sweep", time.Minute, a.sweep) }()
-	go func() { _ = jobs.Periodic(ctx, "rules", time.Minute, a.evaluateAll) }()
+	go func() {
+		_ = jobs.Periodic(ctx, "rules", time.Minute, func(ctx context.Context) error { return a.evaluateAll(System(ctx, "rules")) })
+	}()
 	go func() { _ = a.Relay.Run(ctx) }()
-	go a.Webhooks.Run(ctx)
-	go a.Collector.Run(ctx)
+	go a.Webhooks.Run(System(ctx, "webhooks"))
+	go a.Collector.Run(System(ctx, "collector"))
 	go a.rematchLoop(ctx)
 	a.health.MarkReady()
 	a.log.Info("cirrus is ready", "url", a.cfg.PublicURL(), "listen", group.Addr("api").String())
@@ -608,7 +601,7 @@ func (a *App) Retain(ctx context.Context) error {
 	var errs []error
 	exec := func(cond bool, q string, args ...any) {
 		if cond {
-			if _, err := a.Store.Write().ExecContext(ctx, q, args...); err != nil {
+			if _, err := a.Store.Exec(ctx, "retention", q, args...); err != nil {
 				errs = append(errs, err)
 			}
 		}

@@ -81,10 +81,22 @@ sent in the provider's `headers`. Every operation checks two permissions:
 Only the `admin` role holds `terralink:manage`, so the token's owner must
 be an administrator. The token may still be limited to the permissions
 above. API tokens expire (30 days by default, at most 365 days): issue one
-with a lifetime that fits how you run Terraform.
+with a lifetime that fits how you run Terraform. When an administrator resets
+the owner's password or two-factor sign-in, or disables or deletes the account,
+the token is [revoked permanently](integrations.md#revocation-by-an-administrator):
+put a new one in the provider block.
 
 A request without a token answers `401` with a message that says how to
 send one.
+
+Both permissions, and the token itself, are confirmed again [when a change is
+stored](integrations.md#access-while-a-request-runs). A token that was revoked
+or expired meanwhile, or whose owner was disabled, fails the operation with
+`unauthenticated`; a permission that is gone fails it with
+`permission_denied`. Some operations store more than one change, such as an
+update that also raises `token_version` or `secret_version`. A change that is
+refused stores nothing; those the operation stored before it stay, and the next
+apply does the rest.
 
 ## Conventions
 
@@ -271,7 +283,8 @@ bearer token.
 
 Creating the client issues its token. Raising `token_version` issues a new
 one and revokes only the token Terraform issued; tokens issued in the web
-interface are left alone. Destroying the resource deletes the client with
+interface are left alone. Both happen in one change: if it fails, the old token
+keeps working and stays in Terraform's state. Destroying the resource deletes the client with
 its grants and all its tokens.
 
 ### tl_cirrus_webhook

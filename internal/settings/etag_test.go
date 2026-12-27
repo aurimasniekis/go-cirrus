@@ -17,7 +17,7 @@ import (
 // the save answered with.
 func TestGeneralSavesInARow(t *testing.T) {
 	st := storetest.Open(t)
-	ctx := store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"})
+	ctx := store.Unconfirmed(store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"}))
 	cur, err := settings.Get[settings.General](ctx, st.Read())
 	if err != nil {
 		t.Fatal(err)

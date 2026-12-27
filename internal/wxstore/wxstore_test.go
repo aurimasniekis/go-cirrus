@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aurimasniekis/go-cirrus/internal/store"
 	"github.com/aurimasniekis/go-cirrus/internal/storetest"
 	"github.com/aurimasniekis/go-cirrus/internal/weather"
 	"github.com/aurimasniekis/go-cirrus/internal/wxstore"
@@ -58,7 +59,7 @@ func f(v float64) *float64 { return &v }
 
 func TestObservationsRevisionsAndMissing(t *testing.T) {
 	s := wxstore.New(storetest.Open(t))
-	ctx := context.Background()
+	ctx := store.System(context.Background(), "test")
 	at := time.Date(2026, 12, 21, 8, 0, 0, 0, time.UTC)
 	o := weather.Observation{Time: at, Classification: weather.Observed, Station: "vilniaus-ams", IntervalSeconds: 3600,
 		Values: weather.Values{weather.Temperature: -2.5, weather.Precipitation: 0}}
@@ -91,7 +92,7 @@ func TestObservationsRevisionsAndMissing(t *testing.T) {
 func TestSnapshotsDedupAndThin(t *testing.T) {
 	st := storetest.Open(t)
 	s := wxstore.New(st)
-	ctx := context.Background()
+	ctx := store.System(context.Background(), "test")
 	t0 := time.Date(2026, 12, 21, 6, 0, 0, 0, time.UTC)
 	set := func(temp float64, issued time.Time) weather.ForecastSet {
 		return weather.ForecastSet{IssuedAt: issued, Model: "m", Hourly: []weather.ForecastPoint{
@@ -140,7 +141,7 @@ func TestSnapshotsDedupAndThin(t *testing.T) {
 
 func TestSummaries(t *testing.T) {
 	s := wxstore.New(storetest.Open(t))
-	ctx := context.Background()
+	ctx := store.System(context.Background(), "test")
 	loc := weather.ZoneOr("Europe/Vilnius")
 	var obs []weather.Observation
 	start := time.Date(2026, 12, 20, 0, 0, 0, 0, loc)

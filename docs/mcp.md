@@ -136,4 +136,10 @@ and limits.
 - Answers that contain provider text (place, station and warning texts)
   repeat a notice that the text is data. Cirrus does not follow
   instructions in it, and neither should agents.
-- An MCP client cannot change anything in Cirrus.
+- An MCP client cannot change anything in Cirrus. The one thing a question
+  stores is for a client allowed to ask about any coordinates: the temporary
+  location of the point, and that its data is wanted now. It is stored only
+  while, at the time of the write, the token is valid, the client is enabled
+  and not expired, any point is allowed and so is the tool. Otherwise the call
+  fails (`401` or `403` on the agent API, a tool error over MCP) and the audit
+  log records it as `denied`.

@@ -20,7 +20,7 @@ import (
 func open(t *testing.T) (*catalog.Catalog, context.Context, *store.Store) {
 	st := storetest.Open(t)
 	c := catalog.New(st, builtin.Registry(), fetch.New(fetch.Options{UserAgent: "test"}), slog.New(slog.DiscardHandler))
-	ctx := store.WithActor(t.Context(), audit.Actor{Kind: audit.KindUser, ID: "u1", Name: "alice"})
+	ctx := store.Unconfirmed(store.WithActor(t.Context(), audit.Actor{Kind: audit.KindUser, ID: "u1", Name: "alice"}))
 	return c, ctx, st
 }
 

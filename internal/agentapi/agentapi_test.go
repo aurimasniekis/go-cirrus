@@ -50,7 +50,7 @@ func (f *fakeCollector) Ensure(context.Context, string, time.Duration) (int, err
 
 func setup(t *testing.T) *env {
 	st := storetest.Open(t)
-	e := &env{st: st, ctx: store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"}), collect: &fakeCollector{}}
+	e := &env{st: st, ctx: store.Unconfirmed(store.WithActor(context.Background(), audit.Actor{Kind: audit.KindUser, ID: "u", Name: "u"})), collect: &fakeCollector{}}
 	e.cat = catalog.New(st, builtin.Registry(), fetch.New(fetch.Options{}), slog.New(slog.DiscardHandler))
 	wx := wxstore.New(st)
 	view := wxview.New(st, e.cat, wx)
