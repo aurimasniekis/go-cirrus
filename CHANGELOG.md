@@ -6,6 +6,13 @@ generated from Conventional Commits by the release workflow.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-27
+
+### Changed
+
+- When people issue or revoke an API token of their own, their session and account are confirmed in the same
+  transaction that stores or revokes it.
+
 ## [0.4.0] - 2026-12-27
 
 ### Changed
@@ -105,7 +112,8 @@ The first release.
 - Documentation: installation, configuration, architecture, weather model, providers, data licensing, events, Pulse,
   integrations, MCP, TerraLink and backup and restore.
 
-[Unreleased]: https://github.com/aurimasniekis/go-cirrus/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/aurimasniekis/go-cirrus/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/aurimasniekis/go-cirrus/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/aurimasniekis/go-cirrus/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/aurimasniekis/go-cirrus/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aurimasniekis/go-cirrus/compare/v0.1.0...v0.2.0

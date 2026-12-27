@@ -92,12 +92,22 @@ func TestAccountCheckSharesTheWrite(t *testing.T) {
 			"EXISTS (SELECT 1 FROM user_identities WHERE user_id = users.id AND subject = 'new')"},
 		{"unlink", func(ctx context.Context, s seeder) error { return s.UnlinkIdentity(ctx, id, issuer, "linked") },
 			"NOT EXISTS (SELECT 1 FROM user_identities WHERE user_id = users.id AND subject = 'linked')"},
+		{"issue token", func(ctx context.Context, s seeder) error {
+			return identity.NewTokens(s.Store).Insert(ctx, token.Record[webapi.TokenScope]{ID: "tok_new", OwnerID: id, Name: "new"}, []byte("new"))
+		}, "EXISTS (SELECT 1 FROM auth_api_tokens WHERE owner_id = users.id AND id = 'tok_new')"},
+		{"revoke token", func(ctx context.Context, s seeder) error {
+			return identity.NewTokens(s.Store).Revoke(ctx, "tok_held", time.Now())
+		}, "EXISTS (SELECT 1 FROM auth_api_tokens WHERE owner_id = users.id AND id = 'tok_held' AND revoked_at <> 0)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db := storetest.Open(t)
 			s := seeder{identity.NewStore(db), db, t}
 			s.Add(webapi.User{ID: id, Username: "shares", PasswordHash: "old"})
 			if err := s.LinkIdentity(t.Context(), id, issuer, "linked"); err != nil {
+				t.Fatal(err)
+			}
+			held := token.Record[webapi.TokenScope]{ID: "tok_held", OwnerID: id, Name: "held"}
+			if err := identity.NewTokens(s.Store).Insert(t.Context(), held, []byte("held")); err != nil {
 				t.Fatal(err)
 			}
 			stored := func(ctx context.Context) (ok bool) {
@@ -181,7 +191,7 @@ func newFixture(t *testing.T) fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tokens, err := token.NewManager[webapi.TokenScope](token.MustFormat("cirrus", "at"), sqlstore.Tokens[webapi.TokenScope](db.DB))
+	tokens, err := token.NewManager[webapi.TokenScope](token.MustFormat("cirrus", "at"), identity.NewTokens(st))
 	if err != nil {
 		t.Fatal(err)
 	}

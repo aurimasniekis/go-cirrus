@@ -16,6 +16,7 @@ import (
 	"github.com/aurimasniekis/go-x/auth/oidc/oidctest"
 	"github.com/aurimasniekis/go-x/auth/otp"
 	"github.com/aurimasniekis/go-x/auth/webapi"
+	"github.com/aurimasniekis/go-x/sqlitedb"
 
 	"github.com/aurimasniekis/go-cirrus/internal/app"
 	"github.com/aurimasniekis/go-cirrus/internal/config"
@@ -453,6 +454,68 @@ func TestTokenChangeNeedsValidSession(t *testing.T) {
 			}
 			// Newest first; the token made above is the older entry.
 			if e := admin.events(tc.audit, ""); len(e) == 0 || e[0].Outcome != "failure" || e[0].Reason != "account_changed" {
+				t.Errorf("recorded %+v", e)
+			}
+		})
+	}
+}
+
+// The session and the account are confirmed in the transaction that stores or
+// revokes an own API token: ending either after the request was let in, and
+// before it can write, leaves the tokens as they were.
+func TestTokenWriteConfirmsCaller(t *testing.T) {
+	signOut := func(ctx context.Context, s *site, tx *sqlitedb.Tx, userID string) error {
+		_, err := app.Sessions(s.a).RevokeUserTx(ctx, tx, userID, "", "signed out everywhere")
+		return err
+	}
+	disable := func(ctx context.Context, _ *site, tx *sqlitedb.Tx, userID string) error {
+		_, err := tx.ExecContext(ctx, "UPDATE users SET disabled = 1 WHERE id = ?", userID)
+		return err
+	}
+	issue := func(c *caller, _ string) answer {
+		return c.do("POST", "/api/v1/auth/tokens", obj{"name": "late", "permissions": []obj{{"object": "*", "action": "*"}}}, nil)
+	}
+	revoke := func(c *caller, id string) answer { return c.do("DELETE", "/api/v1/auth/tokens/"+id, nil, nil) }
+	for _, tc := range []struct {
+		name, audit string
+		request     func(c *caller, id string) answer
+		end         func(context.Context, *site, *sqlitedb.Tx, string) error
+	}{
+		{"issue/session ended", "token.issue", issue, signOut},
+		{"issue/disabled", "token.issue", issue, disable},
+		{"revoke/session ended", "token.revoke", revoke, signOut},
+		{"revoke/disabled", "token.revoke", revoke, disable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := openSite(t)
+			admin := s.signIn("admin")
+			bob := admin.addUser("bob", "viewer")
+			browser := s.signIn("bob")
+			id := browser.issue().ID
+			// Every token of bob, the revoked ones too.
+			tokens := func(q interface {
+				QueryRowContext(context.Context, string, ...any) *sql.Row
+			}) (out string) {
+				t.Helper()
+				if err := q.QueryRowContext(t.Context(),
+					"SELECT json_group_array(json_array(id, revoked_at)) FROM auth_api_tokens WHERE owner_id = ?", bob).Scan(&out); err != nil {
+					t.Fatal(err)
+				}
+				return out
+			}
+			before := tokens(s.a.Store.Read())
+			got := endBeforeWrite(t, s, func() answer { return tc.request(browser, id) },
+				func(tx *sqlitedb.Tx) error { return tc.end(t.Context(), s, tx, bob) },
+				func(*sqlitedb.Tx) {})
+			if want := (answered{401, "unauthenticated"}); got != want {
+				t.Errorf("answered %+v, want %+v", got, want)
+			}
+			if now := tokens(s.a.Store.Read()); now != before {
+				t.Errorf("tokens %s, were %s", now, before)
+			}
+			// Newest first: making the token above is the older entry.
+			e := admin.events(tc.audit, "")
+			if len(e) == 0 || e[0].Outcome != "failure" || e[0].Reason != "account_changed" {
 				t.Errorf("recorded %+v", e)
 			}
 		})
