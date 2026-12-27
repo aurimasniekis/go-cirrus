@@ -21,7 +21,6 @@ generated from Conventional Commits by the release workflow.
   revoke all of that user's API tokens permanently: scripts and Terraform that use them need a new token. The audit
   entry gives the number in its `tokens_revoked` detail. If an account is disabled already, its tokens are revoked the
   next time the account is changed. People who change their own password keep their tokens.
-- Unlinking a single sign-on identity ends the user's other sessions that signed in through that issuer.
 - Linking a single sign-on identity to an account with two-factor authentication needs a session that passed the second
   factor.
 - If the other sessions cannot be ended after a password change, all of the user's sessions end.
@@ -29,7 +28,7 @@ generated from Conventional Commits by the release workflow.
   step: if that fails, the apply fails and the old token stays.
 - An `Authorization` header with a scheme other than `Bearer`, such as `Basic`, is ignored, and the request is
   authenticated by its session. `Bearer` without a token is answered with `401`.
-- In the audit log, `actor.via` is `session` or `token`, and `actor.run` holds the ID of that session or API token.
+- In the audit log, a person's `actor.via` is `session` or `token`, and `actor.run` holds the ID of either.
   Entries written by earlier versions keep `token <id>` in `actor.via`. Cirrus's own work, such as automatic backfills,
   is recorded under the name of the part that did it.
 - An open change stream (`GET /api/v1/changes`) follows the caller's current roles, with a session and with an API
