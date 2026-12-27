@@ -89,22 +89,67 @@ it is only taken when the schema changes.
 
 ## Restoring
 
+Before you stop anything, you can
+[try the backup on a copy](#trying-a-restore-on-a-copy).
+
 1. **Stop Cirrus.**
 2. **Move the current files away:** `cirrus.db`, `cirrus.db-wal` and
    `cirrus.db-shm`.
-3. **Put the backup in place** as `cirrus.db` (with its `cirrus.db-wal`
-   if the backup has one).
+3. **Put the backup in place** as `cirrus.db`. A backup may be an
+   encrypted or compressed file with a dated name, such as
+   `cirrus-20261227-1800.db`, or the archive of the offline method.
+   Decrypt or unpack it first, into an empty directory, and name the
+   database file `cirrus.db`. If the backup has a `cirrus.db-wal`, put
+   it in place too.
 4. **Check the master key.** The data directory must hold the
    `master.key` that belongs to this database, or `secrets.master_key`
-   must be that key.
+   must be that key. If neither is there, Cirrus creates a new
+   `master.key` and refuses the database; replace that file with the
+   right key.
 5. **Check ownership.** In the container the files must belong to UID
-   65532 (`chown 65532:65532 cirrus.db*`).
-6. **Start Cirrus** with the same version that made the backup, or a newer
-   one. A newer version migrates the database, taking a pre-migration
-   snapshot first. An older version refuses a database whose schema is
-   newer than it knows.
-7. **Check it:** `/readyz` answers 200, you can sign in, and
-   `POST /api/v1/audit-events/verify` reports an intact audit log.
+   65532. A `master.key` put back by hand needs the same owner and must
+   not be readable by anyone else: Cirrus refuses a key that another user
+   owns or that group or others can read. Run these in the data
+   directory; they also work when there is no `master.key`:
+
+   ```sh
+   chown 65532:65532 cirrus.db*
+   if [ -e master.key ]; then
+     chown 65532:65532 master.key && chmod 600 master.key
+   fi
+   ```
+
+6. **Start Cirrus** with the same version that made the backup, or a
+   newer one. A newer version migrates the database, taking a
+   pre-migration snapshot first. An older version refuses a database
+   whose schema is newer than it knows.
+
+   From this moment the restored Cirrus acts on other systems. It sends
+   the events still waiting in the restored outbox and pending webhook
+   deliveries again; they keep their event IDs, so consumers that
+   deduplicate by ID ignore repeats. It also starts collecting weather
+   from the providers.
+
+7. **Check it:** `/readyz` answers 200, you can sign in, and **Verify**
+   under Settings → Audit Logs (`POST /api/v1/audit-events/verify`)
+   reports an intact audit log.
+
+   If you cannot sign in, stop Cirrus, make a local administrator, start
+   Cirrus again, and delete the account afterwards under Settings →
+   Users & Access. With Compose, read a password of at least 12
+   characters first (in bash or zsh; it is not shown as you type), then
+   create the account:
+
+   ```sh
+   read -rs password
+   ```
+
+   ```sh
+   printf '%s\n' "$password" |
+     docker compose -f deploy/docker-compose.yml run --rm -T cirrus \
+     create-admin -username restore-check
+   unset password
+   ```
 
 After a restore:
 
@@ -113,13 +158,76 @@ After a restore:
   started since. Collection catches up where providers keep history
   (backfills can be started from the web interface or `/api/v1/backfills`);
   forecasts from the gap are not recoverable.
-- API tokens revoked after the backup was made work again, so check the API
-  tokens and revoke those again.
+- Access removed after the backup was made works again: API tokens, MCP
+  client tokens, disabled or deleted users and old passwords. Remove it
+  again.
 - Clients of the [change feed](integrations.md#change-feed) receive a
   `gap` event and re-read what they cache.
-- Events still waiting in the restored outbox and in pending webhook
-  deliveries are sent again. They keep their event IDs, so consumers that
-  deduplicate by ID ignore repeats.
+
+### Trying a restore on a copy
+
+The copy runs on an internal Docker network. It cannot reach the
+providers, Pulse or webhooks elsewhere, only services on the Docker host
+that listen on all addresses (through `172.31.250.1`). The host can open
+the copy. This needs Linux and a Docker daemon that runs as root, not
+Docker Desktop or rootless Docker.
+
+Run these as root on the Docker host. **Copy** the backup, and
+`master.key`, into the new directory `/restore/data` as in steps 3 and 4;
+keep the originals. The copy changes while it runs, so use the original
+backup for the real restore.
+
+If the master key comes from `secrets.master_key`, save it as
+`/restore/data/master.key` for this test. Copy it from its file or paste
+it in an editor; don't type it on a command line. Then:
+
+```sh
+chown -R 65532:65532 /restore/data
+if [ -e /restore/data/master.key ]; then chmod 600 /restore/data/master.key; fi
+docker network create --internal --subnet 172.31.250.0/24 cirrus-test
+```
+
+Use another subnet and addresses if this one is taken. To sign in you
+need a password of an account in the backup; single sign-on does not work
+on the copy. Without one, make a local administrator now, with a
+password of at least 12 characters and a name that is not taken yet
+(usernames ignore case):
+
+```sh
+read -rs password
+```
+
+```sh
+printf '%s\n' "$password" |
+  docker run --rm -i --network none -v /restore/data:/data \
+  ghcr.io/aurimasniekis/cirrus:<version> \
+  create-admin -username restore-check
+unset password
+```
+
+Start the copy. The external URL must be the address you open, or
+signing in fails with `403 csrf_failed`:
+
+```sh
+docker run -d --name cirrus-test --network cirrus-test --ip 172.31.250.10 \
+  -e CIRRUS_HTTP_EXTERNAL_URL=http://172.31.250.10:8090 \
+  -v /restore/data:/data ghcr.io/aurimasniekis/cirrus:<version>
+```
+
+After a few seconds, open `http://172.31.250.10:8090` in a browser on
+the host and check it as in step 7.
+`curl http://172.31.250.10:8090/readyz` answers 200 with the status
+`ready`. If the backup has Pulse configured, the copy cannot reach it,
+and the status may be `degraded`, still with 200.
+
+Then remove the copy, which holds your data and the master key. Check
+first that the original backup and key are still where you keep them:
+
+```sh
+docker rm -f cirrus-test
+docker network rm cirrus-test
+rm -rf /restore/data
+```
 
 ## Retention
 
