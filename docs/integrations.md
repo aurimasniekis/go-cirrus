@@ -150,8 +150,9 @@ a token cannot be revoked, nothing changes. The audit entry of the change has
 the detail `tokens_revoked`, the number of tokens it revoked.
 
 A password that people change themselves keeps their tokens, and so does a
-change of roles or names. [MCP client tokens](mcp.md) belong to the client, not to a
-user, and are not affected.
+change of roles or names. Tokens of an account that is disabled already are
+revoked the next time the account is changed. [MCP client tokens](mcp.md) belong
+to the client, not to a user, and are not affected.
 
 Examples of tokens to make:
 

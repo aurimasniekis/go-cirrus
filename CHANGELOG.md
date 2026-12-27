@@ -17,7 +17,8 @@ generated from Conventional Commits by the release workflow.
 - An administrator's reset of a user's two-factor authentication ends all of that user's sessions.
 - An administrator's reset of a user's password or two-factor authentication, and disabling or deleting the account,
   revoke all of that user's API tokens permanently: scripts and Terraform need a new token. A password people change
-  themselves keeps their tokens. The audit entry says how many in its `tokens_revoked` detail.
+  themselves keeps their tokens. The audit entry says how many in its `tokens_revoked` detail. Tokens of an account that
+  is disabled already are revoked the next time the account is changed.
 - Terraform's replacement of an MCP client token (`token_version`) issues the new token and revokes the old one in one
   change: if that fails, the apply fails and the old token stays.
 - Unlinking a single sign-on identity ends the user's other sessions that signed in through that issuer.
