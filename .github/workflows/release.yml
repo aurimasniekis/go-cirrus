@@ -35,6 +35,9 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
       - name: Test
         run: go test -count=1 ./...
+        env:
+          # How long a test may hold the SQLite write lock; the default of 100 ms is tight on a shared runner.
+          SQLITETEST_TX_MAX: 500ms
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           distribution: goreleaser
