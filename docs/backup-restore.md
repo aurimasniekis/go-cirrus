@@ -89,6 +89,9 @@ it is only taken when the schema changes.
 
 ## Restoring
 
+Before you stop anything, you can
+[try the backup on a copy](#trying-a-restore-on-a-copy).
+
 1. **Stop Cirrus.**
 2. **Move the current files away:** `cirrus.db`, `cirrus.db-wal` and
    `cirrus.db-shm`.
@@ -119,43 +122,31 @@ it is only taken when the schema changes.
    pre-migration snapshot first. An older version refuses a database
    whose schema is newer than it knows.
 
-   Starting has effects outside the copy. Events still waiting in the
-   restored outbox and pending webhook deliveries are sent again. They
-   keep their event IDs, so consumers that deduplicate by ID ignore
-   repeats. Weather collection starts against the providers. So try the
-   restore first, on a copy of the data directory with no network access:
+   From this moment the restored Cirrus acts on other systems. It sends
+   the events still waiting in the restored outbox and pending webhook
+   deliveries again; they keep their event IDs, so consumers that
+   deduplicate by ID ignore repeats. It also starts collecting weather
+   from the providers.
+
+7. **Check it:** `/readyz` answers 200, you can sign in, and **Verify**
+   under Settings → Audit Logs (`POST /api/v1/audit-events/verify`)
+   reports an intact audit log.
+
+   If you cannot sign in, stop Cirrus, make a local administrator, start
+   Cirrus again, and delete the account afterwards under Settings →
+   Users & Access. With Compose, read the password first (in bash or
+   zsh; it is not shown as you type), then create the account:
 
    ```sh
-   docker run -d --name cirrus-test --network none \
-     -v /restore/data:/data ghcr.io/aurimasniekis/cirrus:<version>
-   docker exec cirrus-test /usr/local/bin/cirrus healthcheck
-   docker stop cirrus-test
+   read -rs password
    ```
 
-   Without a network, Pulse cannot be reached, so `/readyz` reports Pulse
-   as `degraded`. It still answers 200, because Pulse is optional. On the
-   copy that is expected. Then start the real restore.
-
-7. **Check it:** `/readyz` answers 200, you can sign in, and
-   `POST /api/v1/audit-events/verify` reports an intact audit log.
-
-   Single sign-on may not work on a copy, because the identity provider
-   sends people back to the real external URL. Then make a local
-   administrator. `create-admin` needs the server stopped, because the
-   database lock lets only one process open the database. Stop the test
-   copy or Cirrus first, then run:
-
    ```sh
-   printf '%s\n' 'choose-a-long-password' |
-     docker run --rm -i --network none -v /restore/data:/data \
-     ghcr.io/aurimasniekis/cirrus:<version> \
+   printf '%s\n' "$password" |
+     docker compose -f deploy/docker-compose.yml run --rm -T cirrus \
      create-admin -username restore-check
+   unset password
    ```
-
-   The name must not be taken yet; usernames are unique, without regard to
-   case. Start Cirrus again and sign in with that account. On a real
-   restore, use the data volume of the installation instead, and delete
-   the account afterwards under Settings → Users.
 
 After a restore:
 
@@ -168,6 +159,70 @@ After a restore:
   tokens and revoke those again.
 - Clients of the [change feed](integrations.md#change-feed) receive a
   `gap` event and re-read what they cache.
+
+### Trying a restore on a copy
+
+The copy runs on an internal Docker network: it has no route out, so
+it reaches neither the providers nor anything else beyond the Docker
+host, but the host can open it. It can still reach services on the host
+that listen on all addresses, through the network's gateway (here
+`172.31.250.1`). Reaching the copy
+this way needs Linux and a Docker daemon that runs as root, not Docker
+Desktop or rootless Docker.
+
+Run these as root on the Docker host. Put the backup in `/restore/data`
+as in steps 3 and 4, then:
+
+```sh
+chown -R 65532:65532 /restore/data
+if [ -e /restore/data/master.key ]; then chmod 600 /restore/data/master.key; fi
+docker network create --internal --subnet 172.31.250.0/24 cirrus-test
+```
+
+Use another subnet and addresses if this one is taken. To sign in you
+need a password of an account in the backup; single sign-on does not work
+on the copy. Without one, make a local administrator now, under a name
+that is not taken yet (usernames ignore case):
+
+```sh
+read -rs password
+```
+
+```sh
+printf '%s\n' "$password" |
+  docker run --rm -i --network none -v /restore/data:/data \
+  ghcr.io/aurimasniekis/cirrus:<version> \
+  create-admin -username restore-check
+unset password
+```
+
+Start the copy. The external URL must be the address you open, or
+signing in fails with `403 csrf_failed`:
+
+```sh
+docker run -d --name cirrus-test --network cirrus-test --ip 172.31.250.10 \
+  -e CIRRUS_HTTP_EXTERNAL_URL=http://172.31.250.10:8090 \
+  -v /restore/data:/data ghcr.io/aurimasniekis/cirrus:<version>
+```
+
+If the master key comes from `secrets.master_key` rather than
+`master.key`, add `-v /path/to/key-file:/run/secrets/master_key:ro -e
+CIRRUS_SECRETS_MASTER_KEY_FILE=/run/secrets/master_key` to both
+`docker run` commands, with a file that UID 65532 can read.
+
+After a few seconds, open `http://172.31.250.10:8090` in a browser on
+the host and check it as in step 7.
+`curl http://172.31.250.10:8090/readyz` answers 200 with the status
+`ready`. If the backup has Pulse configured, the copy cannot reach it,
+and the status may be `degraded`, still with 200.
+
+Then remove the copy, which holds your data and possibly the master key:
+
+```sh
+docker rm -f cirrus-test
+docker network rm cirrus-test
+rm -rf /restore/data
+```
 
 ## Retention
 
